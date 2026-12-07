@@ -54,9 +54,8 @@ export function DropZone({ onFiles, children, className, pickerRef, folderPicker
       <input
         ref={folderPickerRef}
         type="file"
-        // @ts-expect-error non-standard attributes, not in React's HTML input typings
         webkitdirectory=""
-        directory=""
+        {...{ directory: "" }}
         multiple
         className="hidden"
         onChange={(e) => {
