@@ -7,7 +7,10 @@ export type SmtpProvider = (typeof SMTP_PROVIDERS)[number];
  * Connection presets. Gmail needs an app password (Google Account -> Security -> App passwords) since
  * it refuses plain account passwords over SMTP; Brevo uses the SMTP key from its "SMTP & API" page.
  */
-export const SMTP_PRESETS: Record<Exclude<SmtpProvider, "custom">, { host: string; port: number; secure: boolean }> = {
+export const SMTP_PRESETS: Record<
+  Exclude<SmtpProvider, "custom">,
+  { host: string; port: number; secure: boolean }
+> = {
   gmail: { host: "smtp.gmail.com", port: 465, secure: true },
   brevo: { host: "smtp-relay.brevo.com", port: 587, secure: false },
 };
@@ -43,9 +46,14 @@ export const updateSmtpSettingsSchema = z
   })
   .superRefine((v, ctx) => {
     if (!v.enabled) return;
-    if (!v.host) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["host"], message: "Enter the SMTP host" });
+    if (!v.host)
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["host"], message: "Enter the SMTP host" });
     if (!z.string().email().safeParse(v.fromEmail).success)
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["fromEmail"], message: "Enter a valid sender address" });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["fromEmail"],
+        message: "Enter a valid sender address",
+      });
   });
 export type UpdateSmtpSettings = z.infer<typeof updateSmtpSettingsSchema>;
 

@@ -72,7 +72,11 @@ describe("POST /password/forgot", () => {
     app.use("*", async (c, next) => {
       c.set("correlationId", "cid");
       c.set("config", {
-        env: { AUTH_MODE: "password", TRUST_PROXY_HOPS: 0, APP_BASE_URL: "https://files.example.com" },
+        env: {
+          AUTH_MODE: "password",
+          TRUST_PROXY_HOPS: 0,
+          APP_BASE_URL: "https://files.example.com",
+        },
       } as never);
       c.set("db", { query: { users: { findFirst } } } as never);
       c.set("runAfterResponse", afterResponseRunner("cid", waitUntil));

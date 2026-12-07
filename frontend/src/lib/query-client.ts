@@ -1,7 +1,7 @@
-import { QueryClient } from "@tanstack/react-query";
-import { ApiError } from "@/lib/api";
+import { QueryClient } from "@tanstack/react-query"
+import { ApiError } from "@/lib/api"
 
-const FIVE_MINUTES = 5 * 60_000;
+const FIVE_MINUTES = 5 * 60_000
 
 /**
  * R5.5: freshness is set here, per query key, rather than at each call site.
@@ -15,12 +15,17 @@ export function createQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         // Retrying a 4xx (signed out, forbidden, not found) just delays the screen that explains it.
-        retry: (failureCount, error) => !(error instanceof ApiError && error.status < 500) && failureCount < 3,
+        retry: (failureCount, error) =>
+          !(error instanceof ApiError && error.status < 500) &&
+          failureCount < 3,
       },
     },
-  });
-  client.setQueryDefaults(["listing"], { staleTime: 30_000, refetchOnWindowFocus: false });
-  client.setQueryDefaults(["buckets"], { staleTime: FIVE_MINUTES });
-  client.setQueryDefaults(["settings"], { staleTime: FIVE_MINUTES });
-  return client;
+  })
+  client.setQueryDefaults(["listing"], {
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+  })
+  client.setQueryDefaults(["buckets"], { staleTime: FIVE_MINUTES })
+  client.setQueryDefaults(["settings"], { staleTime: FIVE_MINUTES })
+  return client
 }

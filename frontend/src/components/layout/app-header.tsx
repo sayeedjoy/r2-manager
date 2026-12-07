@@ -1,18 +1,27 @@
-import { useLocation, useMatch } from "react-router-dom";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
-import { Separator } from "@/components/ui/separator";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { FileBreadcrumbs } from "@/features/files/breadcrumbs";
-import { CommandButton } from "@/features/command/command-launcher";
-import { MOD_KEY } from "@/features/command/commands";
-import { NAV_SECTIONS } from "./nav";
-
+import { useLocation, useMatch } from "react-router-dom"
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb"
+import { Kbd, KbdGroup } from "@/components/ui/kbd"
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { FileBreadcrumbs } from "@/features/files/breadcrumbs"
+import { CommandButton } from "@/features/command/command-launcher"
+import { MOD_KEY } from "@/features/command/commands"
+import { NAV_SECTIONS } from "./nav"
 
 /** The top bar of every page: sidebar toggle, then where you are. */
 export function AppHeader() {
-  const crumbs = useHeaderBreadcrumbs();
+  const crumbs = useHeaderBreadcrumbs()
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
       <Tooltip>
@@ -27,7 +36,10 @@ export function AppHeader() {
       </Tooltip>
       {crumbs && (
         <>
-          <Separator orientation="vertical" className="mr-1 data-vertical:h-4 data-vertical:self-auto" />
+          <Separator
+            orientation="vertical"
+            className="mr-1 data-vertical:h-4 data-vertical:self-auto"
+          />
           <div className="min-w-0 flex-1">{crumbs}</div>
         </>
       )}
@@ -35,34 +47,41 @@ export function AppHeader() {
         <CommandButton />
       </div>
     </header>
-  );
+  )
 }
 
 /** Returns null on routes with nothing to show (home, 404), so the header can drop its divider too. */
 function useHeaderBreadcrumbs() {
-  const { pathname } = useLocation();
-  const browse = useMatch("/b/:bucket/*");
+  const { pathname } = useLocation()
+  const browse = useMatch("/b/:bucket/*")
 
   if (browse?.params.bucket) {
-    const splat = browse.params["*"] ?? "";
-    return <FileBreadcrumbs bucket={browse.params.bucket} prefix={splat ? `${splat}/` : ""} />;
+    const splat = browse.params["*"] ?? ""
+    return (
+      <FileBreadcrumbs
+        bucket={browse.params.bucket}
+        prefix={splat ? `${splat}/` : ""}
+      />
+    )
   }
 
   for (const section of NAV_SECTIONS) {
-    const item = section.items.find((i) => i.to === pathname);
-    if (!item) continue;
+    const item = section.items.find((i) => i.to === pathname)
+    if (!item) continue
     return (
       <Breadcrumb>
         <BreadcrumbList>
-          <BreadcrumbItem className="hidden sm:inline-flex">{section.label}</BreadcrumbItem>
+          <BreadcrumbItem className="hidden sm:inline-flex">
+            {section.label}
+          </BreadcrumbItem>
           <BreadcrumbSeparator className="hidden sm:block" />
           <BreadcrumbItem>
             <BreadcrumbPage>{item.label}</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-    );
+    )
   }
 
-  return null;
+  return null
 }

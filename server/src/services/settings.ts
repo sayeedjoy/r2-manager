@@ -28,10 +28,7 @@ export async function getSettings(db: Database): Promise<AppSettings> {
   };
   return {
     ...merged,
-    maxBulkDownloadBytes: Math.min(
-      merged.maxBulkDownloadBytes,
-      MAX_IN_MEMORY_ZIP_BYTES,
-    ),
+    maxBulkDownloadBytes: Math.min(merged.maxBulkDownloadBytes, MAX_IN_MEMORY_ZIP_BYTES),
   };
 }
 

@@ -1,8 +1,18 @@
 import { useEffect } from "react"
-import { AlertCircle, Check, Info, LoaderCircle, TriangleAlert } from "lucide-react"
+import {
+  AlertCircle,
+  Check,
+  Info,
+  LoaderCircle,
+  TriangleAlert,
+} from "lucide-react"
 import { Toaster, toast as sonner, type ExternalToast } from "sonner"
 import { useTheme } from "@/components/theme-provider"
-import { DEFAULT_TOAST_DURATION, registerToastBridge, type ToastInput } from "@/components/toaster"
+import {
+  DEFAULT_TOAST_DURATION,
+  registerToastBridge,
+  type ToastInput,
+} from "@/components/toaster"
 
 // Sonner replaces a toast with the same id, so an update re-sends the merged toast. Keep what each one shows.
 const live = new Map<string, ToastInput & { id: string }>()
@@ -15,8 +25,13 @@ function show(input: ToastInput & { id: string }) {
     icon: input.icon,
     dismissible: input.dismissible ?? true,
     closeButton: input.dismissible ?? true,
-    duration: input.duration === 0 ? Infinity : (input.duration ?? DEFAULT_TOAST_DURATION),
-    action: input.action ? { label: input.action.label, onClick: input.action.onClick } : undefined,
+    duration:
+      input.duration === 0
+        ? Infinity
+        : (input.duration ?? DEFAULT_TOAST_DURATION),
+    action: input.action
+      ? { label: input.action.label, onClick: input.action.onClick }
+      : undefined,
     onDismiss: () => live.delete(input.id),
     onAutoClose: () => live.delete(input.id),
   }
@@ -59,18 +74,30 @@ export default function ToasterStack() {
       theme={theme}
       position="bottom-right"
       visibleToasts={5}
-      offset={{ right: 16, bottom: "calc(16px + var(--upload-panel-offset, 0px))" }}
+      offset={{
+        right: 16,
+        bottom: "calc(16px + var(--upload-panel-offset, 0px))",
+      }}
       mobileOffset={{ bottom: "calc(16px + var(--upload-panel-offset, 0px))" }}
       icons={{
         success: <Check className={`${iconClass} text-success`} />,
         info: <Info className={`${iconClass} text-primary`} />,
-        warning: <TriangleAlert className={`${iconClass} text-amber-600 dark:text-amber-400`} />,
+        warning: (
+          <TriangleAlert
+            className={`${iconClass} text-amber-600 dark:text-amber-400`}
+          />
+        ),
         error: <AlertCircle className={`${iconClass} text-destructive`} />,
-        loading: <LoaderCircle className={`${iconClass} animate-spin text-muted-foreground`} />,
+        loading: (
+          <LoaderCircle
+            className={`${iconClass} animate-spin text-muted-foreground`}
+          />
+        ),
       }}
       toastOptions={{
         classNames: {
-          toast: "rounded-xl! border-border! bg-popover! text-popover-foreground! shadow-lg! font-sans!",
+          toast:
+            "rounded-xl! border-border! bg-popover! text-popover-foreground! shadow-lg! font-sans!",
           description: "text-muted-foreground!",
           actionButton: "bg-primary! text-primary-foreground!",
           closeButton: "bg-popover! border-border! text-muted-foreground!",

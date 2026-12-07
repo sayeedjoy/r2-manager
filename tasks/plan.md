@@ -39,20 +39,21 @@ T1 branch + PERF.md
 
 ## Phases
 
-| Phase | Tasks | Needs bucket | Checkpoint |
-|---|---|---|---|
-| 0. Setup and blockers | T1–T3 | no | A: CI is green and the bigint migration applies |
-| 1. First load | T4–T6 | no | B: first-load JS ≤ 230 KB gzipped, Lighthouse ≥ 90 |
-| 2. Baseline | T7 | **yes** | Storage baselines recorded in `PERF.md` |
-| 3. Uploads | T8–T12 | yes | C: upload targets met, 3 GiB upload succeeds |
-| 4. Folder operations | T13–T15 | yes | D: Folder targets met, p95 under 5 s |
-| 5. Delivery | T16–T19 | yes | E: second-visit Thumbnail bytes through the app = 0 |
-| 6. P1 | T20–T26 | partly | F: tests green, each change measured or justified |
-| 7. P2 and wrap-up | T27–T31 | no | Final: OCR delegation review, spec success criteria |
+| Phase                 | Tasks   | Needs bucket | Checkpoint                                          |
+| --------------------- | ------- | ------------ | --------------------------------------------------- |
+| 0. Setup and blockers | T1–T3   | no           | A: CI is green and the bigint migration applies     |
+| 1. First load         | T4–T6   | no           | B: first-load JS ≤ 230 KB gzipped, Lighthouse ≥ 90  |
+| 2. Baseline           | T7      | **yes**      | Storage baselines recorded in `PERF.md`             |
+| 3. Uploads            | T8–T12  | yes          | C: upload targets met, 3 GiB upload succeeds        |
+| 4. Folder operations  | T13–T15 | yes          | D: Folder targets met, p95 under 5 s                |
+| 5. Delivery           | T16–T19 | yes          | E: second-visit Thumbnail bytes through the app = 0 |
+| 6. P1                 | T20–T26 | partly       | F: tests green, each change measured or justified   |
+| 7. P2 and wrap-up     | T27–T31 | no           | Final: OCR delegation review, spec success criteria |
 
 ## Parallelization
 
 Tasks run one after another in this session, because each one is measured on its own. Possible parallel groups if they're needed later:
+
 - T4–T6 alongside T2
 - T13–T15 alongside T16–T19, which touch different files
 - most of T20–T26
@@ -61,17 +62,17 @@ Measurements must still run one at a time so the numbers can be attributed.
 
 ## Risks and Mitigations
 
-| Risk | Impact | Mitigation |
-|---|---|---|
-| The CSP blocks redirected Thumbnails (`img-src 'self' blob: data:`) | High | T18 adds the R2 endpoint origin to `security-headers.ts` and `vercel.json`, checked in the browser. |
-| `deleteMany` treats a 200 response with per-key `<Error>` entries as success | High | T13 parses the `DeleteResult` body and covers it with a test. |
-| The Folder marker sorts first and gets deleted in batch 1 | Med | Server batches skip the top-level marker (T13), and the client deletes it last (T15). |
-| Upload parallelism breaks progress, cancel or ETag ordering | Med | Tests for concurrent parts, abort and retries (T10). `complete` sorts parts. |
-| R2 CORS doesn't expose `ETag` for presigned single PUTs | Med | Check the bucket CORS in T9/T10. The deploy docs already require ETag to be exposed. |
-| Measurement noise (network variance) | Med | 3 runs and the median, same machine and link, with the spread recorded in `PERF.md`. |
-| Vercel's function time limit caps the streaming zip | Med | The admin setting lowers the zip limit; the Vercel value is an open question (spec). |
-| Demo mode breaks on new routes or redirects | Low | Demo refuses non-GET requests already. Redirects fall back to streaming (T16). The existing `demo.test.ts` must stay green. |
-| Your uncommitted work gets mixed into the perf commits | Med | T1 starts only after your work is committed. Docs commits stage explicit paths only. |
+| Risk                                                                         | Impact | Mitigation                                                                                                                  |
+| ---------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------- |
+| The CSP blocks redirected Thumbnails (`img-src 'self' blob: data:`)          | High   | T18 adds the R2 endpoint origin to `security-headers.ts` and `vercel.json`, checked in the browser.                         |
+| `deleteMany` treats a 200 response with per-key `<Error>` entries as success | High   | T13 parses the `DeleteResult` body and covers it with a test.                                                               |
+| The Folder marker sorts first and gets deleted in batch 1                    | Med    | Server batches skip the top-level marker (T13), and the client deletes it last (T15).                                       |
+| Upload parallelism breaks progress, cancel or ETag ordering                  | Med    | Tests for concurrent parts, abort and retries (T10). `complete` sorts parts.                                                |
+| R2 CORS doesn't expose `ETag` for presigned single PUTs                      | Med    | Check the bucket CORS in T9/T10. The deploy docs already require ETag to be exposed.                                        |
+| Measurement noise (network variance)                                         | Med    | 3 runs and the median, same machine and link, with the spread recorded in `PERF.md`.                                        |
+| Vercel's function time limit caps the streaming zip                          | Med    | The admin setting lowers the zip limit; the Vercel value is an open question (spec).                                        |
+| Demo mode breaks on new routes or redirects                                  | Low    | Demo refuses non-GET requests already. Redirects fall back to streaming (T16). The existing `demo.test.ts` must stay green. |
+| Your uncommitted work gets mixed into the perf commits                       | Med    | T1 starts only after your work is committed. Docs commits stage explicit paths only.                                        |
 
 ## Open Questions
 

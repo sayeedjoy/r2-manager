@@ -104,12 +104,17 @@ app.post("/setup", async (c) => {
   } else {
     if (!accessEmail) throw new AppError("UNAUTHENTICATED", "Sign in with Cloudflare Access first");
     if (body.email && body.email !== accessEmail) {
-      throw new AppError("VALIDATION_ERROR", `Use the email you signed in to Cloudflare Access with (${accessEmail})`);
+      throw new AppError(
+        "VALIDATION_ERROR",
+        `Use the email you signed in to Cloudflare Access with (${accessEmail})`,
+      );
     }
     email = accessEmail;
   }
-  if (usesPasswordLogin(mode) && !body.password) throw new AppError("VALIDATION_ERROR", "Choose a password");
-  const passwordHash = body.password && usesPasswordLogin(mode) ? await hashPassword(body.password) : null;
+  if (usesPasswordLogin(mode) && !body.password)
+    throw new AppError("VALIDATION_ERROR", "Choose a password");
+  const passwordHash =
+    body.password && usesPasswordLogin(mode) ? await hashPassword(body.password) : null;
 
   const admin = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('r2-manager:setup'))`);
@@ -128,7 +133,13 @@ app.post("/setup", async (c) => {
       // An existing row (e.g. the old Basic Auth admin, or an Access user) is promoted rather than duplicated.
       .onConflictDoUpdate({
         target: users.identity,
-        set: { displayName: body.displayName, role: "admin", status: "active", passwordHash, passwordChangedAt: new Date() },
+        set: {
+          displayName: body.displayName,
+          role: "admin",
+          status: "active",
+          passwordHash,
+          passwordChangedAt: new Date(),
+        },
       })
       .returning();
     await markSetupComplete(tx as unknown as typeof db);
@@ -227,7 +238,12 @@ app.post("/login/verify", async (c) => {
       outcome: "failure",
       correlationId: c.get("correlationId"),
     });
-    throw new AppError("UNAUTHENTICATED", "code" in body ? "That code didn't work. Try the newest one." : "That recovery code isn't valid.");
+    throw new AppError(
+      "UNAUTHENTICATED",
+      "code" in body
+        ? "That code didn't work. Try the newest one."
+        : "That recovery code isn't valid.",
+    );
   }
 
   // Swap the pending session for a full one with a new token.
@@ -274,7 +290,10 @@ app.post("/password/forgot", async (c) => {
   const { email } = forgotPasswordRequestSchema.parse(await c.req.json());
 
   if (!(await isMailConfigured(db))) {
-    throw new AppError("PRECONDITION_FAILED", "Password reset by email isn't available. Ask an administrator to reset your password.");
+    throw new AppError(
+      "PRECONDITION_FAILED",
+      "Password reset by email isn't available. Ask an administrator to reset your password.",
+    );
   }
 
   // R5.4: everything that depends on whether the account exists (the lookup, token, email and audit) runs after the
@@ -287,7 +306,16 @@ app.post("/password/forgot", async (c) => {
     await checkRateLimit(db, ...emailLimit);
     const token = await createPasswordResetToken(db, user.id, "reset");
     try {
-      await sendMail(db, config, passwordResetEmail(user.identity, user.displayName, resetLink(config, token, "reset"), RESET_TOKEN_MINUTES));
+      await sendMail(
+        db,
+        config,
+        passwordResetEmail(
+          user.identity,
+          user.displayName,
+          resetLink(config, token, "reset"),
+          RESET_TOKEN_MINUTES,
+        ),
+      );
     } catch (err) {
       // Don't tell the requester; they might not be the account owner. Admins see it in the log and audit trail.
       console.error(`[${correlationId}] password reset email failed`, err);
@@ -334,7 +362,9 @@ app.post("/password/reset", async (c) => {
   });
   // A heads-up in case the reset wasn't them. Best effort, after the response (R5.4): the reset already succeeded.
   if (user.passwordHash) {
-    c.var.runAfterResponse("password changed email", () => sendMail(db, config, passwordChangedEmail(user.identity, user.displayName)));
+    c.var.runAfterResponse("password changed email", () =>
+      sendMail(db, config, passwordChangedEmail(user.identity, user.displayName)),
+    );
   }
   return c.json({ ok: true });
 });

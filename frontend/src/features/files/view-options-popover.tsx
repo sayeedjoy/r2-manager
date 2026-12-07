@@ -1,10 +1,21 @@
-import type { ReactNode } from "react";
-import { Check, Plus, Settings2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
+import type { ReactNode } from "react"
+import { Check, Plus, Settings2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Separator } from "@/components/ui/separator"
+import { cn } from "@/lib/utils"
 import {
   DENSITIES,
   DISPLAY_PROPERTIES,
@@ -14,19 +25,29 @@ import {
   type Density,
   type DisplayProperty,
   type ViewOptions,
-} from "./view-options";
+} from "./view-options"
 
 interface ViewOptionsPopoverProps {
-  options: ViewOptions;
-  onChange: (next: ViewOptions) => void;
+  options: ViewOptions
+  onChange: (next: ViewOptions) => void
   /** Density and columns only exist in the list view; the grid only honors the sort. */
-  listView: boolean;
+  listView: boolean
 }
 
 /** FILE-02: how the listing looks: density, sort order and which columns the list shows. */
-export function ViewOptionsPopover({ options, onChange, listView }: ViewOptionsPopoverProps) {
+export function ViewOptionsPopover({
+  options,
+  onChange,
+  listView,
+}: ViewOptionsPopoverProps) {
   function toggleProperty(property: DisplayProperty) {
-    onChange({ ...options, properties: { ...options.properties, [property]: !options.properties[property] } });
+    onChange({
+      ...options,
+      properties: {
+        ...options.properties,
+        [property]: !options.properties[property],
+      },
+    })
   }
 
   return (
@@ -41,7 +62,9 @@ export function ViewOptionsPopover({ options, onChange, listView }: ViewOptionsP
             <Select
               items={DENSITIES}
               value={options.density}
-              onValueChange={(value) => value && onChange({ ...options, density: value as Density })}
+              onValueChange={(value) =>
+                value && onChange({ ...options, density: value as Density })
+              }
               disabled={!listView}
             >
               <SelectTrigger id="view-density" size="sm" className="w-36">
@@ -63,8 +86,8 @@ export function ViewOptionsPopover({ options, onChange, listView }: ViewOptionsP
               items={SORT_OPTIONS}
               value={sortValue(options.sort)}
               onValueChange={(value) => {
-                const sort = value ? parseSortValue(value) : null;
-                if (sort) onChange({ ...options, sort });
+                const sort = value ? parseSortValue(value) : null
+                if (sort) onChange({ ...options, sort })
               }}
             >
               <SelectTrigger id="view-sort" size="sm" className="w-36">
@@ -84,7 +107,11 @@ export function ViewOptionsPopover({ options, onChange, listView }: ViewOptionsP
         </Section>
         <Separator />
         <Section title="Display properties">
-          <div role="group" aria-label="Display properties" className="flex flex-wrap gap-1.5">
+          <div
+            role="group"
+            aria-label="Display properties"
+            className="flex flex-wrap gap-1.5"
+          >
             {DISPLAY_PROPERTIES.map(({ value, label }) => (
               <PropertyChip
                 key={value}
@@ -95,11 +122,15 @@ export function ViewOptionsPopover({ options, onChange, listView }: ViewOptionsP
               />
             ))}
           </div>
-          {!listView && <p className="text-xs text-muted-foreground">Density and properties apply to the list view.</p>}
+          {!listView && (
+            <p className="text-xs text-muted-foreground">
+              Density and properties apply to the list view.
+            </p>
+          )}
         </Section>
       </PopoverContent>
     </Popover>
-  );
+  )
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -108,10 +139,18 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
       {children}
     </section>
-  );
+  )
 }
 
-function OptionRow({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
+function OptionRow({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string
+  htmlFor: string
+  children: ReactNode
+}) {
   return (
     <div className="flex items-center justify-between gap-3">
       <label htmlFor={htmlFor} className="text-sm">
@@ -119,10 +158,20 @@ function OptionRow({ label, htmlFor, children }: { label: string; htmlFor: strin
       </label>
       {children}
     </div>
-  );
+  )
 }
 
-function PropertyChip({ label, pressed, disabled, onToggle }: { label: string; pressed: boolean; disabled: boolean; onToggle: () => void }) {
+function PropertyChip({
+  label,
+  pressed,
+  disabled,
+  onToggle,
+}: {
+  label: string
+  pressed: boolean
+  disabled: boolean
+  onToggle: () => void
+}) {
   return (
     <button
       type="button"
@@ -132,7 +181,10 @@ function PropertyChip({ label, pressed, disabled, onToggle }: { label: string; p
       className="inline-flex h-7 items-center gap-1 rounded-full pr-2.5 pl-2 text-xs font-medium ring-1 ring-border transition-[background-color,color,box-shadow,scale] duration-150 ease-out outline-none ring-inset not-aria-pressed:text-muted-foreground hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:ring-transparent motion-safe:active:scale-96"
     >
       {/* Both icons stay mounted and cross-fade, so toggling reads as one icon changing rather than a swap. */}
-      <span className="grid size-3.5 place-items-center [&_svg]:size-3.5" aria-hidden>
+      <span
+        className="grid size-3.5 place-items-center [&_svg]:size-3.5"
+        aria-hidden
+      >
         {[
           { on: true, icon: <Check /> },
           { on: false, icon: <Plus /> },
@@ -141,7 +193,9 @@ function PropertyChip({ label, pressed, disabled, onToggle }: { label: string; p
             key={String(s.on)}
             className={cn(
               "col-start-1 row-start-1 flex transition-[opacity,filter,scale] duration-300 ease-[cubic-bezier(0.2,0,0,1)]",
-              s.on === pressed ? "blur-[0px] scale-100 opacity-100" : "blur-[4px] scale-[0.25] opacity-0",
+              s.on === pressed
+                ? "scale-100 opacity-100 blur-[0px]"
+                : "scale-[0.25] opacity-0 blur-[4px]"
             )}
           >
             {s.icon}
@@ -150,5 +204,5 @@ function PropertyChip({ label, pressed, disabled, onToggle }: { label: string; p
       </span>
       {label}
     </button>
-  );
+  )
 }

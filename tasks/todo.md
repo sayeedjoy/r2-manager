@@ -3,6 +3,7 @@
 Spec: [docs/specs/performance.md](../docs/specs/performance.md) · Plan: [tasks/plan.md](plan.md)
 
 > **Status, 2026-12-07:**
+>
 > - T1–T6 are committed on `perf/pass-1`. The first-load budget is now 230 KB (you chose option (a)); the current first load is 224 KB.
 > - Still open from Phase 0–1:
 >   - T2's migration hasn't been applied to a real Postgres (Docker isn't running).
@@ -39,6 +40,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Files: `.github/workflows/ci.yml`, `frontend/scripts/check-size.mjs`, `frontend/package.json`. Size: S. Depends on: T1.
 
 ### Checkpoint A
+
 - [ ] The migration applies and the tests pass. CI is green except the size step, which is expected until T5.
 
 ## Phase 1: First load (R1)
@@ -68,6 +70,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Files: `server/src/entry/node.ts`. Size: S. Depends on: T1.
 
 ### Checkpoint B: First load
+
 - [ ] `check:size` ≤ 230 KB gzipped. Lighthouse ≥ 90 on `/login` and the browser page (desktop, production build). Numbers recorded in `PERF.md`. Review with you.
 
 ## Phase 2: Baseline (needs the `r2m-perf-test` bucket and `.env.perf`)
@@ -134,6 +137,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Files: `frontend/src/features/upload/upload-queue-panel.tsx`, `frontend/src/components/motion/attachment-upload.tsx`. Size: S. Depends on: T11.
 
 ### Checkpoint C: Uploads
+
 - [ ] 1 GiB at least 2× faster, 500 files at least 3× faster, a small file costs at most 2 API calls plus 1 PUT, a 3 GiB upload succeeds. Recorded in `PERF.md`. Review with you.
 
 ## Phase 4: Folder operations (R3)
@@ -164,6 +168,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Files: `frontend/src/features/files/entry-operations.ts`, its test, `frontend/src/pages/browser.tsx`, `frontend/src/features/files/move-copy-dialog.tsx`; `transfer.ts` is deleted. Size: M. Depends on: T13, T14.
 
 ### Checkpoint D: Folder operations
+
 - [ ] Deleting 10,000 objects takes at most 10 R2 delete requests and is at least 5× faster. Copying 1,000 is at least 3× faster. p95 under 5 s. Review with you.
 
 ## Phase 5: Delivery (R4)
@@ -201,6 +206,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Files: `frontend/src/features/preview/preview-sheet.tsx`, `frontend/src/features/editor/editor-dialog.tsx`. Size: S. Depends on: T17.
 
 ### Checkpoint E: Delivery
+
 - [ ] Thumbnail target met, no CSP errors, demo mode works. Review with you.
 
 ## Phase 6: P1 (R5)
@@ -256,6 +262,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Files: `frontend/src/pages/browser.tsx`, `frontend/src/features/files/{view-options,file-table}.ts(x)`, `frontend/src/components/relative-time.tsx`. Size: M. Depends on: T25.
 
 ### Checkpoint F: P1
+
 - [ ] All tests green. Each change measured or justified in `PERF.md`. Demo mode works. Review with you.
 
 ## Phase 7: P2 and wrap-up (R6)
@@ -294,6 +301,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Files: `CLAUDE.md`, `docs/deploy-dokploy.md`, `docs/deploy-vercel.md`, `PERF.md`, `docs/specs/performance.md`. Size: S. Depends on: T2–T30.
 
 ### Final checkpoint
+
 - [ ] Every spec success criterion is met, or has a recorded reason it wasn't.
 - [ ] An OCR delegation review of the branch's diff has run, with coverage accounted for and findings fixed.
 - [ ] Review with you. No push or PR unless you ask.

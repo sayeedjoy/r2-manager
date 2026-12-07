@@ -1,5 +1,5 @@
-import { Fragment } from "react";
-import { Link } from "react-router-dom";
+import { Fragment } from "react"
+import { Link } from "react-router-dom"
 import {
   Breadcrumb,
   BreadcrumbEllipsis,
@@ -8,32 +8,38 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
+} from "@/components/ui/breadcrumb"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { bucketPath } from "@/components/layout/nav";
+} from "@/components/ui/dropdown-menu"
+import { bucketPath } from "@/components/layout/nav"
 
 interface FileBreadcrumbsProps {
-  bucket: string;
-  prefix: string;
+  bucket: string
+  prefix: string
 }
 
 /** Deeper than this, the middle folders fold into a "…" menu so the header stays one line. */
-const MAX_VISIBLE_SEGMENTS = 2;
+const MAX_VISIBLE_SEGMENTS = 2
 
 /** FILE-01: breadcrumbs for the current bucket/prefix. Every ancestor is a real link, so it opens in a new tab too. */
 export function FileBreadcrumbs({ bucket, prefix }: FileBreadcrumbsProps) {
   const segments = prefix
     .split("/")
     .filter(Boolean)
-    .map((name, i, all) => ({ name, prefix: all.slice(0, i + 1).join("/") + "/" }));
-  const hidden = segments.length > MAX_VISIBLE_SEGMENTS ? segments.slice(0, -MAX_VISIBLE_SEGMENTS) : [];
-  const visible = segments.slice(hidden.length);
+    .map((name, i, all) => ({
+      name,
+      prefix: all.slice(0, i + 1).join("/") + "/",
+    }))
+  const hidden =
+    segments.length > MAX_VISIBLE_SEGMENTS
+      ? segments.slice(0, -MAX_VISIBLE_SEGMENTS)
+      : []
+  const visible = segments.slice(hidden.length)
 
   return (
     <Breadcrumb className="min-w-0">
@@ -42,7 +48,10 @@ export function FileBreadcrumbs({ bucket, prefix }: FileBreadcrumbsProps) {
           {segments.length === 0 ? (
             <BreadcrumbPage className="truncate">{bucket}</BreadcrumbPage>
           ) : (
-            <BreadcrumbLink className="truncate" render={<Link to={bucketPath(bucket)} />}>
+            <BreadcrumbLink
+              className="truncate"
+              render={<Link to={bucketPath(bucket)} />}
+            >
               {bucket}
             </BreadcrumbLink>
           )}
@@ -62,7 +71,12 @@ export function FileBreadcrumbs({ bucket, prefix }: FileBreadcrumbsProps) {
                 <DropdownMenuContent align="start" className="w-auto">
                   <DropdownMenuGroup>
                     {hidden.map((segment) => (
-                      <DropdownMenuItem key={segment.prefix} render={<Link to={bucketPath(bucket, segment.prefix)} />}>
+                      <DropdownMenuItem
+                        key={segment.prefix}
+                        render={
+                          <Link to={bucketPath(bucket, segment.prefix)} />
+                        }
+                      >
                         {segment.name}
                       </DropdownMenuItem>
                     ))}
@@ -78,9 +92,14 @@ export function FileBreadcrumbs({ bucket, prefix }: FileBreadcrumbsProps) {
             <BreadcrumbSeparator />
             <BreadcrumbItem className="min-w-0">
               {i === visible.length - 1 ? (
-                <BreadcrumbPage className="truncate">{segment.name}</BreadcrumbPage>
+                <BreadcrumbPage className="truncate">
+                  {segment.name}
+                </BreadcrumbPage>
               ) : (
-                <BreadcrumbLink className="truncate" render={<Link to={bucketPath(bucket, segment.prefix)} />}>
+                <BreadcrumbLink
+                  className="truncate"
+                  render={<Link to={bucketPath(bucket, segment.prefix)} />}
+                >
                   {segment.name}
                 </BreadcrumbLink>
               )}
@@ -89,5 +108,5 @@ export function FileBreadcrumbs({ bucket, prefix }: FileBreadcrumbsProps) {
         ))}
       </BreadcrumbList>
     </Breadcrumb>
-  );
+  )
 }

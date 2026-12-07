@@ -10,7 +10,10 @@ export type RunAfterResponse = (label: string, task: () => Promise<unknown>) => 
  * - Vercel: the function may be frozen once the response is sent, so the promise also goes to `waitUntil`.
  * Failures are logged with the request's correlation id, because nobody is left to show them to.
  */
-export function afterResponseRunner(correlationId: string, waitUntil?: WaitUntil): RunAfterResponse {
+export function afterResponseRunner(
+  correlationId: string,
+  waitUntil?: WaitUntil,
+): RunAfterResponse {
   return (label, task) => {
     const run = Promise.resolve()
       .then(task)

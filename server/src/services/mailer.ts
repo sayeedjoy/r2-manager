@@ -36,7 +36,10 @@ const DEFAULT_SMTP: StoredSmtp = {
 async function readStored(db: Database): Promise<{ value: StoredSmtp; updatedAt: Date | null }> {
   const row = await db.query.appSettings.findFirst({ where: eq(appSettings.key, SMTP_KEY) });
   if (!row) return { value: DEFAULT_SMTP, updatedAt: null };
-  return { value: { ...DEFAULT_SMTP, ...(row.value as Partial<StoredSmtp>) }, updatedAt: row.updatedAt };
+  return {
+    value: { ...DEFAULT_SMTP, ...(row.value as Partial<StoredSmtp>) },
+    updatedAt: row.updatedAt,
+  };
 }
 
 /** Admin view of the SMTP settings (never includes the password). */
@@ -56,7 +59,9 @@ export async function updateSmtpSettings(
   const next: StoredSmtp = {
     ...rest,
     // Blank keeps the saved password, so the form doesn't have to round-trip a secret it can't read.
-    passwordEncrypted: password ? encryptSecret(password, config.env.SESSION_SECRET) : current.passwordEncrypted,
+    passwordEncrypted: password
+      ? encryptSecret(password, config.env.SESSION_SECRET)
+      : current.passwordEncrypted,
   };
   await db
     .insert(appSettings)
@@ -81,7 +86,10 @@ export interface OutgoingMail {
 export async function sendMail(db: Database, config: AppConfig, mail: OutgoingMail): Promise<void> {
   const { value: smtp } = await readStored(db);
   if (!smtp.enabled || !smtp.host || !smtp.fromEmail) {
-    throw new AppError("PRECONDITION_FAILED", "Email delivery isn't set up. An admin can configure SMTP under Email delivery.");
+    throw new AppError(
+      "PRECONDITION_FAILED",
+      "Email delivery isn't set up. An admin can configure SMTP under Email delivery.",
+    );
   }
 
   let pass: string | undefined;
@@ -89,7 +97,10 @@ export async function sendMail(db: Database, config: AppConfig, mail: OutgoingMa
     try {
       pass = decryptSecret(smtp.passwordEncrypted, config.env.SESSION_SECRET);
     } catch {
-      throw new AppError("PRECONDITION_FAILED", "The saved SMTP password can't be read (SESSION_SECRET changed?). Enter it again.");
+      throw new AppError(
+        "PRECONDITION_FAILED",
+        "The saved SMTP password can't be read (SESSION_SECRET changed?). Enter it again.",
+      );
     }
   }
 

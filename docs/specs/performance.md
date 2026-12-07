@@ -68,8 +68,14 @@ Follow the existing code: a doc comment that cites the SRS requirement ID, small
  * FILE-05: deletes one page of a Folder's objects with a single batch request.
  * Not atomic across the tree; each key's outcome is reported (NFR-09).
  */
-export async function deleteTreePage(storage: Storage, req: TreeOperationRequest): Promise<TreeOperationResponse> {
-  const listing = await storage.list(req.sourceBucket, req.sourcePrefix, { cursor: req.cursor, limit: req.batchSize });
+export async function deleteTreePage(
+  storage: Storage,
+  req: TreeOperationRequest,
+): Promise<TreeOperationResponse> {
+  const listing = await storage.list(req.sourceBucket, req.sourcePrefix, {
+    cursor: req.cursor,
+    limit: req.batchSize,
+  });
   const keys = listing.objects.map((o) => o.key).filter((key) => key !== req.sourcePrefix);
   const failed = await storage.deleteMany(req.sourceBucket, keys);
   // ...
@@ -94,16 +100,19 @@ Commits are one line, `type: what changed (SRS-ID)`. A `perf:` commit also carri
 ## Requirements
 
 ### R0. Correctness blockers
+
 - R0.1 Upload session size is stored as a 64-bit integer, so uploads over 2 GiB (up to the 5 GiB default limit) succeed (XFER-03).
 - R0.2 CI runs `pnpm check`, `pnpm format:check`, `pnpm build` and `check:size` on every push and pull request.
 
 ### R1. First load
+
 - R1.1 Admin, account and sign-in pages load on demand by route. Preview, editor, upload, move/copy, share and metadata dialogs and the date-picker calendar load on demand when opened.
 - R1.2 First-load JavaScript is at most 230 KB gzipped, enforced in CI. (Changed from 200 KB on 2026-12-07: react-dom and Base UI alone are over half of what the file browser needs on its first render, so 200 KB was only reachable by lazy-loading the file browser itself, which slows real visits. See PERF.md.)
 - R1.3 The Node entry gzips the built frontend and JSON API responses only, never `/api/v1/objects/content` or `/s/*`.
 - R1.4 The Node entry caches hashed `/assets/*` with `public, max-age=31536000, immutable` and serves `index.html` with `no-cache`.
 
 ### R2. Uploads (XFER-01, XFER-03, XFER-04)
+
 - R2.1 `POST /uploads/sign-parts` signs a range of at most 20 parts in one call and replaces `sign-part`.
 - R2.2 A file of at most one part (16 MiB) uses a single presigned PUT. It still gets an upload session, and `complete` checks the object with a HEAD.
 - R2.3 Upload signing, `complete` and `abort` re-check the user's `object:write` capability for the session's bucket and key (AUTH-04).
@@ -113,6 +122,7 @@ Commits are one line, `type: what changed (SRS-ID)`. A `perf:` commit also carri
 - R2.7 The upload panel renders only visible rows, and its rows don't use layout animation.
 
 ### R3. Folder operations (FILE-04, FILE-05, NFR-09)
+
 - R3.1 A tree delete removes each page of up to 1,000 keys with one `deleteMany` request and reports each key's outcome, including per-key errors that R2 returns inside a 200 response.
 - R3.2 Tree copy and move handle pages of up to 100 keys, 8 objects at a time. A copy is not followed by a verifying HEAD.
 - R3.3 Conflict-free names for `rename` come from one listing of the destination folder, not from one HEAD per candidate name.
@@ -121,6 +131,7 @@ Commits are one line, `type: what changed (SRS-ID)`. A `perf:` commit also carri
 - R3.6 Every tree-op request finishes well inside Vercel's function time limit. Measured: under 5 s at p95 against R2.
 
 ### R4. Delivery (XFER-05, PREV-*)
+
 - R4.1 **Thumbnails** and `attachment` downloads get a 302 redirect to a presigned R2 GET URL. The URL is signed with the time rounded down to the hour and expires after 2 hours, so it is identical within that hour and the browser caches it (`Cache-Control: private, max-age=<seconds left in the window>`).
 - R4.2 **Previews** keep streaming through the app with the safety headers. They answer `304 Not Modified` when `If-None-Match` matches the object's ETag.
 - R4.3 The management CSP allows images from the configured R2 endpoint origin. The share gateway CSP is unchanged.
@@ -129,6 +140,7 @@ Commits are one line, `type: what changed (SRS-ID)`. A `perf:` commit also carri
 - R4.6 The editor checks the file size before downloading it (EDIT-01).
 
 ### R5. Further fixes (P1)
+
 - R5.1 A request loads the user's grants at most once, however many keys it checks (AUTH-04).
 - R5.2 The bulk zip is built as a stream with `client-zip`, fetching 4 files at a time and storing files without recompressing them. It is requested by a form submit, so the browser saves it straight to disk. The maximum is 2 GiB, and the admin setting can lower it, for example on Vercel (XFER-06).
 - R5.3 On **Share links**, range requests that carry a valid transfer cookie for the same **Transfer** skip the rate limit. The share dialog suggests the redirect **Delivery mode** for video and audio (SHARE-04).
@@ -140,6 +152,7 @@ Commits are one line, `type: what changed (SRS-ID)`. A `perf:` commit also carri
 - R5.6 Typing in the name filter doesn't re-sort, and the filter input is deferred. File rows are memoized, and tooltip text is computed only when the tooltip opens.
 
 ### R6. Data growth (P2)
+
 - R6.1 The cron prunes:
   - `rate_limits` rows more than 1 day past their window
   - `share_transfers` older than 30 days

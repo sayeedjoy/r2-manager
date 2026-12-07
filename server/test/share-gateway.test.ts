@@ -33,27 +33,38 @@ function gateway() {
     execute,
     query: { shares: { findFirst: vi.fn(async () => share) } },
     transaction: async (cb: (tx: unknown) => unknown) => {
-      const tx = { update: () => chain([{ id: share.id }]), insert: () => chain([{ id: "transfer-1" }]) };
+      const tx = {
+        update: () => chain([{ id: share.id }]),
+        insert: () => chain([{ id: "transfer-1" }]),
+      };
       return cb(tx);
     },
   };
   const storage = {
-    get: vi.fn(async (_b: string, _k: string, opts?: { range?: { start: number; end?: number } }) => {
-      const start = opts?.range?.start ?? 0;
-      const end = opts?.range?.end ?? 999;
-      return {
-        key: share.key,
-        size: 1000,
-        etag: "e",
-        lastModified: new Date(),
-        contentType: "video/mp4",
-        customMetadata: {},
-        body: new Response("x".repeat(end - start + 1)).body!,
-        range: opts?.range ? { start, end, total: 1000 } : undefined,
-      };
-    }),
+    get: vi.fn(
+      async (_b: string, _k: string, opts?: { range?: { start: number; end?: number } }) => {
+        const start = opts?.range?.start ?? 0;
+        const end = opts?.range?.end ?? 999;
+        return {
+          key: share.key,
+          size: 1000,
+          etag: "e",
+          lastModified: new Date(),
+          contentType: "video/mp4",
+          customMetadata: {},
+          body: new Response("x".repeat(end - start + 1)).body!,
+          range: opts?.range ? { start, end, total: 1000 } : undefined,
+        };
+      },
+    ),
   };
-  const config = { env: { SESSION_SECRET: "0123456789abcdef0123456789abcdef", TRUST_PROXY_HOPS: 0, NODE_ENV: "test" } };
+  const config = {
+    env: {
+      SESSION_SECRET: "0123456789abcdef0123456789abcdef",
+      TRUST_PROXY_HOPS: 0,
+      NODE_ENV: "test",
+    },
+  };
 
   const app = new Hono<HonoEnv>();
   app.use("*", async (c, next) => {
@@ -86,7 +97,8 @@ describe("share gateway range requests (R5.3, SHARE-04)", () => {
   it("still rate-limits requests that don't carry the transfer cookie", async () => {
     const { app } = gateway();
     const statuses: number[] = [];
-    for (let i = 0; i < 35; i++) statuses.push((await app.request("/s/tok", { headers: range(i) })).status);
+    for (let i = 0; i < 35; i++)
+      statuses.push((await app.request("/s/tok", { headers: range(i) })).status);
     expect(statuses).toContain(429);
   });
 
@@ -95,7 +107,10 @@ describe("share gateway range requests (R5.3, SHARE-04)", () => {
     const statuses: number[] = [];
     for (let i = 0; i < 35; i++) {
       const res = await app.request("/s/tok", {
-        headers: { ...range(i), cookie: `r2_share_transfer=share-1:transfer-1:${Date.now() + 60_000}.forged` },
+        headers: {
+          ...range(i),
+          cookie: `r2_share_transfer=share-1:transfer-1:${Date.now() + 60_000}.forged`,
+        },
       });
       statuses.push(res.status);
     }

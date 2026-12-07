@@ -163,7 +163,8 @@ demoAdminRoutes.get("/audit", (c) => {
   const matching = AUDIT_EVENTS.filter(
     (e) =>
       (!query.outcome || e.outcome === query.outcome) &&
-      (!q || [e.action, e.target, e.correlationId].some((field) => field?.toLowerCase().includes(q))),
+      (!q ||
+        [e.action, e.target, e.correlationId].some((field) => field?.toLowerCase().includes(q))),
   );
   return c.json({
     events: matching.slice(query.offset, query.offset + query.limit),

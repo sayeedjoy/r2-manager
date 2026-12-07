@@ -17,9 +17,7 @@ function normalizeFlag(value: string | undefined): string | undefined {
 
 const envSchema = z
   .object({
-    NODE_ENV: z
-      .enum(["development", "production", "test"])
-      .default("development"),
+    NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     PORT: z.coerce.number().int().positive().default(8787),
     APP_BASE_URL: z.string().url(),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(1).max(5).default(1),
@@ -165,23 +163,15 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   cached = {
     env,
     buckets,
-    r2Endpoint:
-      env.R2_ENDPOINT ??
-      `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    r2Endpoint: env.R2_ENDPOINT ?? `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
     demo: env.DEMO_MODE,
   };
   return cached;
 }
 
-export function assertBucketConfigured(
-  config: AppConfig,
-  bucket: string,
-): void {
+export function assertBucketConfigured(config: AppConfig, bucket: string): void {
   if (!config.buckets.includes(bucket)) {
-    throw new AppError(
-      "NOT_FOUND",
-      `Bucket "${bucket}" is not configured for this deployment`,
-    );
+    throw new AppError("NOT_FOUND", `Bucket "${bucket}" is not configured for this deployment`);
   }
 }
 

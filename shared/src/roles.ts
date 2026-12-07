@@ -16,7 +16,14 @@ export type Capability = (typeof CAPABILITIES)[number];
 /** Minimum role required for a capability when no explicit grant table is consulted. */
 export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
   admin: [...CAPABILITIES],
-  editor: ["bucket:list", "object:read", "object:write", "object:delete", "share:create", "share:revoke"],
+  editor: [
+    "bucket:list",
+    "object:read",
+    "object:write",
+    "object:delete",
+    "share:create",
+    "share:revoke",
+  ],
   viewer: ["bucket:list", "object:read"],
 };
 

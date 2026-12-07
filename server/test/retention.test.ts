@@ -28,7 +28,11 @@ function fakeDb(counts: Record<string, number>) {
 describe("pruneOldRecords", () => {
   it("returns how many rows it deleted from each table", async () => {
     const { db } = fakeDb({ rate_limits: 120, share_transfers: 7, upload_sessions: 3 });
-    expect(await pruneOldRecords(db)).toEqual({ rateLimits: 120, shareTransfers: 7, uploadSessions: 3 });
+    expect(await pruneOldRecords(db)).toEqual({
+      rateLimits: 120,
+      shareTransfers: 7,
+      uploadSessions: 3,
+    });
   });
 
   it("deletes rate limits a day past their window, transfers after 30 days, and settled uploads after 7 days", async () => {

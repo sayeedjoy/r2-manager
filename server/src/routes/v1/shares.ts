@@ -9,7 +9,10 @@ import { getSettings } from "../../services/settings";
 
 const app = new Hono<HonoEnv>();
 
-function toShareDto(row: Awaited<ReturnType<typeof listSharesForObject>>[number], url: string | null = null) {
+function toShareDto(
+  row: Awaited<ReturnType<typeof listSharesForObject>>[number],
+  url: string | null = null,
+) {
   return {
     id: row.id,
     bucket: row.bucket,

@@ -20,7 +20,9 @@ describe("encryptSecret", () => {
     const [v, iv, ct, tag] = stored.split(":");
     const flipped = Buffer.from(ct!, "base64url");
     flipped[0]! ^= 1;
-    expect(() => decryptSecret([v, iv, flipped.toString("base64url"), tag].join(":"), SECRET)).toThrow();
+    expect(() =>
+      decryptSecret([v, iv, flipped.toString("base64url"), tag].join(":"), SECRET),
+    ).toThrow();
     expect(() => decryptSecret(stored, "another-secret-another-secret-00")).toThrow();
   });
 });

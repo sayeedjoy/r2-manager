@@ -20,28 +20,38 @@ describe("compressResponses (R1.3)", () => {
   });
 
   it("gzips built frontend assets", async () => {
-    const res = await appWith("/assets/index-abc.js", "text/javascript").request("/assets/index-abc.js", {
-      headers: { "accept-encoding": "gzip" },
-    });
+    const res = await appWith("/assets/index-abc.js", "text/javascript").request(
+      "/assets/index-abc.js",
+      {
+        headers: { "accept-encoding": "gzip" },
+      },
+    );
     expect(res.headers.get("content-encoding")).toBe("gzip");
   });
 
   it("leaves user files served by /objects/content alone, even when they're text", async () => {
-    const res = await appWith("/api/v1/objects/content", "text/csv").request("/api/v1/objects/content", {
-      headers: { "accept-encoding": "gzip" },
-    });
+    const res = await appWith("/api/v1/objects/content", "text/csv").request(
+      "/api/v1/objects/content",
+      {
+        headers: { "accept-encoding": "gzip" },
+      },
+    );
     expect(res.headers.get("content-encoding")).toBeNull();
   });
 
   it("leaves share-link downloads alone", async () => {
-    const res = await appWith("/s/token", "text/plain").request("/s/token", { headers: { "accept-encoding": "gzip" } });
+    const res = await appWith("/s/token", "text/plain").request("/s/token", {
+      headers: { "accept-encoding": "gzip" },
+    });
     expect(res.headers.get("content-encoding")).toBeNull();
   });
 });
 
 describe("staticCacheControl (R1.4)", () => {
   it("caches hashed assets for a year, immutably", () => {
-    expect(staticCacheControl("../frontend/dist/assets/index-DZ9KF0sP.js")).toBe("public, max-age=31536000, immutable");
+    expect(staticCacheControl("../frontend/dist/assets/index-DZ9KF0sP.js")).toBe(
+      "public, max-age=31536000, immutable",
+    );
   });
 
   it("makes the browser revalidate index.html and other unhashed files", () => {

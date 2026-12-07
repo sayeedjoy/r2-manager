@@ -59,7 +59,10 @@ export function hotp(secret: Buffer, counter: number, digits = DIGITS): string {
   const hmac = createHmac("sha1", secret).update(msg).digest();
   const offset = hmac[hmac.length - 1]! & 0x0f;
   const binary =
-    ((hmac[offset]! & 0x7f) << 24) | (hmac[offset + 1]! << 16) | (hmac[offset + 2]! << 8) | hmac[offset + 3]!;
+    ((hmac[offset]! & 0x7f) << 24) |
+    (hmac[offset + 1]! << 16) |
+    (hmac[offset + 2]! << 8) |
+    hmac[offset + 3]!;
   return String(binary % 10 ** digits).padStart(digits, "0");
 }
 
@@ -67,14 +70,20 @@ export function hotp(secret: Buffer, counter: number, digits = DIGITS): string {
  * Returns the step `code` belongs to, or null if it's wrong. Steps at or before `lastUsedStep` are refused so a code
  * seen over someone's shoulder can't be replayed within its 30-second window; the caller must persist the returned step.
  */
-export function verifyTotp(secretBase32: string, code: string, lastUsedStep: number | null, now = Date.now()): number | null {
+export function verifyTotp(
+  secretBase32: string,
+  code: string,
+  lastUsedStep: number | null,
+  now = Date.now(),
+): number | null {
   if (!/^\d{6}$/.test(code)) return null;
   const secret = base32Decode(secretBase32);
   const step = currentStep(now);
   let matched: number | null = null;
   // Check every candidate rather than returning early, so timing doesn't reveal which window matched.
   for (let s = step - DRIFT_STEPS; s <= step + DRIFT_STEPS; s++) {
-    if (timingSafeStringEqual(hotp(secret, s), code) && (lastUsedStep === null || s > lastUsedStep)) matched ??= s;
+    if (timingSafeStringEqual(hotp(secret, s), code) && (lastUsedStep === null || s > lastUsedStep))
+      matched ??= s;
   }
   return matched;
 }
@@ -98,7 +107,10 @@ const RECOVERY_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 /** Ten one-time codes shaped like "7KQ4M-X9D2P". Show them once; store only recoveryCodeHash() of each. */
 export function generateRecoveryCodes(): string[] {
   return Array.from({ length: RECOVERY_CODE_COUNT }, () => {
-    const chars = Array.from({ length: 10 }, () => RECOVERY_ALPHABET[randomInt(RECOVERY_ALPHABET.length)]).join("");
+    const chars = Array.from(
+      { length: 10 },
+      () => RECOVERY_ALPHABET[randomInt(RECOVERY_ALPHABET.length)],
+    ).join("");
     return `${chars.slice(0, 5)}-${chars.slice(5)}`;
   });
 }

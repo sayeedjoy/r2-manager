@@ -23,7 +23,12 @@ app.post("/cron", async (c) => {
   const pruned = await pruneOldRecords(db);
   const { auditRetentionDays } = await getSettings(db);
   const prunedAuditEvents = await pruneAuditEvents(db, auditRetentionDays);
-  return c.json({ ok: true, expiredUploads, expiredAuth, pruned: { ...pruned, auditEvents: prunedAuditEvents } });
+  return c.json({
+    ok: true,
+    expiredUploads,
+    expiredAuth,
+    pruned: { ...pruned, auditEvents: prunedAuditEvents },
+  });
 });
 
 export default app;

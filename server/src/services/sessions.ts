@@ -30,7 +30,10 @@ export function sessionCookieName(config: AppConfig): string {
 }
 
 export function requestIp(c: Context<HonoEnv>): string {
-  return clientIpFromForwardedFor(c.req.header("x-forwarded-for"), c.get("config").env.TRUST_PROXY_HOPS);
+  return clientIpFromForwardedFor(
+    c.req.header("x-forwarded-for"),
+    c.get("config").env.TRUST_PROXY_HOPS,
+  );
 }
 
 /**
@@ -91,7 +94,10 @@ export async function readSession(
 
   const now = Date.now();
   const idleLimit = row.session.mfaPending ? MFA_PENDING_SECONDS : SESSION_IDLE_SECONDS;
-  if (row.session.expiresAt.getTime() <= now || row.session.lastSeenAt.getTime() + idleLimit * 1000 <= now) {
+  if (
+    row.session.expiresAt.getTime() <= now ||
+    row.session.lastSeenAt.getTime() + idleLimit * 1000 <= now
+  ) {
     await db.delete(sessions).where(eq(sessions.id, row.session.id));
     return null;
   }
@@ -109,10 +115,18 @@ export async function deleteSession(db: Database, sessionId: string): Promise<vo
 }
 
 /** Signs a user out everywhere (password change/reset, disable, 2FA reset), optionally keeping the current session. */
-export async function revokeUserSessions(db: Database, userId: string, exceptSessionId?: string): Promise<void> {
+export async function revokeUserSessions(
+  db: Database,
+  userId: string,
+  exceptSessionId?: string,
+): Promise<void> {
   await db
     .delete(sessions)
-    .where(exceptSessionId ? and(eq(sessions.userId, userId), ne(sessions.id, exceptSessionId)) : eq(sessions.userId, userId));
+    .where(
+      exceptSessionId
+        ? and(eq(sessions.userId, userId), ne(sessions.id, exceptSessionId))
+        : eq(sessions.userId, userId),
+    );
 }
 
 /** Cron: removes sessions past their absolute or idle expiry. */

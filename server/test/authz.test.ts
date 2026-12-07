@@ -8,15 +8,26 @@ function fakeDb(rows: { bucket: string; prefix: string }[]) {
   return { db: { query: { grants: { findMany } } } as unknown as Database, findMany };
 }
 
-const editor = (): AuthUser => ({ id: "u1", identity: "e@example.com", displayName: "E", role: "editor" });
+const editor = (): AuthUser => ({
+  id: "u1",
+  identity: "e@example.com",
+  displayName: "E",
+  role: "editor",
+});
 
 describe("can (AUTH-04)", () => {
   it("allows a key inside a granted prefix and refuses one outside it", async () => {
     const { db } = fakeDb([{ bucket: "b", prefix: "team/" }]);
     const user = editor();
-    await expect(can(db, user, "object:read", { bucket: "b", key: "team/a.txt" })).resolves.toBe(true);
-    await expect(can(db, user, "object:read", { bucket: "b", key: "other/a.txt" })).resolves.toBe(false);
-    await expect(can(db, user, "object:read", { bucket: "other", key: "team/a.txt" })).resolves.toBe(false);
+    await expect(can(db, user, "object:read", { bucket: "b", key: "team/a.txt" })).resolves.toBe(
+      true,
+    );
+    await expect(can(db, user, "object:read", { bucket: "b", key: "other/a.txt" })).resolves.toBe(
+      false,
+    );
+    await expect(
+      can(db, user, "object:read", { bucket: "other", key: "team/a.txt" }),
+    ).resolves.toBe(false);
   });
 
   // R5.1: bulk delete and zip check every key; that must not be one grants query per key.
@@ -39,7 +50,9 @@ describe("can (AUTH-04)", () => {
 
   it("never reads grants for an admin", async () => {
     const { db, findMany } = fakeDb([]);
-    await expect(can(db, { ...editor(), role: "admin" }, "object:delete", { bucket: "b", key: "a" })).resolves.toBe(true);
+    await expect(
+      can(db, { ...editor(), role: "admin" }, "object:delete", { bucket: "b", key: "a" }),
+    ).resolves.toBe(true);
     expect(findMany).not.toHaveBeenCalled();
   });
 });

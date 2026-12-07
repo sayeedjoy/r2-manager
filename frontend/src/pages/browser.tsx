@@ -1,6 +1,16 @@
-import { lazy, Suspense, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import {
+  lazy,
+  Suspense,
+  useDeferredValue,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react"
+import { useNavigate, useParams } from "react-router-dom"
+import { useQueryClient } from "@tanstack/react-query"
 import {
   ChevronDown,
   CornerLeftUp,
@@ -23,11 +33,18 @@ import {
   TriangleAlert,
   Upload,
   X,
-} from "lucide-react";
-import type { ObjectEntry } from "@r2-manager/shared";
-import { baseName, InvalidKeyError, isEditableKind, normalizeKey, parentPrefix, previewKindFor } from "@r2-manager/shared";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group";
+} from "lucide-react"
+import type { ObjectEntry } from "@r2-manager/shared"
+import {
+  baseName,
+  InvalidKeyError,
+  isEditableKind,
+  normalizeKey,
+  parentPrefix,
+  previewKindFor,
+} from "@r2-manager/shared"
+import { Button } from "@/components/ui/button"
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group"
 import {
   Dialog,
   DialogClose,
@@ -36,198 +53,328 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/ui/dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
-import { Kbd } from "@/components/ui/kbd";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { toast } from "@/components/toaster";
-import { PageHeader } from "@/components/layout/page-header";
-import { bucketPath } from "@/components/layout/nav";
-import { useConfirm } from "@/components/confirm-dialog";
-import { api } from "@/lib/api";
-import { formatBytes, pluralize } from "@/lib/format";
-import { notifyError, notifyInfo } from "@/lib/notify";
-import { LISTING_LOAD_STEP, useListing } from "@/hooks/use-listing";
-import { useUploadQueue } from "@/features/upload/upload-queue";
-import { DropZone } from "@/features/upload/drop-zone";
-import { filesFromDataTransfer, type DroppedFile } from "@/features/upload/file-system-entries";
-import type { FileAction } from "@/features/files/file-table";
-import { BulkActionsBar } from "@/features/files/bulk-actions-bar";
-import { useFileClipboard, type FileClipboard } from "@/features/files/file-clipboard";
-import { transferEntries } from "@/features/files/transfer";
-import { fileCategory, TYPE_FILTERS, type TypeFilter } from "@/features/files/file-kind";
-import { nextSort, readViewOptions, sortEntries, writeViewOptions, type ViewOptions } from "@/features/files/view-options";
-import { ViewOptionsPopover } from "@/features/files/view-options-popover";
-import { DateRangeFilter } from "@/features/files/date-range-filter";
-import { inDateRange, isDateRangeActive, type DateRange } from "@/features/files/listing-filters";
-import { useRegisterCommands, type PaletteCommand } from "@/features/command/commands";
+} from "@/components/ui/dropdown-menu"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
+import { Kbd } from "@/components/ui/kbd"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { toast } from "@/components/toaster"
+import { PageHeader } from "@/components/layout/page-header"
+import { bucketPath } from "@/components/layout/nav"
+import { useConfirm } from "@/components/confirm-dialog"
+import { api } from "@/lib/api"
+import { formatBytes, pluralize } from "@/lib/format"
+import { notifyError, notifyInfo } from "@/lib/notify"
+import { LISTING_LOAD_STEP, useListing } from "@/hooks/use-listing"
+import { useUploadQueue } from "@/features/upload/upload-queue"
+import { DropZone } from "@/features/upload/drop-zone"
+import {
+  filesFromDataTransfer,
+  type DroppedFile,
+} from "@/features/upload/file-system-entries"
+import type { FileAction } from "@/features/files/file-table"
+import { BulkActionsBar } from "@/features/files/bulk-actions-bar"
+import {
+  useFileClipboard,
+  type FileClipboard,
+} from "@/features/files/file-clipboard"
+import { transferEntries } from "@/features/files/transfer"
+import {
+  fileCategory,
+  TYPE_FILTERS,
+  type TypeFilter,
+} from "@/features/files/file-kind"
+import {
+  nextSort,
+  readViewOptions,
+  sortEntries,
+  writeViewOptions,
+  type ViewOptions,
+} from "@/features/files/view-options"
+import { ViewOptionsPopover } from "@/features/files/view-options-popover"
+import { DateRangeFilter } from "@/features/files/date-range-filter"
+import {
+  inDateRange,
+  isDateRangeActive,
+  type DateRange,
+} from "@/features/files/listing-filters"
+import {
+  useRegisterCommands,
+  type PaletteCommand,
+} from "@/features/command/commands"
 
 // R1.1: these only mount while open, so their code (and heavy libraries such as the Markdown
 // renderer in the preview) loads the first time one is opened, not with the page.
-const UploadDialog = lazy(() => import("@/features/upload/upload-dialog").then((m) => ({ default: m.UploadDialog })));
-const MoveCopyDialog = lazy(() => import("@/features/files/move-copy-dialog").then((m) => ({ default: m.MoveCopyDialog })));
-const ShareDialog = lazy(() => import("@/features/shares/share-dialog").then((m) => ({ default: m.ShareDialog })));
-const PreviewSheet = lazy(() => import("@/features/preview/preview-sheet").then((m) => ({ default: m.PreviewSheet })));
-const EditorDialog = lazy(() => import("@/features/editor/editor-dialog").then((m) => ({ default: m.EditorDialog })));
-const MetadataDialog = lazy(() => import("@/features/metadata/metadata-dialog").then((m) => ({ default: m.MetadataDialog })));
+const UploadDialog = lazy(() =>
+  import("@/features/upload/upload-dialog").then((m) => ({
+    default: m.UploadDialog,
+  }))
+)
+const MoveCopyDialog = lazy(() =>
+  import("@/features/files/move-copy-dialog").then((m) => ({
+    default: m.MoveCopyDialog,
+  }))
+)
+const ShareDialog = lazy(() =>
+  import("@/features/shares/share-dialog").then((m) => ({
+    default: m.ShareDialog,
+  }))
+)
+const PreviewSheet = lazy(() =>
+  import("@/features/preview/preview-sheet").then((m) => ({
+    default: m.PreviewSheet,
+  }))
+)
+const EditorDialog = lazy(() =>
+  import("@/features/editor/editor-dialog").then((m) => ({
+    default: m.EditorDialog,
+  }))
+)
+const MetadataDialog = lazy(() =>
+  import("@/features/metadata/metadata-dialog").then((m) => ({
+    default: m.MetadataDialog,
+  }))
+)
 
 // R1.1: the table and grid (virtualization, drag and drop) are their own chunk. The import starts when this module
 // runs, so it downloads alongside the folder listing request and is usually ready before the listing is.
-const listingViewModule = import("@/features/files/listing-view");
-const ListingView = lazy(() => listingViewModule);
+const listingViewModule = import("@/features/files/listing-view")
+const ListingView = lazy(() => listingViewModule)
 
-type ViewMode = "list" | "grid";
-const VIEW_STORAGE_KEY = "r2-manager:browser-view";
+type ViewMode = "list" | "grid"
+const VIEW_STORAGE_KEY = "r2-manager:browser-view"
 
 /** The list/grid choice is a per-browser convenience, so storage failing (private mode, blocked site data) just means the default. */
 function readViewPreference(): ViewMode {
   try {
-    return localStorage.getItem(VIEW_STORAGE_KEY) === "grid" ? "grid" : "list";
+    return localStorage.getItem(VIEW_STORAGE_KEY) === "grid" ? "grid" : "list"
   } catch {
-    return "list";
+    return "list"
   }
 }
 
 function writeViewPreference(view: ViewMode) {
   try {
-    localStorage.setItem(VIEW_STORAGE_KEY, view);
+    localStorage.setItem(VIEW_STORAGE_KEY, view)
   } catch {
     // Not persisting the preference is fine.
   }
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.isContentEditable || !!target.closest("input, textarea, select"));
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || !!target.closest("input, textarea, select"))
+  )
 }
 
 /** File shortcuts leave fields, dialogs and menus alone, so their own copy, paste and select-all keep working. */
 function isListingShortcutTarget(target: EventTarget | null): boolean {
-  return !isEditableTarget(target) && !(target instanceof Element && target.closest('[role="dialog"], [role="alertdialog"], [role="menu"]'));
+  return (
+    !isEditableTarget(target) &&
+    !(
+      target instanceof Element &&
+      target.closest('[role="dialog"], [role="alertdialog"], [role="menu"]')
+    )
+  )
 }
 
-const PASTE_SHORTCUT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘V" : "Ctrl+V";
+const PASTE_SHORTCUT = /Mac|iPhone|iPad/.test(navigator.userAgent)
+  ? "⌘V"
+  : "Ctrl+V"
 
 export function BrowserPage() {
-  const { bucket = "", "*": splat = "" } = useParams();
-  const prefix = splat ? `${splat}/` : "";
-  const navigate = useNavigate();
-  const qc = useQueryClient();
-  const { enqueue } = useUploadQueue();
-  const confirm = useConfirm();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const folderInputRef = useRef<HTMLInputElement>(null);
-  const filterInputRef = useRef<HTMLInputElement>(null);
+  const { bucket = "", "*": splat = "" } = useParams()
+  const prefix = splat ? `${splat}/` : ""
+  const navigate = useNavigate()
+  const qc = useQueryClient()
+  const { enqueue } = useUploadQueue()
+  const confirm = useConfirm()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const folderInputRef = useRef<HTMLInputElement>(null)
+  const filterInputRef = useRef<HTMLInputElement>(null)
 
-  const { data, isLoading, error, refetch, isLoadingMore, capped, loadMore } = useListing(bucket, prefix);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [newFolderOpen, setNewFolderOpen] = useState(false);
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [newFolderName, setNewFolderName] = useState("");
-  const [shareTarget, setShareTarget] = useState<ObjectEntry | null>(null);
-  const [renameTarget, setRenameTarget] = useState<ObjectEntry | null>(null);
-  const [renameValue, setRenameValue] = useState("");
-  const [previewTarget, setPreviewTarget] = useState<ObjectEntry | null>(null);
-  const [editTarget, setEditTarget] = useState<ObjectEntry | null>(null);
-  const [metadataTarget, setMetadataTarget] = useState<ObjectEntry | null>(null);
-  const [view, setView] = useState<ViewMode>(readViewPreference);
-  const [filter, setFilter] = useState("");
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
-  const [dateRange, setDateRange] = useState<DateRange>({});
+  const { data, isLoading, error, refetch, isLoadingMore, capped, loadMore } =
+    useListing(bucket, prefix)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [newFolderOpen, setNewFolderOpen] = useState(false)
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [newFolderName, setNewFolderName] = useState("")
+  const [shareTarget, setShareTarget] = useState<ObjectEntry | null>(null)
+  const [renameTarget, setRenameTarget] = useState<ObjectEntry | null>(null)
+  const [renameValue, setRenameValue] = useState("")
+  const [previewTarget, setPreviewTarget] = useState<ObjectEntry | null>(null)
+  const [editTarget, setEditTarget] = useState<ObjectEntry | null>(null)
+  const [metadataTarget, setMetadataTarget] = useState<ObjectEntry | null>(null)
+  const [view, setView] = useState<ViewMode>(readViewPreference)
+  const [filter, setFilter] = useState("")
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all")
+  const [dateRange, setDateRange] = useState<DateRange>({})
   // The listing scrolls inside the drop zone; the virtualized table and grid measure against it.
-  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
-  const [viewOptions, setViewOptions] = useState<ViewOptions>(readViewOptions);
-  const [moveCopyMode, setMoveCopyMode] = useState<"move" | "copy" | null>(null);
-  const [dialogBusy, setDialogBusy] = useState(false);
-  const [clipboard, setClipboard] = useFileClipboard();
-  const pastingRef = useRef(false);
+  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null)
+  const [viewOptions, setViewOptions] = useState<ViewOptions>(readViewOptions)
+  const [moveCopyMode, setMoveCopyMode] = useState<"move" | "copy" | null>(null)
+  const [dialogBusy, setDialogBusy] = useState(false)
+  const [clipboard, setClipboard] = useFileClipboard()
+  const pastingRef = useRef(false)
 
   // Selection and filter belong to one folder. Reset them during render when the folder changes, so the bulk bar
   // never offers to act on rows from the folder the user just left.
-  const location = `${bucket}/${prefix}`;
-  const [scope, setScope] = useState(location);
+  const location = `${bucket}/${prefix}`
+  const [scope, setScope] = useState(location)
   if (scope !== location) {
-    setScope(location);
-    setSelected(new Set());
-    setFilter("");
-    setTypeFilter("all");
-    setDateRange({});
+    setScope(location)
+    setSelected(new Set())
+    setFilter("")
+    setTypeFilter("all")
+    setDateRange({})
   }
 
   // Narrowing or reordering the list starts again from the top, where the best matches now are.
-  const listScope = `${location}|${filter}|${typeFilter}|${dateRange.from?.getTime()}|${dateRange.to?.getTime()}|${viewOptions.sort.column}:${viewOptions.sort.dir}`;
+  const listScope = `${location}|${filter}|${typeFilter}|${dateRange.from?.getTime()}|${dateRange.to?.getTime()}|${viewOptions.sort.column}:${viewOptions.sort.dir}`
   useEffect(() => {
-    scrollEl?.scrollTo({ top: 0 });
-  }, [listScope, scrollEl]);
+    scrollEl?.scrollTo({ top: 0 })
+  }, [listScope, scrollEl])
 
   // "/" jumps to the filter, as in most file and code browsers.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) return;
-      event.preventDefault();
-      filterInputRef.current?.focus();
+      if (
+        event.key !== "/" ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        isEditableTarget(event.target)
+      )
+        return
+      event.preventDefault()
+      filterInputRef.current?.focus()
     }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
 
   function changeView(next: ViewMode) {
-    setView(next);
-    writeViewPreference(next);
+    setView(next)
+    writeViewPreference(next)
   }
 
   // NFR-05: what the ⌘K palette offers while this folder is open. Only stable setters, refs and navigate are used,
   // so the list only changes with the folder, its subfolders and the view.
-  const subfolders = useMemo(() => (data?.entries ?? []).filter((e) => e.type === "folder"), [data]);
+  const subfolders = useMemo(
+    () => (data?.entries ?? []).filter((e) => e.type === "folder"),
+    [data]
+  )
   const paletteCommands = useMemo<PaletteCommand[]>(() => {
-    const here = "This folder";
-    const nextView: ViewMode = view === "list" ? "grid" : "list";
+    const here = "This folder"
+    const nextView: ViewMode = view === "list" ? "grid" : "list"
     const commands: PaletteCommand[] = [
-      { id: "here:upload", group: here, label: "Upload files", icon: Upload, run: () => setUploadOpen(true) },
-      { id: "here:upload-folder", group: here, label: "Upload folder", icon: FolderUp, run: () => folderInputRef.current?.click() },
-      { id: "here:new-folder", group: here, label: "New folder", icon: FolderPlus, keywords: ["create", "mkdir"], run: () => setNewFolderOpen(true) },
-      { id: "here:filter", group: here, label: "Search this folder", icon: Search, keywords: ["filter", "find"], shortcut: "/", run: () => filterInputRef.current?.focus() },
+      {
+        id: "here:upload",
+        group: here,
+        label: "Upload files",
+        icon: Upload,
+        run: () => setUploadOpen(true),
+      },
+      {
+        id: "here:upload-folder",
+        group: here,
+        label: "Upload folder",
+        icon: FolderUp,
+        run: () => folderInputRef.current?.click(),
+      },
+      {
+        id: "here:new-folder",
+        group: here,
+        label: "New folder",
+        icon: FolderPlus,
+        keywords: ["create", "mkdir"],
+        run: () => setNewFolderOpen(true),
+      },
+      {
+        id: "here:filter",
+        group: here,
+        label: "Search this folder",
+        icon: Search,
+        keywords: ["filter", "find"],
+        shortcut: "/",
+        run: () => filterInputRef.current?.focus(),
+      },
       {
         id: "here:view",
         group: here,
-        label: nextView === "grid" ? "Switch to grid view" : "Switch to list view",
+        label:
+          nextView === "grid" ? "Switch to grid view" : "Switch to list view",
         icon: nextView === "grid" ? LayoutGrid : List,
         keywords: ["layout", "view"],
         run: () => {
-          setView(nextView);
-          writeViewPreference(nextView);
+          setView(nextView)
+          writeViewPreference(nextView)
         },
       },
-    ];
+    ]
     if (prefix) {
-      commands.push({ id: "here:up", group: here, label: "Go to parent folder", icon: CornerLeftUp, keywords: ["up", "back"], run: () => navigate(bucketPath(bucket, parentPrefix(prefix))) });
+      commands.push({
+        id: "here:up",
+        group: here,
+        label: "Go to parent folder",
+        icon: CornerLeftUp,
+        keywords: ["up", "back"],
+        run: () => navigate(bucketPath(bucket, parentPrefix(prefix))),
+      })
     }
     for (const folder of subfolders) {
-      commands.push({ id: `folder:${folder.key}`, group: "Folders here", label: baseName(folder.key), icon: Folder, keywords: ["open", "folder"], run: () => navigate(bucketPath(bucket, folder.key)) });
+      commands.push({
+        id: `folder:${folder.key}`,
+        group: "Folders here",
+        label: baseName(folder.key),
+        icon: Folder,
+        keywords: ["open", "folder"],
+        run: () => navigate(bucketPath(bucket, folder.key)),
+      })
     }
-    return commands;
-  }, [bucket, prefix, subfolders, view, navigate]);
-  useRegisterCommands("browser", paletteCommands);
+    return commands
+  }, [bucket, prefix, subfolders, view, navigate])
+  useRegisterCommands("browser", paletteCommands)
 
   function changeViewOptions(next: ViewOptions) {
-    setViewOptions(next);
-    writeViewOptions(next);
+    setViewOptions(next)
+    writeViewOptions(next)
   }
 
   function refresh() {
-    qc.invalidateQueries({ queryKey: ["listing", bucket, prefix] });
-    setSelected(new Set());
+    qc.invalidateQueries({ queryKey: ["listing", bucket, prefix] })
+    setSelected(new Set())
   }
 
   // FILE-02: name, type and date filtering within the current (already loaded) location, in the order the View menu
@@ -235,76 +382,89 @@ export function BrowserPage() {
   // R5.6: sort once per listing or sort change, then filter the sorted list, so a keystroke only filters
   // (10,000 entries: 23.5 ms -> 0.1 ms when the box is cleared, 6.9 -> 0.8 ms on the first letter). Filtering keeps the
   // order, and the sort ends on a name tiebreak, so the result is the same as filtering first.
-  const sortedEntries = useMemo(() => (data ? sortEntries(data.entries, viewOptions.sort) : []), [data, viewOptions.sort]);
+  const sortedEntries = useMemo(
+    () => (data ? sortEntries(data.entries, viewOptions.sort) : []),
+    [data, viewOptions.sort]
+  )
   // The input stays responsive while a big folder is being filtered.
-  const deferredFilter = useDeferredValue(filter);
+  const deferredFilter = useDeferredValue(filter)
   const filteredEntries = useMemo(() => {
-    const needle = deferredFilter.trim().toLowerCase();
+    const needle = deferredFilter.trim().toLowerCase()
     return sortedEntries.filter(
       (e) =>
         (!needle || baseName(e.key).toLowerCase().includes(needle)) &&
         (typeFilter === "all" || fileCategory(e) === typeFilter) &&
-        inDateRange(e, dateRange),
-    );
-  }, [sortedEntries, deferredFilter, typeFilter, dateRange]);
+        inDateRange(e, dateRange)
+    )
+  }, [sortedEntries, deferredFilter, typeFilter, dateRange])
 
-  const filtersActive = !!filter.trim() || typeFilter !== "all" || isDateRangeActive(dateRange);
+  const filtersActive =
+    !!filter.trim() || typeFilter !== "all" || isDateRangeActive(dateRange)
 
   /**
    * FILE-01: infinite scroll. Reaching the end of an unfiltered list loads the next part of a capped folder. While
    * filtering, the bar below asks first, so a narrow search can't walk a huge folder on its own.
    */
   function handleEndReached() {
-    if (capped && !filtersActive) loadMore();
+    if (capped && !filtersActive) loadMore()
   }
 
   // PREV-01: the image preview steps through the images shown in this folder, in the same filter and sort order.
   const galleryEntries = useMemo(
-    () => filteredEntries.filter((e) => e.type === "file" && previewKindFor(e.key) === "image"),
-    [filteredEntries],
-  );
+    () =>
+      filteredEntries.filter(
+        (e) => e.type === "file" && previewKindFor(e.key) === "image"
+      ),
+    [filteredEntries]
+  )
 
   const selectedEntries = useMemo(
     () => filteredEntries.filter((e) => selected.has(e.key)),
-    [filteredEntries, selected],
-  );
+    [filteredEntries, selected]
+  )
 
   const summary = useMemo(() => {
-    if (!data) return null;
-    const files = data.entries.filter((e) => e.type === "file");
-    const parts = [pluralize(data.entries.length - files.length, "folder"), pluralize(files.length, "file")];
-    if (files.length > 0) parts.push(formatBytes(files.reduce((total, e) => total + (e.size ?? 0), 0)));
-    if (isLoadingMore) parts.push("loading more…");
-    else if (data.truncated) parts.push("more not loaded");
-    return parts.join(" · ");
-  }, [data, isLoadingMore]);
+    if (!data) return null
+    const files = data.entries.filter((e) => e.type === "file")
+    const parts = [
+      pluralize(data.entries.length - files.length, "folder"),
+      pluralize(files.length, "file"),
+    ]
+    if (files.length > 0)
+      parts.push(
+        formatBytes(files.reduce((total, e) => total + (e.size ?? 0), 0))
+      )
+    if (isLoadingMore) parts.push("loading more…")
+    else if (data.truncated) parts.push("more not loaded")
+    return parts.join(" · ")
+  }, [data, isLoadingMore])
 
   /** The header checkbox and Ctrl/⌘+A act on everything the filters show. */
   function setAllSelected(checked: boolean) {
     setSelected((prev) => {
-      const next = new Set(prev);
+      const next = new Set(prev)
       for (const e of filteredEntries) {
-        if (checked) next.add(e.key);
-        else next.delete(e.key);
+        if (checked) next.add(e.key)
+        else next.delete(e.key)
       }
-      return next;
-    });
+      return next
+    })
   }
 
   function toggleSelect(key: string) {
     setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
   }
 
   function handleOpen(entry: ObjectEntry) {
     if (entry.type === "folder") {
-      navigate(bucketPath(bucket, entry.key));
+      navigate(bucketPath(bucket, entry.key))
     } else {
-      setPreviewTarget(entry);
+      setPreviewTarget(entry)
     }
   }
 
@@ -313,101 +473,133 @@ export function BrowserPage() {
    * Returns each file's upload queue id in input order, or null where the file was skipped.
    */
   function handleFiles(files: DroppedFile[]): (string | null)[] {
-    const skipped: string[] = [];
+    const skipped: string[] = []
     const ids = files.map(({ file, relativePath }) => {
-      let key: string;
+      let key: string
       try {
-        key = normalizeKey(`${prefix}${relativePath}`);
+        key = normalizeKey(`${prefix}${relativePath}`)
       } catch (err) {
         if (err instanceof InvalidKeyError) {
-          skipped.push(`"${relativePath}": ${err.message}`);
-          return null;
+          skipped.push(`"${relativePath}": ${err.message}`)
+          return null
         }
-        throw err;
+        throw err
       }
-      return enqueue(file, bucket, key, refresh);
-    });
+      return enqueue(file, bucket, key, refresh)
+    })
     if (skipped.length > 0) {
       toast.add({
         status: "warning",
         title: `Skipped ${skipped.length} ${skipped.length === 1 ? "item" : "items"} with unsafe names`,
-        description: skipped.slice(0, 3).join("; ") + (skipped.length > 3 ? "; …" : ""),
-      });
+        description:
+          skipped.slice(0, 3).join("; ") + (skipped.length > 3 ? "; …" : ""),
+      })
     }
-    return ids;
+    return ids
   }
 
   // FILE-04: Ctrl/⌘+A selects everything shown, Ctrl/⌘+C or X puts the selection on the in-app clipboard, and
   // Ctrl/⌘+V pastes it into this folder. Copy and paste use the clipboard events rather than keydown, so they also
   // follow the platform's own shortcuts and leave copying selected text to the browser.
   const onSelectAllKey = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key.toLowerCase() !== "a" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
-    if (!isListingShortcutTarget(event.target) || filteredEntries.length === 0) return;
-    event.preventDefault();
-    setAllSelected(true);
-  });
+    if (
+      event.key.toLowerCase() !== "a" ||
+      !(event.ctrlKey || event.metaKey) ||
+      event.altKey ||
+      event.shiftKey
+    )
+      return
+    if (!isListingShortcutTarget(event.target) || filteredEntries.length === 0)
+      return
+    event.preventDefault()
+    setAllSelected(true)
+  })
 
   const onCopyOrCut = useEffectEvent((event: ClipboardEvent) => {
-    if (!isListingShortcutTarget(event.target) || selectedEntries.length === 0) return;
-    if (window.getSelection()?.isCollapsed === false) return; // the user is copying text they highlighted
-    event.preventDefault();
-    const mode = event.type === "cut" ? "move" : "copy";
-    setClipboard({ mode, bucket, entries: selectedEntries });
+    if (!isListingShortcutTarget(event.target) || selectedEntries.length === 0)
+      return
+    if (window.getSelection()?.isCollapsed === false) return // the user is copying text they highlighted
+    event.preventDefault()
+    const mode = event.type === "cut" ? "move" : "copy"
+    setClipboard({ mode, bucket, entries: selectedEntries })
     // The system clipboard gets the paths as text, so pasting into a chat or a terminal still does something useful.
-    event.clipboardData?.setData("text/plain", selectedEntries.map((e) => `${bucket}/${e.key}`).join("\n"));
+    event.clipboardData?.setData(
+      "text/plain",
+      selectedEntries.map((e) => `${bucket}/${e.key}`).join("\n")
+    )
     notifyInfo(
       `${mode === "move" ? "Cut" : "Copied"} ${pluralize(selectedEntries.length, "item")}`,
-      `Open the destination folder and press ${PASTE_SHORTCUT} to ${mode === "move" ? "move" : "copy"} ${selectedEntries.length === 1 ? "it" : "them"} there.`,
-    );
-  });
+      `Open the destination folder and press ${PASTE_SHORTCUT} to ${mode === "move" ? "move" : "copy"} ${selectedEntries.length === 1 ? "it" : "them"} there.`
+    )
+  })
 
   const onPaste = useEffectEvent((event: ClipboardEvent) => {
-    if (!isListingShortcutTarget(event.target)) return;
+    if (!isListingShortcutTarget(event.target)) return
     // Files copied outside the browser (a screenshot, files from Explorer or Finder) upload here, like a drop would.
     if (event.clipboardData && event.clipboardData.files.length > 0) {
-      event.preventDefault();
+      event.preventDefault()
       // Read the entries now: clipboardData is emptied once this handler returns.
-      filesFromDataTransfer(event.clipboardData).then(handleFiles, (err) => notifyError("Couldn't read the pasted files", err));
-      return;
+      filesFromDataTransfer(event.clipboardData).then(handleFiles, (err) =>
+        notifyError("Couldn't read the pasted files", err)
+      )
+      return
     }
-    if (!clipboard) return;
-    event.preventDefault();
-    void pasteEntries(clipboard);
-  });
+    if (!clipboard) return
+    event.preventDefault()
+    void pasteEntries(clipboard)
+  })
 
   useEffect(() => {
-    window.addEventListener("keydown", onSelectAllKey);
-    window.addEventListener("copy", onCopyOrCut);
-    window.addEventListener("cut", onCopyOrCut);
-    window.addEventListener("paste", onPaste);
+    window.addEventListener("keydown", onSelectAllKey)
+    window.addEventListener("copy", onCopyOrCut)
+    window.addEventListener("cut", onCopyOrCut)
+    window.addEventListener("paste", onPaste)
     return () => {
-      window.removeEventListener("keydown", onSelectAllKey);
-      window.removeEventListener("copy", onCopyOrCut);
-      window.removeEventListener("cut", onCopyOrCut);
-      window.removeEventListener("paste", onPaste);
-    };
-  }, []);
+      window.removeEventListener("keydown", onSelectAllKey)
+      window.removeEventListener("copy", onCopyOrCut)
+      window.removeEventListener("cut", onCopyOrCut)
+      window.removeEventListener("paste", onPaste)
+    }
+  }, [])
 
   /** FILE-04/FILE-05: runs a paste. Cut items move here and leave the clipboard; copied ones can be pasted again. */
   async function pasteEntries(clip: FileClipboard) {
-    if (pastingRef.current) return; // a held-down Ctrl+V would otherwise start the same move several times
-    const sameBucket = clip.bucket === bucket;
-    if (clip.mode === "move" && sameBucket && clip.entries.every((e) => parentPrefix(e.key) === prefix)) {
-      notifyInfo("Already in this folder", "Open another folder to move these items there.");
-      return;
+    if (pastingRef.current) return // a held-down Ctrl+V would otherwise start the same move several times
+    const sameBucket = clip.bucket === bucket
+    if (
+      clip.mode === "move" &&
+      sameBucket &&
+      clip.entries.every((e) => parentPrefix(e.key) === prefix)
+    ) {
+      notifyInfo(
+        "Already in this folder",
+        "Open another folder to move these items there."
+      )
+      return
     }
-    const intoItself = sameBucket && clip.entries.find((e) => e.type === "folder" && prefix.startsWith(e.key));
+    const intoItself =
+      sameBucket &&
+      clip.entries.find((e) => e.type === "folder" && prefix.startsWith(e.key))
     if (intoItself) {
-      notifyError(`Can't paste "${baseName(intoItself.key)}" inside itself`);
-      return;
+      notifyError(`Can't paste "${baseName(intoItself.key)}" inside itself`)
+      return
     }
 
-    const move = clip.mode === "move";
-    const summary = clip.entries.length === 1 ? `"${baseName(clip.entries[0].key)}"` : pluralize(clip.entries.length, "item");
-    pastingRef.current = true;
+    const move = clip.mode === "move"
+    const summary =
+      clip.entries.length === 1
+        ? `"${baseName(clip.entries[0].key)}"`
+        : pluralize(clip.entries.length, "item")
+    pastingRef.current = true
     try {
       await toast.promise(
-        transferEntries({ mode: clip.mode, sourceBucket: clip.bucket, entries: clip.entries, destBucket: bucket, destPrefix: prefix }),
+        transferEntries({
+          mode: clip.mode,
+          sourceBucket: clip.bucket,
+          entries: clip.entries,
+          destBucket: bucket,
+          destPrefix: prefix,
+        }),
         {
           loading: `${move ? "Moving" : "Copying"} ${summary}…`,
           success: `${move ? "Moved" : "Copied"} ${summary}`,
@@ -416,69 +608,84 @@ export function BrowserPage() {
             title: `${move ? "Move" : "Copy"} stopped partway`,
             description: err instanceof Error ? err.message : undefined,
           }),
-        },
-      );
-      if (move) setClipboard(null);
+        }
+      )
+      if (move) setClipboard(null)
     } catch {
       // The toast already reports the failure; the refresh below shows what made it.
     } finally {
-      pastingRef.current = false;
+      pastingRef.current = false
       // A move also changes the folder it came from, so refresh every listing, not just this one.
-      qc.invalidateQueries({ queryKey: ["listing"] });
-      setSelected(new Set());
+      qc.invalidateQueries({ queryKey: ["listing"] })
+      setSelected(new Set())
     }
   }
 
   /** FILE-05: drag-to-move. The drop target already refused a folder into itself and items onto their own folder. */
   async function moveInto(entries: ObjectEntry[], destPrefix: string) {
-    const summary = entries.length === 1 ? `"${baseName(entries[0].key)}"` : pluralize(entries.length, "item");
-    const dest = destPrefix ? `"${baseName(destPrefix)}"` : bucket;
+    const summary =
+      entries.length === 1
+        ? `"${baseName(entries[0].key)}"`
+        : pluralize(entries.length, "item")
+    const dest = destPrefix ? `"${baseName(destPrefix)}"` : bucket
     try {
-      await toast.promise(transferEntries({ mode: "move", sourceBucket: bucket, entries, destBucket: bucket, destPrefix }), {
-        loading: `Moving ${summary} to ${dest}…`,
-        success: `Moved ${summary} to ${dest}`,
-        // NFR-09: tree ops aren't atomic, so some items may already have been moved.
-        error: (err: unknown) => ({ title: "Move stopped partway", description: err instanceof Error ? err.message : undefined }),
-      });
+      await toast.promise(
+        transferEntries({
+          mode: "move",
+          sourceBucket: bucket,
+          entries,
+          destBucket: bucket,
+          destPrefix,
+        }),
+        {
+          loading: `Moving ${summary} to ${dest}…`,
+          success: `Moved ${summary} to ${dest}`,
+          // NFR-09: tree ops aren't atomic, so some items may already have been moved.
+          error: (err: unknown) => ({
+            title: "Move stopped partway",
+            description: err instanceof Error ? err.message : undefined,
+          }),
+        }
+      )
     } catch {
       // The toast already reports the failure; the refresh below shows what made it.
     } finally {
-      qc.invalidateQueries({ queryKey: ["listing"] });
-      setSelected(new Set());
+      qc.invalidateQueries({ queryKey: ["listing"] })
+      setSelected(new Set())
     }
   }
 
   async function handleCreateFolder(event: FormEvent) {
-    event.preventDefault();
-    if (!newFolderName.trim()) return;
-    setDialogBusy(true);
+    event.preventDefault()
+    if (!newFolderName.trim()) return
+    setDialogBusy(true)
     try {
-      await api.createFolder(bucket, `${prefix}${newFolderName.trim()}`);
+      await api.createFolder(bucket, `${prefix}${newFolderName.trim()}`)
     } catch (err) {
-      notifyError("Couldn't create the folder", err);
-      return;
+      notifyError("Couldn't create the folder", err)
+      return
     } finally {
-      setDialogBusy(false);
+      setDialogBusy(false)
     }
-    setNewFolderOpen(false);
-    setNewFolderName("");
-    refresh();
+    setNewFolderOpen(false)
+    setNewFolderName("")
+    refresh()
   }
 
   async function handleRenameConfirm(event: FormEvent) {
-    event.preventDefault();
-    if (!renameTarget || !renameValue.trim()) return;
-    setDialogBusy(true);
+    event.preventDefault()
+    if (!renameTarget || !renameValue.trim()) return
+    setDialogBusy(true)
     try {
-      await api.rename(bucket, renameTarget.key, renameValue.trim());
+      await api.rename(bucket, renameTarget.key, renameValue.trim())
     } catch (err) {
-      notifyError("Couldn't rename", err);
-      return;
+      notifyError("Couldn't rename", err)
+      return
     } finally {
-      setDialogBusy(false);
+      setDialogBusy(false)
     }
-    setRenameTarget(null);
-    refresh();
+    setRenameTarget(null)
+    refresh()
   }
 
   /**
@@ -487,63 +694,87 @@ export function BrowserPage() {
    */
   async function deleteEntries(entries: ObjectEntry[]) {
     const ok = await confirm({
-      title: entries.length === 1 ? `Delete "${baseName(entries[0].key)}"?` : `Delete ${entries.length} items?`,
+      title:
+        entries.length === 1
+          ? `Delete "${baseName(entries[0].key)}"?`
+          : `Delete ${entries.length} items?`,
       description: entries.some((e) => e.type === "folder")
         ? "Folders are deleted with everything inside them. This can't be undone."
         : "This can't be undone.",
       confirmLabel: "Delete",
       destructive: true,
-    });
-    if (!ok) return;
-    const files = entries.filter((e) => e.type === "file");
-    const folders = entries.filter((e) => e.type === "folder");
+    })
+    if (!ok) return
+    const files = entries.filter((e) => e.type === "file")
+    const folders = entries.filter((e) => e.type === "folder")
 
     try {
-      if (files.length > 0) await api.deleteObjects(bucket, files.map((e) => e.key));
+      if (files.length > 0)
+        await api.deleteObjects(
+          bucket,
+          files.map((e) => e.key)
+        )
       for (const folder of folders) {
-        let cursor: string | undefined;
+        let cursor: string | undefined
         for (;;) {
-          const result = await api.treeOp({ op: "delete", sourceBucket: bucket, sourcePrefix: folder.key, cursor });
-          if (result.done) break;
-          cursor = result.cursor ?? undefined;
+          const result = await api.treeOp({
+            op: "delete",
+            sourceBucket: bucket,
+            sourcePrefix: folder.key,
+            cursor,
+          })
+          if (result.done) break
+          cursor = result.cursor ?? undefined
         }
-        await api.deleteObjects(bucket, [folder.key]); // remove the now-empty folder placeholder itself
+        await api.deleteObjects(bucket, [folder.key]) // remove the now-empty folder placeholder itself
       }
     } catch (err) {
       // NFR-09: folder deletes aren't atomic, so some items may already be gone. The refresh below shows what's left.
-      notifyError("Delete stopped partway", err);
+      notifyError("Delete stopped partway", err)
     }
-    refresh();
+    refresh()
   }
 
   /** XFER-06: bulk download as a zip, within the server's configured size limit. */
   async function handleBulkDownload() {
-    const files = selectedEntries.filter((e) => e.type === "file");
+    const files = selectedEntries.filter((e) => e.type === "file")
     if (files.length === 0) {
-      notifyInfo("Select at least one file to download", "Folders aren't included in bulk downloads.");
-      return;
+      notifyInfo(
+        "Select at least one file to download",
+        "Folders aren't included in bulk downloads."
+      )
+      return
     }
     try {
-      await api.downloadZip(bucket, files.map((e) => e.key));
+      await api.downloadZip(
+        bucket,
+        files.map((e) => e.key)
+      )
     } catch (err) {
-      notifyError("Bulk download failed", err);
+      notifyError("Bulk download failed", err)
     }
   }
 
   const actions: FileAction[] = [
-    { label: "Preview", icon: Eye, onSelect: (entry) => setPreviewTarget(entry), showFor: (e) => e.type === "file" },
+    {
+      label: "Preview",
+      icon: Eye,
+      onSelect: (entry) => setPreviewTarget(entry),
+      showFor: (e) => e.type === "file",
+    },
     {
       label: "Download",
       icon: Download,
-      onSelect: (entry) => window.open(api.contentUrl(bucket, entry.key), "_blank"),
+      onSelect: (entry) =>
+        window.open(api.contentUrl(bucket, entry.key), "_blank"),
       showFor: (e) => e.type === "file",
     },
     {
       label: "Edit",
       icon: Pencil,
       onSelect: (entry) => {
-        if (isEditableKind(previewKindFor(entry.key))) setEditTarget(entry);
-        else notifyInfo("This file type can't be opened in the text editor");
+        if (isEditableKind(previewKindFor(entry.key))) setEditTarget(entry)
+        else notifyInfo("This file type can't be opened in the text editor")
       },
       showFor: (e) => e.type === "file",
     },
@@ -551,21 +782,37 @@ export function BrowserPage() {
       label: "Rename",
       icon: TextCursorInput,
       onSelect: (entry) => {
-        setRenameTarget(entry);
-        setRenameValue(baseName(entry.key));
+        setRenameTarget(entry)
+        setRenameValue(baseName(entry.key))
       },
     },
-    { label: "Share", icon: Link2, onSelect: (entry) => setShareTarget(entry), showFor: (e) => e.type === "file" },
-    { label: "Metadata", icon: Tags, onSelect: (entry) => setMetadataTarget(entry), showFor: (e) => e.type === "file" },
-    { label: "Delete", icon: Trash2, onSelect: (entry) => deleteEntries([entry]), destructive: true },
-  ];
+    {
+      label: "Share",
+      icon: Link2,
+      onSelect: (entry) => setShareTarget(entry),
+      showFor: (e) => e.type === "file",
+    },
+    {
+      label: "Metadata",
+      icon: Tags,
+      onSelect: (entry) => setMetadataTarget(entry),
+      showFor: (e) => e.type === "file",
+    },
+    {
+      label: "Delete",
+      icon: Trash2,
+      onSelect: (entry) => deleteEntries([entry]),
+      destructive: true,
+    },
+  ]
 
-  const folderName = splat ? splat.split("/").pop()! : bucket;
-  const typeFilterLabel = TYPE_FILTERS.find((t) => t.value === typeFilter)?.label ?? "";
+  const folderName = splat ? splat.split("/").pop()! : bucket
+  const typeFilterLabel =
+    TYPE_FILTERS.find((t) => t.value === typeFilter)?.label ?? ""
 
-  let listing;
+  let listing
   if (isLoading) {
-    listing = <ListingSkeleton />;
+    listing = <ListingSkeleton />
   } else if (error) {
     listing = (
       <Empty>
@@ -582,7 +829,7 @@ export function BrowserPage() {
           </Button>
         </EmptyContent>
       </Empty>
-    );
+    )
   } else if (data && data.entries.length === 0) {
     listing = (
       <Empty>
@@ -591,7 +838,9 @@ export function BrowserPage() {
             <FolderOpen />
           </EmptyMedia>
           <EmptyTitle>This folder is empty</EmptyTitle>
-          <EmptyDescription>Drag files or folders here, or upload them from your computer.</EmptyDescription>
+          <EmptyDescription>
+            Drag files or folders here, or upload them from your computer.
+          </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button onClick={() => setUploadOpen(true)}>
@@ -600,7 +849,7 @@ export function BrowserPage() {
           </Button>
         </EmptyContent>
       </Empty>
-    );
+    )
   } else if (filteredEntries.length === 0) {
     listing = (
       <Empty>
@@ -629,16 +878,16 @@ export function BrowserPage() {
           <Button
             variant="outline"
             onClick={() => {
-              setFilter("");
-              setTypeFilter("all");
-              setDateRange({});
+              setFilter("")
+              setTypeFilter("all")
+              setDateRange({})
             }}
           >
             Clear filters
           </Button>
         </EmptyContent>
       </Empty>
-    );
+    )
   } else if (scrollEl) {
     listing = (
       <Suspense fallback={<ListingSkeleton />}>
@@ -653,7 +902,12 @@ export function BrowserPage() {
           onOpen={handleOpen}
           actions={actions}
           sort={viewOptions.sort}
-          onSort={(column) => changeViewOptions({ ...viewOptions, sort: nextSort(viewOptions.sort, column) })}
+          onSort={(column) =>
+            changeViewOptions({
+              ...viewOptions,
+              sort: nextSort(viewOptions.sort, column),
+            })
+          }
           properties={viewOptions.properties}
           density={viewOptions.density}
           scrollParent={scrollEl}
@@ -661,9 +915,9 @@ export function BrowserPage() {
           onMoveInto={moveInto}
         />
       </Suspense>
-    );
+    )
   } else {
-    listing = <ListingSkeleton />;
+    listing = <ListingSkeleton />
   }
 
   return (
@@ -683,7 +937,11 @@ export function BrowserPage() {
               </Button>
               <ButtonGroupSeparator />
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button size="icon" aria-label="More upload options" />}>
+                <DropdownMenuTrigger
+                  render={
+                    <Button size="icon" aria-label="More upload options" />
+                  }
+                >
                   <ChevronDown />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-44">
@@ -692,7 +950,9 @@ export function BrowserPage() {
                       <FileIcon />
                       Upload files
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => folderInputRef.current?.click()}>
+                    <DropdownMenuItem
+                      onClick={() => folderInputRef.current?.click()}
+                    >
                       <FolderUp />
                       Upload folder
                     </DropdownMenuItem>
@@ -706,7 +966,10 @@ export function BrowserPage() {
 
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
         <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-          <p className="mr-auto min-w-0 truncate text-sm text-muted-foreground" aria-live="polite">
+          <p
+            className="mr-auto min-w-0 truncate text-sm text-muted-foreground"
+            aria-live="polite"
+          >
             {summary ?? "Loading…"}
           </p>
           <InputGroup className="w-full sm:w-56">
@@ -723,7 +986,11 @@ export function BrowserPage() {
             />
             <InputGroupAddon align="inline-end">
               {filter ? (
-                <InputGroupButton size="icon-xs" aria-label="Clear search" onClick={() => setFilter("")}>
+                <InputGroupButton
+                  size="icon-xs"
+                  aria-label="Clear search"
+                  onClick={() => setFilter("")}
+                >
                   <X />
                 </InputGroupButton>
               ) : (
@@ -731,7 +998,13 @@ export function BrowserPage() {
               )}
             </InputGroupAddon>
           </InputGroup>
-          <Select items={TYPE_FILTERS} value={typeFilter} onValueChange={(value) => value && setTypeFilter(value as TypeFilter)}>
+          <Select
+            items={TYPE_FILTERS}
+            value={typeFilter}
+            onValueChange={(value) =>
+              value && setTypeFilter(value as TypeFilter)
+            }
+          >
             <SelectTrigger className="w-32" aria-label="Filter by type">
               <SelectValue />
             </SelectTrigger>
@@ -751,7 +1024,9 @@ export function BrowserPage() {
             spacing={0}
             aria-label="Layout"
             value={[view]}
-            onValueChange={(value) => value[0] && changeView(value[0] as ViewMode)}
+            onValueChange={(value) =>
+              value[0] && changeView(value[0] as ViewMode)
+            }
           >
             <ToggleGroupItem value="list" aria-label="List view">
               <List />
@@ -760,7 +1035,11 @@ export function BrowserPage() {
               <LayoutGrid />
             </ToggleGroupItem>
           </ToggleGroup>
-          <ViewOptionsPopover options={viewOptions} onChange={changeViewOptions} listView={view === "list"} />
+          <ViewOptionsPopover
+            options={viewOptions}
+            onChange={changeViewOptions}
+            listView={view === "list"}
+          />
         </div>
         {/* The bulk bar floats over the rows only, so it never covers the page controls below them. */}
         <div className="relative flex min-h-0 flex-1 flex-col">
@@ -785,7 +1064,8 @@ export function BrowserPage() {
         {capped && filtersActive && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t bg-muted/40 px-3 py-2 text-sm">
             <p className="mr-auto text-muted-foreground">
-              Filters cover the first {data?.entries.length.toLocaleString()} items loaded so far.
+              Filters cover the first {data?.entries.length.toLocaleString()}{" "}
+              items loaded so far.
             </p>
             <Button variant="outline" size="sm" onClick={loadMore}>
               Load {LISTING_LOAD_STEP.toLocaleString()} more
@@ -797,15 +1077,17 @@ export function BrowserPage() {
       <Dialog
         open={newFolderOpen}
         onOpenChange={(open) => {
-          setNewFolderOpen(open);
-          if (!open) setNewFolderName("");
+          setNewFolderOpen(open)
+          if (!open) setNewFolderName("")
         }}
       >
         <DialogContent>
           <form onSubmit={handleCreateFolder} className="contents">
             <DialogHeader>
               <DialogTitle>New folder</DialogTitle>
-              <DialogDescription>Creates an empty folder in {folderName}.</DialogDescription>
+              <DialogDescription>
+                Creates an empty folder in {folderName}.
+              </DialogDescription>
             </DialogHeader>
             <FieldGroup>
               <Field>
@@ -820,8 +1102,13 @@ export function BrowserPage() {
               </Field>
             </FieldGroup>
             <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-              <Button type="submit" disabled={dialogBusy || !newFolderName.trim()}>
+              <DialogClose render={<Button type="button" variant="outline" />}>
+                Cancel
+              </DialogClose>
+              <Button
+                type="submit"
+                disabled={dialogBusy || !newFolderName.trim()}
+              >
                 Create folder
               </Button>
             </DialogFooter>
@@ -829,12 +1116,18 @@ export function BrowserPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!renameTarget} onOpenChange={(open) => !open && setRenameTarget(null)}>
+      <Dialog
+        open={!!renameTarget}
+        onOpenChange={(open) => !open && setRenameTarget(null)}
+      >
         <DialogContent>
           <form onSubmit={handleRenameConfirm} className="contents">
             <DialogHeader>
               <DialogTitle>Rename</DialogTitle>
-              <DialogDescription className="line-clamp-2 wrap-anywhere" title={renameTarget ? baseName(renameTarget.key) : undefined}>
+              <DialogDescription
+                className="line-clamp-2 wrap-anywhere"
+                title={renameTarget ? baseName(renameTarget.key) : undefined}
+              >
                 {renameTarget && baseName(renameTarget.key)}
               </DialogDescription>
             </DialogHeader>
@@ -849,16 +1142,24 @@ export function BrowserPage() {
                   autoFocus
                   // Select the name without its extension, which is almost always the part being changed.
                   onFocus={(e) => {
-                    const dot = e.currentTarget.value.lastIndexOf(".");
-                    const end = renameTarget?.type === "file" && dot > 0 ? dot : e.currentTarget.value.length;
-                    e.currentTarget.setSelectionRange(0, end);
+                    const dot = e.currentTarget.value.lastIndexOf(".")
+                    const end =
+                      renameTarget?.type === "file" && dot > 0
+                        ? dot
+                        : e.currentTarget.value.length
+                    e.currentTarget.setSelectionRange(0, end)
                   }}
                 />
               </Field>
             </FieldGroup>
             <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-              <Button type="submit" disabled={dialogBusy || !renameValue.trim()}>
+              <DialogClose render={<Button type="button" variant="outline" />}>
+                Cancel
+              </DialogClose>
+              <Button
+                type="submit"
+                disabled={dialogBusy || !renameValue.trim()}
+              >
                 Rename
               </Button>
             </DialogFooter>
@@ -868,76 +1169,88 @@ export function BrowserPage() {
 
       {/* No fallback: a dialog just appears once its code has loaded, a moment after the first open. */}
       <Suspense fallback={null}>
-      {uploadOpen && (
-        <UploadDialog
-          folderName={folderName}
-          onUpload={(files) => handleFiles(files.map((file) => ({ file, relativePath: file.name })))}
-          onClose={() => setUploadOpen(false)}
-        />
-      )}
+        {uploadOpen && (
+          <UploadDialog
+            folderName={folderName}
+            onUpload={(files) =>
+              handleFiles(
+                files.map((file) => ({ file, relativePath: file.name }))
+              )
+            }
+            onClose={() => setUploadOpen(false)}
+          />
+        )}
 
-      {shareTarget && (
-        <ShareDialog bucket={bucket} entry={shareTarget} onClose={() => setShareTarget(null)} />
-      )}
+        {shareTarget && (
+          <ShareDialog
+            bucket={bucket}
+            entry={shareTarget}
+            onClose={() => setShareTarget(null)}
+          />
+        )}
 
-      {metadataTarget && (
-        <MetadataDialog
-          bucket={bucket}
-          entry={metadataTarget}
-          onClose={() => setMetadataTarget(null)}
-          onSaved={() => {
-            setMetadataTarget(null);
-            refresh();
-          }}
-        />
-      )}
+        {metadataTarget && (
+          <MetadataDialog
+            bucket={bucket}
+            entry={metadataTarget}
+            onClose={() => setMetadataTarget(null)}
+            onSaved={() => {
+              setMetadataTarget(null)
+              refresh()
+            }}
+          />
+        )}
 
-      {moveCopyMode && (
-        <MoveCopyDialog
-          mode={moveCopyMode}
-          sourceBucket={bucket}
-          entries={selectedEntries}
-          onClose={() => setMoveCopyMode(null)}
-          onDone={() => {
-            setMoveCopyMode(null);
-            refresh();
-          }}
-        />
-      )}
+        {moveCopyMode && (
+          <MoveCopyDialog
+            mode={moveCopyMode}
+            sourceBucket={bucket}
+            entries={selectedEntries}
+            onClose={() => setMoveCopyMode(null)}
+            onDone={() => {
+              setMoveCopyMode(null)
+              refresh()
+            }}
+          />
+        )}
 
-      {previewTarget && (
-        <PreviewSheet
-          bucket={bucket}
-          entry={previewTarget}
-          onClose={() => setPreviewTarget(null)}
-          gallery={galleryEntries}
-          onNavigate={setPreviewTarget}
-          onEdit={() => {
-            setEditTarget(previewTarget);
-            setPreviewTarget(null);
-          }}
-        />
-      )}
+        {previewTarget && (
+          <PreviewSheet
+            bucket={bucket}
+            entry={previewTarget}
+            onClose={() => setPreviewTarget(null)}
+            gallery={galleryEntries}
+            onNavigate={setPreviewTarget}
+            onEdit={() => {
+              setEditTarget(previewTarget)
+              setPreviewTarget(null)
+            }}
+          />
+        )}
 
-      {editTarget && (
-        <EditorDialog
-          bucket={bucket}
-          entry={editTarget}
-          onClose={() => setEditTarget(null)}
-          onSaved={() => {
-            setEditTarget(null);
-            refresh();
-          }}
-        />
-      )}
+        {editTarget && (
+          <EditorDialog
+            bucket={bucket}
+            entry={editTarget}
+            onClose={() => setEditTarget(null)}
+            onSaved={() => {
+              setEditTarget(null)
+              refresh()
+            }}
+          />
+        )}
       </Suspense>
     </div>
-  );
+  )
 }
 
 function ListingSkeleton() {
   return (
-    <div className="flex flex-col gap-1 p-3" aria-busy="true" aria-label="Loading folder">
+    <div
+      className="flex flex-col gap-1 p-3"
+      aria-busy="true"
+      aria-label="Loading folder"
+    >
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="flex h-10 items-center gap-3 px-2">
           <Skeleton className="size-4" />
@@ -948,5 +1261,5 @@ function ListingSkeleton() {
         </div>
       ))}
     </div>
-  );
+  )
 }

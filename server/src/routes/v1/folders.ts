@@ -32,11 +32,20 @@ app.post("/tree-op", async (c) => {
   const { config, db, user, storage } = c.var;
   assertBucketConfigured(config, body.sourceBucket);
   const capability = body.op === "delete" ? "object:delete" : "object:write";
-  await requireCapability(db, user, "object:read", { bucket: body.sourceBucket, key: body.sourcePrefix });
-  await requireCapability(db, user, capability, { bucket: body.sourceBucket, key: body.sourcePrefix });
+  await requireCapability(db, user, "object:read", {
+    bucket: body.sourceBucket,
+    key: body.sourcePrefix,
+  });
+  await requireCapability(db, user, capability, {
+    bucket: body.sourceBucket,
+    key: body.sourcePrefix,
+  });
   if (body.destBucket) {
     assertBucketConfigured(config, body.destBucket);
-    await requireCapability(db, user, "object:write", { bucket: body.destBucket, key: body.destPrefix ?? "" });
+    await requireCapability(db, user, "object:write", {
+      bucket: body.destBucket,
+      key: body.destPrefix ?? "",
+    });
   }
 
   const result = await runTreeBatch(storage, body);

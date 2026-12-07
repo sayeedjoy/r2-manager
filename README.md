@@ -44,8 +44,8 @@
 
 Try it at **[r2.sayeedjoy.com](https://r2.sayeedjoy.com/)**. Sign in with the demo account shown on the sign-in page:
 
-| Email | Password |
-| --- | --- |
+| Email              | Password          |
+| ------------------ | ----------------- |
 | `demo@example.com` | `r2-manager-demo` |
 
 The demo is read-only and runs on built-in sample files, with no database or real bucket behind it. You can browse, preview and download, and look around the admin pages, but uploads, edits, deletes and settings changes are refused. See [docs/demo-mode.md](docs/demo-mode.md) for how it works.
@@ -56,28 +56,28 @@ The demo is read-only and runs on built-in sample files, with no database or rea
 
 Taken from the live demo.
 
-| | |
-| --- | --- |
-| <img src="docs/screenshots/files-dark.webp" alt="A folder of log files in dark mode, with sorting, filters and pagination" /><br /><sub>**File browser**, in dark mode</sub> | <img src="docs/screenshots/preview-csv.webp" alt="A CSV file previewed as a table" /><br /><sub>**Previews** for CSV, images, PDF, JSON and text</sub> |
-| <img src="docs/screenshots/editor.webp" alt="Editing a JSON file in the browser" /><br /><sub>**In-browser editor**</sub> | <img src="docs/screenshots/share-link.webp" alt="The share link dialog with password, expiry and download limit" /><br /><sub>**Share links** with password, expiry and download limit</sub> |
-| <img src="docs/screenshots/audit-log.webp" alt="The audit log listing actions, actors, targets and outcomes" /><br /><sub>**Audit log**, searchable and filterable</sub> | <img src="docs/screenshots/users-dark.webp" alt="The users page showing roles, bucket grants and account status" /><br /><sub>**Users**, roles and per-folder grants</sub> |
+|                                                                                                                                                                              |                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/screenshots/files-dark.webp" alt="A folder of log files in dark mode, with sorting, filters and pagination" /><br /><sub>**File browser**, in dark mode</sub> | <img src="docs/screenshots/preview-csv.webp" alt="A CSV file previewed as a table" /><br /><sub>**Previews** for CSV, images, PDF, JSON and text</sub>                                       |
+| <img src="docs/screenshots/editor.webp" alt="Editing a JSON file in the browser" /><br /><sub>**In-browser editor**</sub>                                                    | <img src="docs/screenshots/share-link.webp" alt="The share link dialog with password, expiry and download limit" /><br /><sub>**Share links** with password, expiry and download limit</sub> |
+| <img src="docs/screenshots/audit-log.webp" alt="The audit log listing actions, actors, targets and outcomes" /><br /><sub>**Audit log**, searchable and filterable</sub>     | <img src="docs/screenshots/users-dark.webp" alt="The users page showing roles, bucket grants and account status" /><br /><sub>**Users**, roles and per-folder grants</sub>                   |
 
 ---
 
 ## Features
 
-| | |
-| --- | --- |
-| **Browse** | List and grid views, name filter, folders, multiple buckets per deployment |
-| **Upload** | Drag-and-drop files *or whole folders* (hierarchy preserved). Multipart uploads go **straight from the browser to R2**, so file size is not limited by your server |
-| **Preview** | Images (with gallery navigation), PDF, Markdown, CSV, JSON, JSONL and plain text |
-| **Edit** | In-browser editor for text, Markdown, CSV and JSON, with ETag conflict detection so two people can't silently overwrite each other |
-| **Bulk actions** | Move, copy, delete and download-as-zip for many files or entire folders, plus a metadata editor |
-| **Share links** | Public links with optional password, expiry and download limit, and a revoke button. Stream through the app or hand out short-lived presigned URLs |
-| **Sign-in** | Email + password with optional TOTP 2FA and recovery codes, password reset by email, session management. Or put it behind **Cloudflare Access**, or use both |
-| **Roles** | `admin`, `editor` and `viewer`, plus per-user grants scoped to a bucket or a folder prefix |
-| **Audit trail** | Every change is logged. The admin area also covers users, grants, SMTP settings and health |
-| **Hardened by default** | Brute-force limits on login/2FA/reset, same-origin checks on every mutation, strict CSP on share pages, secrets encrypted at rest |
+|                         |                                                                                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Browse**              | List and grid views, name filter, folders, multiple buckets per deployment                                                                                         |
+| **Upload**              | Drag-and-drop files _or whole folders_ (hierarchy preserved). Multipart uploads go **straight from the browser to R2**, so file size is not limited by your server |
+| **Preview**             | Images (with gallery navigation), PDF, Markdown, CSV, JSON, JSONL and plain text                                                                                   |
+| **Edit**                | In-browser editor for text, Markdown, CSV and JSON, with ETag conflict detection so two people can't silently overwrite each other                                 |
+| **Bulk actions**        | Move, copy, delete and download-as-zip for many files or entire folders, plus a metadata editor                                                                    |
+| **Share links**         | Public links with optional password, expiry and download limit, and a revoke button. Stream through the app or hand out short-lived presigned URLs                 |
+| **Sign-in**             | Email + password with optional TOTP 2FA and recovery codes, password reset by email, session management. Or put it behind **Cloudflare Access**, or use both       |
+| **Roles**               | `admin`, `editor` and `viewer`, plus per-user grants scoped to a bucket or a folder prefix                                                                         |
+| **Audit trail**         | Every change is logged. The admin area also covers users, grants, SMTP settings and health                                                                         |
+| **Hardened by default** | Brute-force limits on login/2FA/reset, same-origin checks on every mutation, strict CSP on share pages, secrets encrypted at rest                                  |
 
 ---
 
@@ -113,12 +113,12 @@ Browser ──HTTPS──▶ proxy ──▶  R2 Manager (one Node process)     
 
 ### Pick a path
 
-| Path | Best for | Guide |
-| --- | --- | --- |
-| **A. Docker Compose on any server** | A VPS or home server you control. Includes Postgres and automatic HTTPS | [below](#option-a-docker-compose-on-any-server) |
-| **B. Dokploy** | You already run Dokploy, or want a UI for deploys, backups and schedules | [docs/deploy-dokploy.md](docs/deploy-dokploy.md) |
-| **C. Vercel** | Serverless, no server to maintain | [docs/deploy-vercel.md](docs/deploy-vercel.md) |
-| **D. `docker run`** | You already have Postgres and a reverse proxy | [below](#option-d-docker-run-with-your-own-postgres) |
+| Path                                | Best for                                                                 | Guide                                                |
+| ----------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------- |
+| **A. Docker Compose on any server** | A VPS or home server you control. Includes Postgres and automatic HTTPS  | [below](#option-a-docker-compose-on-any-server)      |
+| **B. Dokploy**                      | You already run Dokploy, or want a UI for deploys, backups and schedules | [docs/deploy-dokploy.md](docs/deploy-dokploy.md)     |
+| **C. Vercel**                       | Serverless, no server to maintain                                        | [docs/deploy-vercel.md](docs/deploy-vercel.md)       |
+| **D. `docker run`**                 | You already have Postgres and a reverse proxy                            | [below](#option-d-docker-run-with-your-own-postgres) |
 
 All four start with the same R2 setup.
 
@@ -316,23 +316,23 @@ Point your proxy at `127.0.0.1:8787`. `GET /healthz` returns 200 once the proces
 
 Every setting is an environment variable. The server validates them on start and **refuses to boot** with a clear list of what's wrong. Outgoing email is the one exception: you configure SMTP in the app (**Admin → Email delivery**), not in env.
 
-| Variable | Required | Description |
-| --- | :---: | --- |
-| `APP_BASE_URL` | Yes | Public URL of the app, e.g. `https://files.example.com`. Used for share links, reset emails and CORS. Must be `https://` in production. |
-| `DATABASE_URL` | Yes | Postgres connection string. Option A sets it for you. |
-| `R2_ACCOUNT_ID` | Yes | Your Cloudflare account ID. |
-| `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | Yes | R2 API token credentials. |
-| `R2_BUCKETS` | Yes | Comma-separated buckets this deployment may manage, e.g. `photos,backups`. |
-| `R2_ENDPOINT` | | Override the S3 endpoint. Defaults to `https://<account-id>.r2.cloudflarestorage.com`. |
-| `AUTH_MODE` | Yes | `password` (built-in sign-in + optional 2FA), `access` (Cloudflare Access only) or `both`. |
-| `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` | if `access`/`both` | `https://<team>.cloudflareaccess.com` and the Access application's AUD tag. |
-| `SESSION_SECRET` | Yes | 32+ characters. Signs cookies and **encrypts 2FA secrets and the SMTP password**. Set it once and never change it. |
-| `SETUP_TOKEN` | recommended | 16+ characters. Required to register the first admin. |
-| `CRON_SECRET` | recommended | 32+ characters. Protects the cleanup endpoint. |
-| `TRUST_PROXY_HOPS` | | Proxies in front of the app, used for per-IP rate limits. `1` behind one proxy (default), `2` behind Cloudflare orange cloud + your proxy. |
-| `PORT` | | Listen port. Defaults to `8787`. |
-| `SKIP_MIGRATIONS` | | `1` stops the container from running migrations on start. |
-| `NODE_ENV` | | The Docker image already sets `production`. Don't set it on Vercel. |
+| Variable                                    |      Required      | Description                                                                                                                                |
+| ------------------------------------------- | :----------------: | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `APP_BASE_URL`                              |        Yes         | Public URL of the app, e.g. `https://files.example.com`. Used for share links, reset emails and CORS. Must be `https://` in production.    |
+| `DATABASE_URL`                              |        Yes         | Postgres connection string. Option A sets it for you.                                                                                      |
+| `R2_ACCOUNT_ID`                             |        Yes         | Your Cloudflare account ID.                                                                                                                |
+| `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` |        Yes         | R2 API token credentials.                                                                                                                  |
+| `R2_BUCKETS`                                |        Yes         | Comma-separated buckets this deployment may manage, e.g. `photos,backups`.                                                                 |
+| `R2_ENDPOINT`                               |                    | Override the S3 endpoint. Defaults to `https://<account-id>.r2.cloudflarestorage.com`.                                                     |
+| `AUTH_MODE`                                 |        Yes         | `password` (built-in sign-in + optional 2FA), `access` (Cloudflare Access only) or `both`.                                                 |
+| `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD`         | if `access`/`both` | `https://<team>.cloudflareaccess.com` and the Access application's AUD tag.                                                                |
+| `SESSION_SECRET`                            |        Yes         | 32+ characters. Signs cookies and **encrypts 2FA secrets and the SMTP password**. Set it once and never change it.                         |
+| `SETUP_TOKEN`                               |    recommended     | 16+ characters. Required to register the first admin.                                                                                      |
+| `CRON_SECRET`                               |    recommended     | 32+ characters. Protects the cleanup endpoint.                                                                                             |
+| `TRUST_PROXY_HOPS`                          |                    | Proxies in front of the app, used for per-IP rate limits. `1` behind one proxy (default), `2` behind Cloudflare orange cloud + your proxy. |
+| `PORT`                                      |                    | Listen port. Defaults to `8787`.                                                                                                           |
+| `SKIP_MIGRATIONS`                           |                    | `1` stops the container from running migrations on start.                                                                                  |
+| `NODE_ENV`                                  |                    | The Docker image already sets `production`. Don't set it on Vercel.                                                                        |
 
 See [.env.example](.env.example) for a commented template.
 
@@ -379,15 +379,15 @@ Leave out `--reset-2fa` to keep the account's authenticator. On Vercel, run `pnp
 
 ### Troubleshooting
 
-| Symptom | Fix |
-| --- | --- |
+| Symptom                                                 | Fix                                                                                                                                                          |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Container restarts with `Invalid server configuration:` | The list under it names the bad variable. Usual causes: `APP_BASE_URL` isn't `https://`, `SESSION_SECRET` is under 32 characters, or `AUTH_MODE` is missing. |
-| Uploads fail with a CORS error | The bucket's CORS policy doesn't list your exact origin or doesn't expose `ETag` ([step 1](#step-1-prepare-cloudflare-r2)). |
-| Caddy can't get a certificate | DNS doesn't point at the server yet, or ports 80/443 are blocked. Check with `docker compose -f docker-compose.prod.yml logs caddy`. |
-| Login rate limit trips for everyone | `TRUST_PROXY_HOPS` doesn't match your proxy chain. |
-| 2FA codes or SMTP stopped working after a redeploy | `SESSION_SECRET` changed. Restore the old value. |
-| Build killed with `exit code 137` | Out of memory during the build. Add swap or build elsewhere. |
-| Share links ask for a Cloudflare Access login | Add an Access **Bypass** policy for `/s/*`. |
+| Uploads fail with a CORS error                          | The bucket's CORS policy doesn't list your exact origin or doesn't expose `ETag` ([step 1](#step-1-prepare-cloudflare-r2)).                                  |
+| Caddy can't get a certificate                           | DNS doesn't point at the server yet, or ports 80/443 are blocked. Check with `docker compose -f docker-compose.prod.yml logs caddy`.                         |
+| Login rate limit trips for everyone                     | `TRUST_PROXY_HOPS` doesn't match your proxy chain.                                                                                                           |
+| 2FA codes or SMTP stopped working after a redeploy      | `SESSION_SECRET` changed. Restore the old value.                                                                                                             |
+| Build killed with `exit code 137`                       | Out of memory during the build. Add swap or build elsewhere.                                                                                                 |
+| Share links ask for a Cloudflare Access login           | Add an Access **Bypass** policy for `/s/*`.                                                                                                                  |
 
 The [Dokploy](docs/deploy-dokploy.md#11-troubleshooting) and [Vercel](docs/deploy-vercel.md#12-troubleshooting) guides have longer lists.
 
@@ -420,19 +420,19 @@ pnpm dev               # API on :8787, Vite on :5173
 
 Open <http://localhost:5173> and register the admin account. See [docs/local-development.md](docs/local-development.md) for the exact `.env` values and tips.
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | API (tsx watch) + frontend (Vite) with hot reload |
-| `pnpm build` | Typecheck `shared`, build the frontend, compile the server |
-| `pnpm test` | Server and frontend Vitest suites |
-| `pnpm --filter frontend test:watch` / `pnpm --filter server test:watch` | Run a Vitest suite in watch mode |
-| `pnpm lint` / `pnpm typecheck` | Workspace Oxlint and TypeScript checks |
-| `pnpm lint:frontend` | Frontend ESLint rules, including React Hooks and Fast Refresh |
-| `pnpm format` / `pnpm format:check` | Write or check formatting with Oxfmt |
-| `pnpm check` | Run Oxlint, TypeScript, and both Vitest suites |
-| `pnpm db:generate` | Create a migration after editing `server/src/db/schema.ts` |
-| `pnpm db:migrate` | Apply migrations to `DATABASE_URL` |
-| `pnpm services:up` / `services:down` | Start/stop the dev Postgres + SeaweedFS |
+| Command                                                                 | What it does                                                  |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `pnpm dev`                                                              | API (tsx watch) + frontend (Vite) with hot reload             |
+| `pnpm build`                                                            | Typecheck `shared`, build the frontend, compile the server    |
+| `pnpm test`                                                             | Server and frontend Vitest suites                             |
+| `pnpm --filter frontend test:watch` / `pnpm --filter server test:watch` | Run a Vitest suite in watch mode                              |
+| `pnpm lint` / `pnpm typecheck`                                          | Workspace Oxlint and TypeScript checks                        |
+| `pnpm lint:frontend`                                                    | Frontend ESLint rules, including React Hooks and Fast Refresh |
+| `pnpm format` / `pnpm format:check`                                     | Write or check formatting with Oxfmt                          |
+| `pnpm check`                                                            | Run Oxlint, TypeScript, and both Vitest suites                |
+| `pnpm db:generate`                                                      | Create a migration after editing `server/src/db/schema.ts`    |
+| `pnpm db:migrate`                                                       | Apply migrations to `DATABASE_URL`                            |
+| `pnpm services:up` / `services:down`                                    | Start/stop the dev Postgres + SeaweedFS                       |
 
 ### Tech stack
 

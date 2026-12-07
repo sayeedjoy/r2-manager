@@ -4,7 +4,18 @@ import { suggestedDeliveryMode } from "@r2-manager/shared";
 // R5.3 / SHARE-04: media players seek with many range requests, so the share dialog suggests redirect delivery for them.
 describe("suggestedDeliveryMode", () => {
   it("suggests redirect for video and audio by extension", () => {
-    for (const key of ["clips/a.mp4", "a.MOV", "b.webm", "c.mkv", "song.mp3", "x.m4a", "y.flac", "z.wav", "w.ogg", "v.opus"]) {
+    for (const key of [
+      "clips/a.mp4",
+      "a.MOV",
+      "b.webm",
+      "c.mkv",
+      "song.mp3",
+      "x.m4a",
+      "y.flac",
+      "z.wav",
+      "w.ogg",
+      "v.opus",
+    ]) {
       expect(suggestedDeliveryMode(key)).toBe("redirect");
     }
   });

@@ -20,7 +20,9 @@ describe("AUTH_MODE validation (AUTH-03)", () => {
   });
 
   it("points a leftover AUTH_MODE=basic at its replacement", () => {
-    expect(() => loadConfig({ ...base, AUTH_MODE: "basic" })).toThrow(/AUTH_MODE.*"basic" was replaced by "password"/);
+    expect(() => loadConfig({ ...base, AUTH_MODE: "basic" })).toThrow(
+      /AUTH_MODE.*"basic" was replaced by "password"/,
+    );
   });
 
   it("refuses to start without an auth mode", () => {
@@ -34,7 +36,12 @@ describe("AUTH_MODE validation (AUTH-03)", () => {
     }
     resetConfigForTests();
     expect(() =>
-      loadConfig({ ...base, AUTH_MODE: "both", ACCESS_TEAM_DOMAIN: "team.cloudflareaccess.com", ACCESS_AUD: "aud" }),
+      loadConfig({
+        ...base,
+        AUTH_MODE: "both",
+        ACCESS_TEAM_DOMAIN: "team.cloudflareaccess.com",
+        ACCESS_AUD: "aud",
+      }),
     ).not.toThrow();
   });
 

@@ -8,7 +8,10 @@ import type { TreeOperationRequest, TreeOperationResponse } from "@r2-manager/sh
  * and progress/cancellation is visible to the client. Not atomic across the
  * whole tree - each item's result is reported individually (NFR-09).
  */
-export async function runTreeBatch(storage: Storage, req: TreeOperationRequest): Promise<TreeOperationResponse> {
+export async function runTreeBatch(
+  storage: Storage,
+  req: TreeOperationRequest,
+): Promise<TreeOperationResponse> {
   const listing = await storage.list(req.sourceBucket, req.sourcePrefix, {
     cursor: req.cursor,
     limit: req.batchSize,
@@ -37,7 +40,11 @@ export async function runTreeBatch(storage: Storage, req: TreeOperationRequest):
       }
       processed.push({ key: obj.key, status: "ok" });
     } catch (err) {
-      processed.push({ key: obj.key, status: "failed", reason: err instanceof Error ? err.message : "Unknown error" });
+      processed.push({
+        key: obj.key,
+        status: "failed",
+        reason: err instanceof Error ? err.message : "Unknown error",
+      });
     }
   }
 

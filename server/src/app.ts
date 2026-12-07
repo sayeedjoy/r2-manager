@@ -29,7 +29,13 @@ import account from "./routes/v1/account";
 import shareGateway from "./share-gateway/routes";
 import { DemoStorage } from "./demo/storage";
 import { afterResponseRunner, type WaitUntil } from "./services/after-response";
-import { demoAuthRoutes, demoReadOnly, demoRoutes, demoVisitor, unavailableDatabase } from "./demo/routes";
+import {
+  demoAuthRoutes,
+  demoReadOnly,
+  demoRoutes,
+  demoVisitor,
+  unavailableDatabase,
+} from "./demo/routes";
 import { demoAdminRoutes } from "./demo/admin";
 
 export interface CreateAppOptions {
@@ -44,8 +50,7 @@ export function createApp(opts: CreateAppOptions) {
   const app = new Hono<HonoEnv>();
   const demo = opts.config.demo;
 
-  const db =
-    opts.db ?? (demo ? unavailableDatabase() : createDb(opts.config.env));
+  const db = opts.db ?? (demo ? unavailableDatabase() : createDb(opts.config.env));
   const storage =
     opts.storage ??
     (demo
@@ -125,11 +130,7 @@ export function createApp(opts: CreateAppOptions) {
       return c.json(err.toBody(correlationIdValue), err.status as any);
     }
     if (err instanceof ZodError) {
-      const appErr = new AppError(
-        "VALIDATION_ERROR",
-        "Invalid request",
-        err.flatten(),
-      );
+      const appErr = new AppError("VALIDATION_ERROR", "Invalid request", err.flatten());
       return c.json(appErr.toBody(correlationIdValue), 400);
     }
     // Services normalize user-supplied keys with shared/keys.ts. Its messages ("Key must not contain '..'") are safe

@@ -1,4 +1,4 @@
-"use client";
+"use client"
 // beui.dev/components/blocks/file-upload
 
 import {
@@ -15,13 +15,13 @@ import {
   RotateCcw,
   Upload,
   X,
-} from "lucide-react";
+} from "lucide-react"
 import {
   AnimatePresence,
   LayoutGroup,
   motion,
   useReducedMotion,
-} from "motion/react";
+} from "motion/react"
 import {
   useCallback,
   useEffect,
@@ -29,154 +29,145 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-} from "react";
-import { createPortal } from "react-dom";
-import { Tooltip } from "@/components/motion/tooltip";
-import {
-  EASE_OUT,
-  SPRING_LAYOUT,
-  SPRING_PRESS,
-} from "@/lib/ease";
-import { PresenceGate } from "@/lib/presence-gate";
-import { cn } from "@/lib/utils";
+} from "react"
+import { createPortal } from "react-dom"
+import { Tooltip } from "@/components/motion/tooltip"
+import { EASE_OUT, SPRING_LAYOUT, SPRING_PRESS } from "@/lib/ease"
+import { PresenceGate } from "@/lib/presence-gate"
+import { cn } from "@/lib/utils"
 
-export type AttachmentUploadKind = "file" | "link" | "image" | "audio";
-export type AttachmentRejectReason = "too-large" | "max-files";
+export type AttachmentUploadKind = "file" | "link" | "image" | "audio"
+export type AttachmentRejectReason = "too-large" | "max-files"
 export type AttachmentUploadStatus =
   | "idle"
   | "uploading"
   | "complete"
-  | "failed";
+  | "failed"
 
 export type AttachmentUploadItem = {
-  id: string;
-  name: string;
-  kind: AttachmentUploadKind;
-  size?: number;
-  href?: string;
-  previewUrl?: string;
-  currentTime?: number;
-  duration?: number;
-  status?: AttachmentUploadStatus;
+  id: string
+  name: string
+  kind: AttachmentUploadKind
+  size?: number
+  href?: string
+  previewUrl?: string
+  currentTime?: number
+  duration?: number
+  status?: AttachmentUploadStatus
   /** Real upload progress from 0 to 1. Without it the bar plays a fixed fill animation. */
-  progress?: number;
-  error?: string;
-  file?: File;
-};
-
-export type AttachmentUploadClassNames = {
-  dropzone?: string;
-  list?: string;
-  row?: string;
-};
-
-export interface AttachmentUploadProps {
-  value?: AttachmentUploadItem[];
-  defaultValue?: AttachmentUploadItem[];
-  onValueChange?: (items: AttachmentUploadItem[]) => void;
-  onFilesAdded?: (items: AttachmentUploadItem[], files: File[]) => void;
-  onFilesRejected?: (files: File[], reason: AttachmentRejectReason) => void;
-  onRemove?: (item: AttachmentUploadItem) => void;
-  onRetry?: (item: AttachmentUploadItem) => void;
-  playingId?: string;
-  onAudioToggle?: (item: AttachmentUploadItem) => void;
-  accept?: string;
-  multiple?: boolean;
-  maxFiles?: number;
-  maxFileSize?: number;
-  disabled?: boolean;
-  title?: string;
-  description?: string;
-  attachmentsLabel?: string;
-  className?: string;
-  classNames?: AttachmentUploadClassNames;
+  progress?: number
+  error?: string
+  file?: File
 }
 
-const ITEM_TRANSITION = { duration: 0.2, ease: EASE_OUT } as const;
-const DEFAULT_MAX_FILE_SIZE = 500 * 1024 * 1024;
-const UPLOAD_PROGRESS_MS = 900;
-const UPLOAD_COMPLETE_HOLD_MS = 1000;
-const REMOVE_PENDING_MS = 420;
+export type AttachmentUploadClassNames = {
+  dropzone?: string
+  list?: string
+  row?: string
+}
+
+export interface AttachmentUploadProps {
+  value?: AttachmentUploadItem[]
+  defaultValue?: AttachmentUploadItem[]
+  onValueChange?: (items: AttachmentUploadItem[]) => void
+  onFilesAdded?: (items: AttachmentUploadItem[], files: File[]) => void
+  onFilesRejected?: (files: File[], reason: AttachmentRejectReason) => void
+  onRemove?: (item: AttachmentUploadItem) => void
+  onRetry?: (item: AttachmentUploadItem) => void
+  playingId?: string
+  onAudioToggle?: (item: AttachmentUploadItem) => void
+  accept?: string
+  multiple?: boolean
+  maxFiles?: number
+  maxFileSize?: number
+  disabled?: boolean
+  title?: string
+  description?: string
+  attachmentsLabel?: string
+  className?: string
+  classNames?: AttachmentUploadClassNames
+}
+
+const ITEM_TRANSITION = { duration: 0.2, ease: EASE_OUT } as const
+const DEFAULT_MAX_FILE_SIZE = 500 * 1024 * 1024
+const UPLOAD_PROGRESS_MS = 900
+const UPLOAD_COMPLETE_HOLD_MS = 1000
+const REMOVE_PENDING_MS = 420
 
 const WAVEFORM_BARS = [
-  18, 31, 24, 39, 30, 43, 27, 18, 9, 29, 38, 24, 34, 18, 26, 37, 21, 14,
-  7, 11, 22, 35, 18, 26, 41, 29, 17, 33,
-].map((height, index) => ({ id: `wave-${index}-${height}`, height }));
+  18, 31, 24, 39, 30, 43, 27, 18, 9, 29, 38, 24, 34, 18, 26, 37, 21, 14, 7, 11,
+  22, 35, 18, 26, 41, 29, 17, 33,
+].map((height, index) => ({ id: `wave-${index}-${height}`, height }))
 
 function useControllableList<T>({
   value,
   defaultValue,
   onValueChange,
 }: {
-  value?: T[];
-  defaultValue?: T[];
-  onValueChange?: (items: T[]) => void;
+  value?: T[]
+  defaultValue?: T[]
+  onValueChange?: (items: T[]) => void
 }) {
-  const [internalValue, setInternalValue] = useState(defaultValue ?? []);
-  const controlled = value !== undefined;
-  const items = value ?? internalValue;
+  const [internalValue, setInternalValue] = useState(defaultValue ?? [])
+  const controlled = value !== undefined
+  const items = value ?? internalValue
 
   const setItems = useCallback(
     (next: T[]) => {
-      if (!controlled) setInternalValue(next);
-      onValueChange?.(next);
+      if (!controlled) setInternalValue(next)
+      onValueChange?.(next)
     },
-    [controlled, onValueChange],
-  );
+    [controlled, onValueChange]
+  )
 
-  return [items, setItems] as const;
+  return [items, setItems] as const
 }
 
 function formatBytes(bytes: number | undefined) {
   if (bytes === undefined || !Number.isFinite(bytes) || bytes <= 0) {
-    return null;
+    return null
   }
 
-  const units = ["B", "KB", "MB", "GB"];
+  const units = ["B", "KB", "MB", "GB"]
   const exponent = Math.min(
     Math.floor(Math.log(bytes) / Math.log(1024)),
-    units.length - 1,
-  );
-  const value = bytes / 1024 ** exponent;
+    units.length - 1
+  )
+  const value = bytes / 1024 ** exponent
 
-  return `${value >= 10 || exponent === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[exponent]}`;
+  return `${value >= 10 || exponent === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[exponent]}`
 }
 
 function formatDuration(seconds: number | undefined) {
-  const safeSeconds = Math.max(0, Math.round(seconds ?? 0));
-  const minutes = Math.floor(safeSeconds / 60);
-  return `${minutes}:${String(safeSeconds % 60).padStart(2, "0")}`;
+  const safeSeconds = Math.max(0, Math.round(seconds ?? 0))
+  const minutes = Math.floor(safeSeconds / 60)
+  return `${minutes}:${String(safeSeconds % 60).padStart(2, "0")}`
 }
 
 function formatMaxSize(bytes: number) {
-  const megabytes = bytes / (1024 * 1024);
-  return `${Number.isInteger(megabytes) ? megabytes : megabytes.toFixed(1)} MB`;
+  const megabytes = bytes / (1024 * 1024)
+  return `${Number.isInteger(megabytes) ? megabytes : megabytes.toFixed(1)} MB`
 }
 
 function inferKind(file: File): AttachmentUploadKind {
-  if (file.type.startsWith("image/")) return "image";
-  if (file.type.startsWith("audio/")) return "audio";
-  return "file";
+  if (file.type.startsWith("image/")) return "image"
+  if (file.type.startsWith("audio/")) return "audio"
+  return "file"
 }
 
 function AttachmentIcon({ kind }: { kind: AttachmentUploadKind }) {
-  if (kind === "link") return <LinkIcon className="size-4" />;
-  if (kind === "image") return <FileImage className="size-4" />;
-  if (kind === "audio") return <Mic className="size-4" />;
-  return <Paperclip className="size-4" />;
+  if (kind === "link") return <LinkIcon className="size-4" />
+  if (kind === "image") return <FileImage className="size-4" />
+  if (kind === "audio") return <Mic className="size-4" />
+  return <Paperclip className="size-4" />
 }
 
 function imageSource(item: AttachmentUploadItem) {
-  if (item.kind !== "image") return undefined;
-  return item.previewUrl ?? item.href;
+  if (item.kind !== "image") return undefined
+  return item.previewUrl ?? item.href
 }
 
-type RowActionState =
-  | "idle"
-  | "uploading"
-  | "complete"
-  | "failed"
-  | "removing";
+type RowActionState = "idle" | "uploading" | "complete" | "failed" | "removing"
 
 function RowAction({
   label,
@@ -185,14 +176,14 @@ function RowAction({
   retryable = false,
   reduce = false,
 }: {
-  label: string;
-  onClick: () => void;
-  state: RowActionState;
-  retryable?: boolean;
-  reduce?: boolean;
+  label: string
+  onClick: () => void
+  state: RowActionState
+  retryable?: boolean
+  reduce?: boolean
 }) {
   if (state === "uploading") {
-    return <span aria-hidden="true" className="size-9 shrink-0" />;
+    return <span aria-hidden="true" className="size-9 shrink-0" />
   }
 
   if (state === "complete") {
@@ -209,7 +200,7 @@ function RowAction({
           <Check className="size-4" />
         </motion.span>
       </Tooltip>
-    );
+    )
   }
 
   if (state === "removing") {
@@ -233,7 +224,7 @@ function RowAction({
           </motion.span>
         </span>
       </Tooltip>
-    );
+    )
   }
 
   if (state === "failed") {
@@ -248,7 +239,7 @@ function RowAction({
             <AlertCircle className="size-4" />
           </span>
         </Tooltip>
-      );
+      )
     }
 
     return (
@@ -259,12 +250,12 @@ function RowAction({
           onClick={onClick}
           whileTap={reduce ? undefined : { scale: 0.92 }}
           transition={SPRING_PRESS}
-          className="grid size-9 shrink-0 place-items-center rounded-xl text-destructive outline-none transition-colors hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring"
+          className="grid size-9 shrink-0 place-items-center rounded-xl text-destructive transition-colors outline-none hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring"
         >
           <RotateCcw className="size-4" />
         </motion.button>
       </Tooltip>
-    );
+    )
   }
 
   return (
@@ -275,12 +266,12 @@ function RowAction({
         onClick={onClick}
         whileTap={reduce ? undefined : { scale: 0.92 }}
         transition={SPRING_PRESS}
-        className="grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X className="size-4" />
       </motion.button>
     </Tooltip>
-  );
+  )
 }
 
 function ImageThumbnail({
@@ -289,12 +280,12 @@ function ImageThumbnail({
   onPreview,
   reduce,
 }: {
-  item: AttachmentUploadItem;
-  layoutId?: string;
-  onPreview: (item: AttachmentUploadItem) => void;
-  reduce: boolean;
+  item: AttachmentUploadItem
+  layoutId?: string
+  onPreview: (item: AttachmentUploadItem) => void
+  reduce: boolean
 }) {
-  const src = imageSource(item);
+  const src = imageSource(item)
 
   if (!src) {
     return (
@@ -304,7 +295,7 @@ function ImageThumbnail({
       >
         <FileImage className="size-4" />
       </span>
-    );
+    )
   }
 
   return (
@@ -321,7 +312,7 @@ function ImageThumbnail({
             alt=""
             className="h-20 w-full rounded-lg object-cover"
           />
-          <span className="block px-1 pb-0.5 pt-1 text-center text-[10px] font-medium text-muted-foreground">
+          <span className="block px-1 pt-1 pb-0.5 text-center text-[10px] font-medium text-muted-foreground">
             Click to preview
           </span>
         </span>
@@ -331,12 +322,12 @@ function ImageThumbnail({
         type="button"
         aria-label={`Preview ${item.name}`}
         onClick={(event) => {
-          event.currentTarget.blur();
-          onPreview(item);
+          event.currentTarget.blur()
+          onPreview(item)
         }}
         whileTap={reduce ? undefined : { scale: 0.94 }}
         transition={SPRING_PRESS}
-        className="group/image relative size-9 shrink-0 overflow-hidden rounded-[10px] bg-muted outline-none ring-1 ring-border/70 focus-visible:ring-2 focus-visible:ring-ring"
+        className="group/image relative size-9 shrink-0 overflow-hidden rounded-[10px] bg-muted ring-1 ring-border/70 outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {/* biome-ignore lint/performance/noImgElement: Motion layout requires the image element and portable blob URLs. */}
         <motion.img
@@ -348,7 +339,7 @@ function ImageThumbnail({
         />
       </motion.button>
     </Tooltip>
-  );
+  )
 }
 
 function ImagePreviewDialog({
@@ -357,43 +348,43 @@ function ImagePreviewDialog({
   onClose,
   reduce,
 }: {
-  item: AttachmentUploadItem | null;
-  layoutId?: string;
-  onClose: () => void;
-  reduce: boolean;
+  item: AttachmentUploadItem | null
+  layoutId?: string
+  onClose: () => void
+  reduce: boolean
 }) {
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (!item) return;
+    if (!item) return
 
     const previousFocus =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
-        : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeRef.current?.focus();
+        : null
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    closeRef.current?.focus()
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") onClose()
       if (event.key === "Tab") {
-        event.preventDefault();
-        closeRef.current?.focus();
+        event.preventDefault()
+        closeRef.current?.focus()
       }
-    };
-    document.addEventListener("keydown", handleKeyDown);
+    }
+    document.addEventListener("keydown", handleKeyDown)
 
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-      previousFocus?.focus();
-    };
-  }, [item, onClose]);
+      document.removeEventListener("keydown", handleKeyDown)
+      document.body.style.overflow = previousOverflow
+      previousFocus?.focus()
+    }
+  }, [item, onClose])
 
-  if (typeof document === "undefined") return null;
+  if (typeof document === "undefined") return null
 
-  const src = item ? imageSource(item) : undefined;
+  const src = item ? imageSource(item) : undefined
   const content =
     item && src ? (
       // The wrapper carries no box: both children are `fixed` and resolve
@@ -405,7 +396,7 @@ function ImagePreviewDialog({
         {({ isPresent, gate }) => (
           <div
             inert={!isPresent}
-            className="pointer-events-none fixed left-0 top-0 z-[10000] size-0"
+            className="pointer-events-none fixed top-0 left-0 z-[10000] size-0"
           >
             <motion.button
               type="button"
@@ -447,12 +438,10 @@ function ImagePreviewDialog({
                   onClick={onClose}
                   initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={
-                    reduce ? undefined : { opacity: 0, scale: 0.8 }
-                  }
+                  exit={reduce ? undefined : { opacity: 0, scale: 0.8 }}
                   whileTap={reduce ? undefined : { scale: 0.92 }}
                   transition={SPRING_PRESS}
-                  className="absolute -right-3 -top-3 grid size-9 place-items-center rounded-full bg-background text-foreground shadow-xl outline-none ring-1 ring-border/70 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                  className="absolute -top-3 -right-3 grid size-9 place-items-center rounded-full bg-background text-foreground shadow-xl ring-1 ring-border/70 transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <X className="size-4" />
                 </motion.button>
@@ -461,12 +450,12 @@ function ImagePreviewDialog({
           </div>
         )}
       </PresenceGate>
-    ) : null;
+    ) : null
 
   return createPortal(
     reduce ? content : <AnimatePresence>{content}</AnimatePresence>,
-    document.body,
-  );
+    document.body
+  )
 }
 
 function AttachmentRow({
@@ -485,26 +474,26 @@ function AttachmentRow({
   reduce,
   className,
 }: {
-  item: AttachmentUploadItem;
-  playing: boolean;
-  uploading: boolean;
-  uploadComplete: boolean;
-  failed: boolean;
-  removing: boolean;
-  arrivalIndex: number;
-  imageLayoutId?: string;
-  onAudioToggle?: (item: AttachmentUploadItem) => void;
-  onImagePreview: (item: AttachmentUploadItem) => void;
-  onRemove: (item: AttachmentUploadItem) => void;
-  onRetry?: (item: AttachmentUploadItem) => void;
-  reduce: boolean;
-  className?: string;
+  item: AttachmentUploadItem
+  playing: boolean
+  uploading: boolean
+  uploadComplete: boolean
+  failed: boolean
+  removing: boolean
+  arrivalIndex: number
+  imageLayoutId?: string
+  onAudioToggle?: (item: AttachmentUploadItem) => void
+  onImagePreview: (item: AttachmentUploadItem) => void
+  onRemove: (item: AttachmentUploadItem) => void
+  onRetry?: (item: AttachmentUploadItem) => void
+  reduce: boolean
+  className?: string
 }) {
-  const size = formatBytes(item.size);
+  const size = formatBytes(item.size)
   const progress =
     item.duration && item.duration > 0
       ? Math.min(1, Math.max(0, (item.currentTime ?? 0) / item.duration))
-      : 0;
+      : 0
   const actionState: RowActionState = removing
     ? "removing"
     : uploading
@@ -513,8 +502,8 @@ function AttachmentRow({
         ? "complete"
         : failed
           ? "failed"
-          : "idle";
-  const arrivalDelay = Math.min(Math.max(arrivalIndex, 0), 5) * 0.055;
+          : "idle"
+  const arrivalDelay = Math.min(Math.max(arrivalIndex, 0), 5) * 0.055
   const rowTransition =
     !reduce && arrivalIndex >= 0
       ? {
@@ -526,26 +515,37 @@ function AttachmentRow({
             delay: arrivalDelay,
           },
         }
-      : ITEM_TRANSITION;
-  const showUploadProgress = uploading || uploadComplete;
+      : ITEM_TRANSITION
+  const showUploadProgress = uploading || uploadComplete
   const uploadProgress = (
     <motion.span
       role="progressbar"
       aria-label={`Uploading ${item.name}`}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={item.progress !== undefined ? Math.round(item.progress * 100) : undefined}
+      aria-valuenow={
+        item.progress !== undefined
+          ? Math.round(item.progress * 100)
+          : undefined
+      }
       className="pointer-events-none absolute inset-0 -z-10 origin-left bg-success/20"
       initial={{ opacity: 1, scaleX: 0 }}
-      animate={{ opacity: 1, scaleX: uploadComplete ? 1 : (item.progress ?? 1) }}
+      animate={{
+        opacity: 1,
+        scaleX: uploadComplete ? 1 : (item.progress ?? 1),
+      }}
       exit={reduce ? undefined : { opacity: 0 }}
       transition={{
         // Tracking real progress: short glides between reported values rather than one long fill.
-        duration: reduce ? 0.1 : item.progress !== undefined ? 0.2 : UPLOAD_PROGRESS_MS / 1000,
+        duration: reduce
+          ? 0.1
+          : item.progress !== undefined
+            ? 0.2
+            : UPLOAD_PROGRESS_MS / 1000,
         ease: EASE_OUT,
       }}
     />
-  );
+  )
 
   return (
     <motion.li
@@ -562,7 +562,7 @@ function AttachmentRow({
       transition={rowTransition}
       className={cn(
         "flex min-h-14 items-center gap-1 rounded-2xl bg-muted/70 p-1",
-        className,
+        className
       )}
     >
       <div className="relative isolate flex min-w-0 flex-1 items-center gap-3 self-stretch overflow-hidden rounded-xl bg-background px-2 py-1">
@@ -591,7 +591,7 @@ function AttachmentRow({
 
         {item.kind === "audio" ? (
           <>
-            <span className="w-9 shrink-0 text-xs tabular-nums text-muted-foreground">
+            <span className="w-9 shrink-0 text-xs text-muted-foreground tabular-nums">
               {formatDuration(item.currentTime)}
             </span>
             <span
@@ -605,13 +605,11 @@ function AttachmentRow({
                     "w-[3px] shrink-0 rounded-full",
                     index / WAVEFORM_BARS.length <= progress
                       ? "bg-foreground"
-                      : "bg-muted-foreground/35",
+                      : "bg-muted-foreground/35"
                   )}
                   style={{ height: bar.height }}
                   animate={
-                    reduce || !playing
-                      ? undefined
-                      : { scaleY: [0.72, 1, 0.78] }
+                    reduce || !playing ? undefined : { scaleY: [0.72, 1, 0.78] }
                   }
                   transition={{
                     duration: 0.55,
@@ -622,7 +620,7 @@ function AttachmentRow({
                 />
               ))}
             </span>
-            <span className="w-9 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+            <span className="w-9 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
               {formatDuration(item.duration)}
             </span>
             <motion.button
@@ -671,7 +669,7 @@ function AttachmentRow({
                 target="_blank"
                 rel="noreferrer noopener"
                 aria-label={`Open ${item.name}`}
-                className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <ExternalLink className="size-4" />
               </a>
@@ -694,17 +692,17 @@ function AttachmentRow({
         label={item.name}
         onClick={() => {
           if (actionState === "failed") {
-            onRetry?.(item);
-            return;
+            onRetry?.(item)
+            return
           }
-          onRemove(item);
+          onRemove(item)
         }}
         state={actionState}
         retryable={onRetry !== undefined}
         reduce={reduce}
       />
     </motion.li>
-  );
+  )
 }
 
 export function AttachmentUpload({
@@ -728,90 +726,84 @@ export function AttachmentUpload({
   className,
   classNames,
 }: AttachmentUploadProps) {
-  const inputId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const dragDepthRef = useRef(0);
-  const ownedUrlsRef = useRef(new Set<string>());
-  const lifecycleTimersRef = useRef(
-    new Set<ReturnType<typeof setTimeout>>(),
-  );
-  const reduce = useReducedMotion() ?? false;
-  const [dragging, setDragging] = useState(false);
-  const [previewItem, setPreviewItem] =
-    useState<AttachmentUploadItem | null>(null);
-  const [uploadingIds, setUploadingIds] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const inputId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const dragDepthRef = useRef(0)
+  const ownedUrlsRef = useRef(new Set<string>())
+  const lifecycleTimersRef = useRef(new Set<ReturnType<typeof setTimeout>>())
+  const reduce = useReducedMotion() ?? false
+  const [dragging, setDragging] = useState(false)
+  const [previewItem, setPreviewItem] = useState<AttachmentUploadItem | null>(
+    null
+  )
+  const [uploadingIds, setUploadingIds] = useState<Set<string>>(() => new Set())
   const [uploadCompleteIds, setUploadCompleteIds] = useState<Set<string>>(
-    () => new Set(),
-  );
-  const [removingIds, setRemovingIds] = useState<Set<string>>(
-    () => new Set(),
-  );
+    () => new Set()
+  )
+  const [removingIds, setRemovingIds] = useState<Set<string>>(() => new Set())
   const [items, setItems] = useControllableList({
     value,
     defaultValue,
     onValueChange,
-  });
-  const itemsRef = useRef(items);
+  })
+  const itemsRef = useRef(items)
   useLayoutEffect(() => {
-    itemsRef.current = items;
-  });
+    itemsRef.current = items
+  })
 
   useEffect(
     () => () => {
-      for (const url of ownedUrlsRef.current) URL.revokeObjectURL(url);
-      ownedUrlsRef.current.clear();
+      for (const url of ownedUrlsRef.current) URL.revokeObjectURL(url)
+      ownedUrlsRef.current.clear()
       for (const timer of lifecycleTimersRef.current) {
-        clearTimeout(timer);
+        clearTimeout(timer)
       }
-      lifecycleTimersRef.current.clear();
+      lifecycleTimersRef.current.clear()
     },
-    [],
-  );
+    []
+  )
 
-  const maxReached = items.length >= maxFiles;
+  const maxReached = items.length >= maxFiles
   const scheduleLifecycle = useCallback(
     (callback: () => void, delay: number) => {
       const timer = setTimeout(() => {
-        lifecycleTimersRef.current.delete(timer);
-        callback();
-      }, delay);
-      lifecycleTimersRef.current.add(timer);
+        lifecycleTimersRef.current.delete(timer)
+        callback()
+      }, delay)
+      lifecycleTimersRef.current.add(timer)
     },
-    [],
-  );
+    []
+  )
 
   const addFiles = useCallback(
     (incomingFiles: File[]) => {
-      if (disabled || incomingFiles.length === 0) return;
+      if (disabled || incomingFiles.length === 0) return
 
-      const availableSlots = Math.max(0, maxFiles - items.length);
+      const availableSlots = Math.max(0, maxFiles - items.length)
       if (availableSlots === 0) {
-        onFilesRejected?.(incomingFiles, "max-files");
-        return;
+        onFilesRejected?.(incomingFiles, "max-files")
+        return
       }
 
       const selectedFiles = incomingFiles.slice(
         0,
-        multiple ? availableSlots : Math.min(1, availableSlots),
-      );
-      const oversized = selectedFiles.filter(
-        (file) => file.size > maxFileSize,
-      );
-      const accepted = selectedFiles.filter(
-        (file) => file.size <= maxFileSize,
-      );
+        multiple ? availableSlots : Math.min(1, availableSlots)
+      )
+      const oversized = selectedFiles.filter((file) => file.size > maxFileSize)
+      const accepted = selectedFiles.filter((file) => file.size <= maxFileSize)
 
-      if (oversized.length > 0) onFilesRejected?.(oversized, "too-large");
+      if (oversized.length > 0) onFilesRejected?.(oversized, "too-large")
       if (incomingFiles.length > selectedFiles.length) {
-        onFilesRejected?.(incomingFiles.slice(selectedFiles.length), "max-files");
+        onFilesRejected?.(
+          incomingFiles.slice(selectedFiles.length),
+          "max-files"
+        )
       }
 
       const added = accepted.map((file, index) => {
-        const kind = inferKind(file);
-        const objectUrl = URL.createObjectURL(file);
-        ownedUrlsRef.current.add(objectUrl);
+        const kind = inferKind(file)
+        const objectUrl = URL.createObjectURL(file)
+        ownedUrlsRef.current.add(objectUrl)
 
         return {
           id: `${Date.now()}-${index}-${file.name}`,
@@ -823,34 +815,32 @@ export function AttachmentUpload({
           currentTime: kind === "audio" ? 0 : undefined,
           duration: kind === "audio" ? 0 : undefined,
           file,
-        };
-      });
+        }
+      })
 
-      if (added.length === 0) return;
-      setItems([...items, ...added]);
-      const addedIds = added.map((item) => item.id);
-      setUploadingIds((current) => new Set([...current, ...addedIds]));
+      if (added.length === 0) return
+      setItems([...items, ...added])
+      const addedIds = added.map((item) => item.id)
+      setUploadingIds((current) => new Set([...current, ...addedIds]))
       scheduleLifecycle(
         () => {
           setUploadingIds((current) => {
-            const next = new Set(current);
-            for (const id of addedIds) next.delete(id);
-            return next;
-          });
-          setUploadCompleteIds(
-            (current) => new Set([...current, ...addedIds]),
-          );
+            const next = new Set(current)
+            for (const id of addedIds) next.delete(id)
+            return next
+          })
+          setUploadCompleteIds((current) => new Set([...current, ...addedIds]))
           scheduleLifecycle(() => {
             setUploadCompleteIds((current) => {
-              const next = new Set(current);
-              for (const id of addedIds) next.delete(id);
-              return next;
-            });
-          }, UPLOAD_COMPLETE_HOLD_MS);
+              const next = new Set(current)
+              for (const id of addedIds) next.delete(id)
+              return next
+            })
+          }, UPLOAD_COMPLETE_HOLD_MS)
         },
-        reduce ? 140 : UPLOAD_PROGRESS_MS,
-      );
-      onFilesAdded?.(added, accepted);
+        reduce ? 140 : UPLOAD_PROGRESS_MS
+      )
+      onFilesAdded?.(added, accepted)
     },
     [
       disabled,
@@ -863,225 +853,214 @@ export function AttachmentUpload({
       reduce,
       scheduleLifecycle,
       setItems,
-    ],
-  );
+    ]
+  )
 
   const finalizeRemove = useCallback(
     (item: AttachmentUploadItem) => {
       const ownedUrl = [item.previewUrl, item.href].find(
         (url): url is string =>
-          url !== undefined && ownedUrlsRef.current.has(url),
-      );
+          url !== undefined && ownedUrlsRef.current.has(url)
+      )
       if (ownedUrl) {
-        URL.revokeObjectURL(ownedUrl);
-        ownedUrlsRef.current.delete(ownedUrl);
+        URL.revokeObjectURL(ownedUrl)
+        ownedUrlsRef.current.delete(ownedUrl)
       }
-      setPreviewItem((current) =>
-        current?.id === item.id ? null : current,
-      );
+      setPreviewItem((current) => (current?.id === item.id ? null : current))
       setUploadingIds((current) => {
-        const next = new Set(current);
-        next.delete(item.id);
-        return next;
-      });
+        const next = new Set(current)
+        next.delete(item.id)
+        return next
+      })
       setUploadCompleteIds((current) => {
-        const next = new Set(current);
-        next.delete(item.id);
-        return next;
-      });
-      setItems(itemsRef.current.filter((entry) => entry.id !== item.id));
-      onRemove?.(item);
+        const next = new Set(current)
+        next.delete(item.id)
+        return next
+      })
+      setItems(itemsRef.current.filter((entry) => entry.id !== item.id))
+      onRemove?.(item)
     },
-    [onRemove, setItems],
-  );
+    [onRemove, setItems]
+  )
 
   const requestRemove = useCallback(
     (item: AttachmentUploadItem) => {
-      if (removingIds.has(item.id)) return;
+      if (removingIds.has(item.id)) return
 
-      setRemovingIds((current) => new Set(current).add(item.id));
+      setRemovingIds((current) => new Set(current).add(item.id))
       scheduleLifecycle(
         () => {
-          finalizeRemove(item);
+          finalizeRemove(item)
           setRemovingIds((current) => {
-            const next = new Set(current);
-            next.delete(item.id);
-            return next;
-          });
+            const next = new Set(current)
+            next.delete(item.id)
+            return next
+          })
         },
-        reduce ? 140 : REMOVE_PENDING_MS,
-      );
+        reduce ? 140 : REMOVE_PENDING_MS
+      )
     },
-    [
-      finalizeRemove,
-      reduce,
-      removingIds,
-      scheduleLifecycle,
-    ],
-  );
+    [finalizeRemove, reduce, removingIds, scheduleLifecycle]
+  )
 
   const resetDrag = useCallback(() => {
-    dragDepthRef.current = 0;
-    setDragging(false);
-  }, []);
-  const closePreview = useCallback(() => setPreviewItem(null), []);
+    dragDepthRef.current = 0
+    setDragging(false)
+  }, [])
+  const closePreview = useCallback(() => setPreviewItem(null), [])
 
   // A preview whose attachment was removed closes on its own, without an effect round-trip.
   const shownPreview =
     previewItem && items.some((item) => item.id === previewItem.id)
       ? previewItem
-      : null;
+      : null
 
-  const uploadOrder = Array.from(uploadingIds);
+  const uploadOrder = Array.from(uploadingIds)
   const previewLayoutId = shownPreview
     ? `attachment-image-${shownPreview.id}`
-    : undefined;
+    : undefined
 
   return (
     <LayoutGroup id={inputId}>
       <div className={cn("w-full", className)}>
-      <input
-        ref={inputRef}
-        id={inputId}
-        type="file"
-        aria-label="Upload attachments"
-        accept={accept}
-        multiple={multiple}
-        disabled={disabled || maxReached}
-        tabIndex={-1}
-        className="sr-only"
-        onChange={(event) => {
-          addFiles(Array.from(event.currentTarget.files ?? []));
-          event.currentTarget.value = "";
-        }}
-      />
-
-      <motion.button
-        type="button"
-        disabled={disabled || maxReached}
-        data-dragging={dragging}
-        animate={
-          reduce
-            ? undefined
-            : { scale: dragging ? 1.006 : 1 }
-        }
-        whileTap={reduce ? undefined : { scale: 0.995 }}
-        transition={SPRING_PRESS}
-        onClick={() => inputRef.current?.click()}
-        onDragEnter={(event) => {
-          if (disabled || maxReached) return;
-          event.preventDefault();
-          dragDepthRef.current += 1;
-          setDragging(true);
-        }}
-        onDragOver={(event) => {
-          if (disabled || maxReached) return;
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "copy";
-          setDragging(true);
-        }}
-        onDragLeave={(event) => {
-          if (disabled || maxReached) return;
-          event.preventDefault();
-          dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
-          if (dragDepthRef.current === 0) setDragging(false);
-        }}
-        onDrop={(event) => {
-          if (disabled || maxReached) return;
-          event.preventDefault();
-          resetDrag();
-          addFiles(Array.from(event.dataTransfer.files));
-        }}
-        className={cn(
-          "group relative isolate flex min-h-52 w-full flex-col items-center justify-center overflow-hidden rounded-[2rem] bg-muted/65 p-2 text-center outline-none",
-          "transition-colors duration-200 hover:bg-muted/85",
-          "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-          "data-[dragging=true]:bg-muted",
-          "disabled:pointer-events-none disabled:opacity-55",
-          classNames?.dropzone,
-        )}
-      >
-        <span
-          aria-hidden="true"
-          className="absolute inset-2 -z-10 rounded-[1.5rem] border border-dashed border-muted-foreground/25 bg-background transition-[border-color,background-color] duration-200 group-hover:border-muted-foreground/45 group-data-[dragging=true]:border-foreground/65 group-data-[dragging=true]:bg-muted/20"
+        <input
+          ref={inputRef}
+          id={inputId}
+          type="file"
+          aria-label="Upload attachments"
+          accept={accept}
+          multiple={multiple}
+          disabled={disabled || maxReached}
+          tabIndex={-1}
+          className="sr-only"
+          onChange={(event) => {
+            addFiles(Array.from(event.currentTarget.files ?? []))
+            event.currentTarget.value = ""
+          }}
         />
-        <motion.span
-          aria-hidden="true"
-          animate={
-            reduce
-              ? undefined
-              : {
-                  y: dragging ? -4 : 0,
-                  scale: dragging ? 1.08 : 1,
-                }
-          }
-          transition={ITEM_TRANSITION}
-          className="mb-3 grid size-11 place-items-center rounded-2xl bg-muted text-foreground transition-colors duration-200 group-hover:bg-muted/80 group-data-[dragging=true]:bg-foreground group-data-[dragging=true]:text-background"
+
+        <motion.button
+          type="button"
+          disabled={disabled || maxReached}
+          data-dragging={dragging}
+          animate={reduce ? undefined : { scale: dragging ? 1.006 : 1 }}
+          whileTap={reduce ? undefined : { scale: 0.995 }}
+          transition={SPRING_PRESS}
+          onClick={() => inputRef.current?.click()}
+          onDragEnter={(event) => {
+            if (disabled || maxReached) return
+            event.preventDefault()
+            dragDepthRef.current += 1
+            setDragging(true)
+          }}
+          onDragOver={(event) => {
+            if (disabled || maxReached) return
+            event.preventDefault()
+            event.dataTransfer.dropEffect = "copy"
+            setDragging(true)
+          }}
+          onDragLeave={(event) => {
+            if (disabled || maxReached) return
+            event.preventDefault()
+            dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+            if (dragDepthRef.current === 0) setDragging(false)
+          }}
+          onDrop={(event) => {
+            if (disabled || maxReached) return
+            event.preventDefault()
+            resetDrag()
+            addFiles(Array.from(event.dataTransfer.files))
+          }}
+          className={cn(
+            "group relative isolate flex min-h-52 w-full flex-col items-center justify-center overflow-hidden rounded-[2rem] bg-muted/65 p-2 text-center outline-none",
+            "transition-colors duration-200 hover:bg-muted/85",
+            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+            "data-[dragging=true]:bg-muted",
+            "disabled:pointer-events-none disabled:opacity-55",
+            classNames?.dropzone
+          )}
         >
-          <Upload className="size-[18px]" />
-        </motion.span>
-        <span className="text-sm font-semibold tracking-[-0.01em] text-foreground">
-          {maxReached ? "Attachment limit reached" : title}
-        </span>
-        <span className="mt-1 text-xs leading-5 text-muted-foreground">
-          {maxReached
-            ? `${items.length} of ${maxFiles} attachments added`
-            : description ?? `Maximum ${formatMaxSize(maxFileSize)} file size`}
-        </span>
-      </motion.button>
-
-      {items.length > 0 ? (
-        <section className="mt-8" aria-labelledby={`${inputId}-attachments`}>
-          <h3
-            id={`${inputId}-attachments`}
-            className="text-sm font-semibold text-foreground"
+          <span
+            aria-hidden="true"
+            className="absolute inset-2 -z-10 rounded-[1.5rem] border border-dashed border-muted-foreground/25 bg-background transition-[border-color,background-color] duration-200 group-hover:border-muted-foreground/45 group-data-[dragging=true]:border-foreground/65 group-data-[dragging=true]:bg-muted/20"
+          />
+          <motion.span
+            aria-hidden="true"
+            animate={
+              reduce
+                ? undefined
+                : {
+                    y: dragging ? -4 : 0,
+                    scale: dragging ? 1.08 : 1,
+                  }
+            }
+            transition={ITEM_TRANSITION}
+            className="mb-3 grid size-11 place-items-center rounded-2xl bg-muted text-foreground transition-colors duration-200 group-hover:bg-muted/80 group-data-[dragging=true]:bg-foreground group-data-[dragging=true]:text-background"
           >
-            {attachmentsLabel}
-          </h3>
+            <Upload className="size-[18px]" />
+          </motion.span>
+          <span className="text-sm font-semibold tracking-[-0.01em] text-foreground">
+            {maxReached ? "Attachment limit reached" : title}
+          </span>
+          <span className="mt-1 text-xs leading-5 text-muted-foreground">
+            {maxReached
+              ? `${items.length} of ${maxFiles} attachments added`
+              : (description ??
+                `Maximum ${formatMaxSize(maxFileSize)} file size`)}
+          </span>
+        </motion.button>
 
-          {items.length > 0 ? (
-            <ul className={cn("mt-3 space-y-2", classNames?.list)}>
-              <AnimatePresence initial={uploadOrder.length > 0}>
-                {items.map((item) => (
-                  <AttachmentRow
-                    key={item.id}
-                    item={item}
-                    playing={playingId === item.id}
-                    uploading={
-                      uploadingIds.has(item.id) ||
-                      item.status === "uploading"
-                    }
-                    uploadComplete={
-                      uploadCompleteIds.has(item.id) ||
-                      item.status === "complete"
-                    }
-                    failed={item.status === "failed"}
-                    removing={removingIds.has(item.id)}
-                    arrivalIndex={uploadOrder.indexOf(item.id)}
-                    imageLayoutId={
-                      reduce ? undefined : `attachment-image-${item.id}`
-                    }
-                    onAudioToggle={onAudioToggle}
-                    onImagePreview={setPreviewItem}
-                    onRemove={requestRemove}
-                    onRetry={onRetry}
-                    reduce={reduce}
-                    className={classNames?.row}
-                  />
-                ))}
-              </AnimatePresence>
-            </ul>
-          ) : null}
-        </section>
-      ) : null}
+        {items.length > 0 ? (
+          <section className="mt-8" aria-labelledby={`${inputId}-attachments`}>
+            <h3
+              id={`${inputId}-attachments`}
+              className="text-sm font-semibold text-foreground"
+            >
+              {attachmentsLabel}
+            </h3>
 
-      <ImagePreviewDialog
-        item={shownPreview}
-        layoutId={reduce ? undefined : previewLayoutId}
-        onClose={closePreview}
-        reduce={reduce}
-      />
+            {items.length > 0 ? (
+              <ul className={cn("mt-3 space-y-2", classNames?.list)}>
+                <AnimatePresence initial={uploadOrder.length > 0}>
+                  {items.map((item) => (
+                    <AttachmentRow
+                      key={item.id}
+                      item={item}
+                      playing={playingId === item.id}
+                      uploading={
+                        uploadingIds.has(item.id) || item.status === "uploading"
+                      }
+                      uploadComplete={
+                        uploadCompleteIds.has(item.id) ||
+                        item.status === "complete"
+                      }
+                      failed={item.status === "failed"}
+                      removing={removingIds.has(item.id)}
+                      arrivalIndex={uploadOrder.indexOf(item.id)}
+                      imageLayoutId={
+                        reduce ? undefined : `attachment-image-${item.id}`
+                      }
+                      onAudioToggle={onAudioToggle}
+                      onImagePreview={setPreviewItem}
+                      onRemove={requestRemove}
+                      onRetry={onRetry}
+                      reduce={reduce}
+                      className={classNames?.row}
+                    />
+                  ))}
+                </AnimatePresence>
+              </ul>
+            ) : null}
+          </section>
+        ) : null}
+
+        <ImagePreviewDialog
+          item={shownPreview}
+          layoutId={reduce ? undefined : previewLayoutId}
+          onClose={closePreview}
+          reduce={reduce}
+        />
       </div>
     </LayoutGroup>
-  );
+  )
 }

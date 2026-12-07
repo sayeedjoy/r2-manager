@@ -13,7 +13,9 @@ import { auditEvents, rateLimits, shareTransfers, uploadSessions } from "../db/s
 export async function pruneOldRecords(
   db: Database,
 ): Promise<{ rateLimits: number; shareTransfers: number; uploadSessions: number }> {
-  const rateLimitRows = await db.delete(rateLimits).where(lt(rateLimits.windowStart, sql`now() - interval '25 hours'`));
+  const rateLimitRows = await db
+    .delete(rateLimits)
+    .where(lt(rateLimits.windowStart, sql`now() - interval '25 hours'`));
   const transferRows = await db
     .delete(shareTransfers)
     .where(lt(shareTransfers.reservedAt, sql`now() - interval '30 days'`));
@@ -25,7 +27,11 @@ export async function pruneOldRecords(
         lt(uploadSessions.createdAt, sql`now() - interval '7 days'`),
       ),
     );
-  return { rateLimits: rateLimitRows.count, shareTransfers: transferRows.count, uploadSessions: uploadRows.count };
+  return {
+    rateLimits: rateLimitRows.count,
+    shareTransfers: transferRows.count,
+    uploadSessions: uploadRows.count,
+  };
 }
 
 /** R6.1: deletes audit events older than the admin's audit retention setting. 0 keeps them forever. */

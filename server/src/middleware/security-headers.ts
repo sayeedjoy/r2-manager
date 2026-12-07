@@ -24,7 +24,6 @@ export const securityHeaders =
     c.header("X-Frame-Options", "DENY");
     c.header("Referrer-Policy", "no-referrer");
     c.header("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
-    if (!c.res.headers.has("Content-Security-Policy"))
-      c.header("Content-Security-Policy", APP_CSP);
+    if (!c.res.headers.has("Content-Security-Policy")) c.header("Content-Security-Policy", APP_CSP);
     if (production) c.header("Strict-Transport-Security", "max-age=31536000");
   };

@@ -1,13 +1,17 @@
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatDateTime, formatRelativeDate, formatUtc } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { formatDateTime, formatRelativeDate, formatUtc } from "@/lib/format"
+import { cn } from "@/lib/utils"
 
 interface RelativeTimeProps {
   /** ISO 8601 timestamp. */
-  value: string;
+  value: string
   /** Text before the relative time, e.g. "expires" gives "expires in 3 days". */
-  prefix?: string;
-  className?: string;
+  prefix?: string
+  className?: string
 }
 
 /**
@@ -21,7 +25,10 @@ export function RelativeTime({ value, prefix, className }: RelativeTimeProps) {
         render={
           <time
             dateTime={value}
-            className={cn("cursor-default underline decoration-muted-foreground/40 decoration-dotted underline-offset-4", className)}
+            className={cn(
+              "cursor-default underline decoration-muted-foreground/40 decoration-dotted underline-offset-4",
+              className
+            )}
           />
         }
       >
@@ -29,9 +36,11 @@ export function RelativeTime({ value, prefix, className }: RelativeTimeProps) {
         {formatRelativeDate(value)}
       </TooltipTrigger>
       <TooltipContent className="flex-col items-start gap-0.5">
-        <span className="font-medium tabular-nums">{formatDateTime(value)}</span>
+        <span className="font-medium tabular-nums">
+          {formatDateTime(value)}
+        </span>
         <span className="tabular-nums opacity-70">{formatUtc(value)}</span>
       </TooltipContent>
     </Tooltip>
-  );
+  )
 }

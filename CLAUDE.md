@@ -46,10 +46,12 @@ pnpm --filter frontend format                  # Oxfmt on frontend TypeScript wi
 ### Request flow (server, Hono)
 
 `server/src/app.ts` `createApp({ config, db?, storage? })` builds one runtime-agnostic Hono app. You can inject `db` and `storage` for tests. Two thin entry points wrap it:
+
 - `entry/node.ts` is the Dokploy entry. It also serves `frontend/dist` with an SPA fallback and a DB-free `/healthz`. The Docker image does not run the `tsc` output (extensionless ESM imports, raw-TS `shared`). Instead `pnpm --filter server bundle` (`server/bundle.mjs`, esbuild) emits self-contained `dist/bundle/{server,migrate,create-admin}.mjs`, and the runtime stage ships only those, `frontend/dist` and the migrations. The container runs migrations on start unless `SKIP_MIGRATIONS=1`. Deploy guide: `docs/deploy-dokploy.md`.
 - `entry/vercel.ts` is re-exported by `api/[[...route]].ts`. `vercel.json` rewrites `/api/*` and `/s/*` to this function.
 
 The app has three separately authenticated route trees:
+
 1. **`/api/v1/*`** is the management API. The chain is `accessJwt` → `authGate`. `authGate` combines the Access JWT and the password-session cookie (`services/sessions.ts`, hashed tokens in the `sessions` table) according to `AUTH_MODE`, then resolves the identity (a lowercased email) to an **active row in the `users` table**. It sets `c.var.user` and `c.var.sessionId`, or returns 401/403.
    - **`/api/v1/auth/*`** (`routes/v1/auth.ts`) sits outside the gate: status, first-run `setup` (open until an admin exists, then closed for good through an `app_settings` flag), `login` + `login/verify` (TOTP or recovery code; a 2FA account first gets an `mfaPending` session), `logout`, `password/forgot` and `password/reset`. `/api/v1/account/*` holds the signed-in user's password, 2FA and sessions.
    - `sameOriginMutations` refuses cross-site mutations on `/api/*`. The session cookie is also `SameSite=Strict`.
@@ -84,6 +86,7 @@ The app has three separately authenticated route trees:
 ### Frontend
 
 Vite, React 19, TanStack Query and React Router, with Tailwind v4 and shadcn/ui. The shadcn style is `base-nova`, which is built on **`@base-ui/react`, not Radix**. The `@` alias points to `frontend/src`.
+
 - `src/lib/api.ts` is a hand-written `fetch` wrapper (the `api` object plus `ApiError`), even though the structure doc mentions a Hono RPC client. Add new endpoints there.
 - `src/pages/` holds route pages (browser, admin/*). Feature UI lives in `src/features/<feature>/`, and `src/components/ui/` is shadcn-generated.
 - Project skills for UI work (`shadcn`, `better-ui`, `emil-design-eng`, `vercel-react-best-practices`) are in `.claude/skills/`.

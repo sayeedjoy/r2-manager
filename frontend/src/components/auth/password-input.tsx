@@ -1,10 +1,17 @@
-import { useState, type ComponentProps } from "react";
-import { Eye, EyeOff } from "lucide-react";
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { useState, type ComponentProps } from "react"
+import { Eye, EyeOff } from "lucide-react"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
 
 /** A password field with a show/hide toggle, so people can check what they typed before submitting. */
-export function PasswordInput(props: Omit<ComponentProps<typeof InputGroupInput>, "type">) {
-  const [visible, setVisible] = useState(false);
+export function PasswordInput(
+  props: Omit<ComponentProps<typeof InputGroupInput>, "type">
+) {
+  const [visible, setVisible] = useState(false)
   return (
     <InputGroup>
       <InputGroupInput {...props} type={visible ? "text" : "password"} />
@@ -19,5 +26,5 @@ export function PasswordInput(props: Omit<ComponentProps<typeof InputGroupInput>
         </InputGroupButton>
       </InputGroupAddon>
     </InputGroup>
-  );
+  )
 }

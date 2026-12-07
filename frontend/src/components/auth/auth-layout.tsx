@@ -1,16 +1,27 @@
-import type { ReactNode } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import type { ReactNode } from "react"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 
 interface AuthLayoutProps {
-  title: ReactNode;
-  description?: ReactNode;
-  children: ReactNode;
+  title: ReactNode
+  description?: ReactNode
+  children: ReactNode
   /** Small print under the card, e.g. a link back to sign-in. */
-  footer?: ReactNode;
+  footer?: ReactNode
 }
 
 /** The centered card every signed-out screen (sign-in, setup, password reset) shares. */
-export function AuthLayout({ title, description, children, footer }: AuthLayoutProps) {
+export function AuthLayout({
+  title,
+  description,
+  children,
+  footer,
+}: AuthLayoutProps) {
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted/40 p-4 md:p-8">
       <div className="flex items-center gap-2 font-semibold">
@@ -24,7 +35,11 @@ export function AuthLayout({ title, description, children, footer }: AuthLayoutP
         </CardHeader>
         <CardContent>{children}</CardContent>
       </Card>
-      {footer && <div className="text-center text-sm text-muted-foreground">{footer}</div>}
+      {footer && (
+        <div className="text-center text-sm text-muted-foreground">
+          {footer}
+        </div>
+      )}
     </main>
-  );
+  )
 }

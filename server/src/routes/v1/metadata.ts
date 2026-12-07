@@ -45,7 +45,10 @@ app.put("/", async (c) => {
   const current = await storage.head(body.bucket, body.key);
   if (!current) throw new AppError("NOT_FOUND", "Object not found");
   if (current.etag !== body.ifMatch) {
-    throw new AppError("PRECONDITION_FAILED", "The object changed since it was loaded; reload and try again");
+    throw new AppError(
+      "PRECONDITION_FAILED",
+      "The object changed since it was loaded; reload and try again",
+    );
   }
 
   // R2/S3 metadata is only settable on write, so preserve content by copying the object onto itself with new headers.

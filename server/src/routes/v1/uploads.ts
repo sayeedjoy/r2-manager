@@ -9,12 +9,7 @@ import {
 import type { HonoEnv } from "../../types";
 import { assertBucketConfigured } from "../../config";
 import { requireCapability } from "../../services/authz";
-import {
-  createUpload,
-  signPart,
-  completeUpload,
-  abortUpload,
-} from "../../services/uploads";
+import { createUpload, signPart, completeUpload, abortUpload } from "../../services/uploads";
 import { recordAudit } from "../../services/audit";
 import { getSettings } from "../../services/settings";
 
@@ -30,17 +25,9 @@ app.post("/", async (c) => {
   });
 
   const settings = await getSettings(db);
-  const normalizedContentType = body.contentType
-    ?.split(";", 1)[0]
-    ?.trim()
-    .toLowerCase();
-  const allowedTypes = settings.allowedUploadTypes?.map((type) =>
-    type.trim().toLowerCase(),
-  );
-  if (
-    allowedTypes &&
-    (!normalizedContentType || !allowedTypes.includes(normalizedContentType))
-  ) {
+  const normalizedContentType = body.contentType?.split(";", 1)[0]?.trim().toLowerCase();
+  const allowedTypes = settings.allowedUploadTypes?.map((type) => type.trim().toLowerCase());
+  if (allowedTypes && (!normalizedContentType || !allowedTypes.includes(normalizedContentType))) {
     throw new AppError("UNSUPPORTED_TYPE", "This file type is not allowed");
   }
   const result = await createUpload(db, storage, {
@@ -55,26 +42,14 @@ app.post("/", async (c) => {
 app.post("/sign-part", async (c) => {
   const body = signPartSchema.parse(await c.req.json());
   const { db, user, storage } = c.var;
-  const result = await signPart(
-    db,
-    storage,
-    user.id,
-    body.uploadId,
-    body.partNumber,
-  );
+  const result = await signPart(db, storage, user.id, body.uploadId, body.partNumber);
   return c.json(result);
 });
 
 app.post("/complete", async (c) => {
   const body = completeUploadSchema.parse(await c.req.json());
   const { db, user, storage } = c.var;
-  const result = await completeUpload(
-    db,
-    storage,
-    user.id,
-    body.uploadId,
-    body.parts,
-  );
+  const result = await completeUpload(db, storage, user.id, body.uploadId, body.parts);
   await recordAudit(db, {
     actorId: user.id,
     action: "upload.complete",

@@ -1,16 +1,10 @@
 import { AppError } from "@r2-manager/shared";
 
 /** Reads a small request envelope without allowing an untrusted client to buffer an arbitrary body. */
-export async function readTextBodyWithLimit(
-  request: Request,
-  maxBytes: number,
-): Promise<string> {
+export async function readTextBodyWithLimit(request: Request, maxBytes: number): Promise<string> {
   const declaredLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
-    throw new AppError(
-      "PAYLOAD_TOO_LARGE",
-      `Request body exceeds the ${maxBytes}-byte limit`,
-    );
+    throw new AppError("PAYLOAD_TOO_LARGE", `Request body exceeds the ${maxBytes}-byte limit`);
   }
 
   if (!request.body) return "";
@@ -24,10 +18,7 @@ export async function readTextBodyWithLimit(
     total += value.byteLength;
     if (total > maxBytes) {
       await reader.cancel();
-      throw new AppError(
-        "PAYLOAD_TOO_LARGE",
-        `Request body exceeds the ${maxBytes}-byte limit`,
-      );
+      throw new AppError("PAYLOAD_TOO_LARGE", `Request body exceeds the ${maxBytes}-byte limit`);
     }
     chunks.push(value);
   }

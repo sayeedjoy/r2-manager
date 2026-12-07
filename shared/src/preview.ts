@@ -1,6 +1,14 @@
 import { baseName } from "./keys";
 
-export type PreviewKind = "image" | "pdf" | "markdown" | "csv" | "json" | "jsonl" | "text" | "unsupported";
+export type PreviewKind =
+  | "image"
+  | "pdf"
+  | "markdown"
+  | "csv"
+  | "json"
+  | "jsonl"
+  | "text"
+  | "unsupported";
 
 const EXT_KIND: Record<string, PreviewKind> = {
   png: "image",
@@ -54,8 +62,21 @@ export function previewKindFor(key: string, contentType?: string): PreviewKind {
 }
 
 const MEDIA_EXTENSIONS = new Set([
-  "mp4", "m4v", "mov", "webm", "mkv", "avi", "ogv",
-  "mp3", "m4a", "aac", "flac", "wav", "ogg", "oga", "opus",
+  "mp4",
+  "m4v",
+  "mov",
+  "webm",
+  "mkv",
+  "avi",
+  "ogv",
+  "mp3",
+  "m4a",
+  "aac",
+  "flac",
+  "wav",
+  "ogg",
+  "oga",
+  "opus",
 ]);
 
 /**
@@ -73,5 +94,7 @@ export function suggestedDeliveryMode(key: string, contentType?: string): "strea
 
 /** EDIT-01: which preview kinds the in-browser text editor supports. */
 export function isEditableKind(kind: PreviewKind): boolean {
-  return kind === "text" || kind === "markdown" || kind === "csv" || kind === "json" || kind === "jsonl";
+  return (
+    kind === "text" || kind === "markdown" || kind === "csv" || kind === "json" || kind === "jsonl"
+  );
 }

@@ -21,7 +21,11 @@ describe("audit retention setting", () => {
     expect(DEFAULT_SETTINGS.auditRetentionDays).toBe(365);
     const { auditRetentionDays: _omitted, ...older } = DEFAULT_SETTINGS;
     const db = {
-      query: { appSettings: { findFirst: async () => ({ key: "app", value: { ...older, maxEditorSizeBytes: 1 } }) } },
+      query: {
+        appSettings: {
+          findFirst: async () => ({ key: "app", value: { ...older, maxEditorSizeBytes: 1 } }),
+        },
+      },
     } as unknown as Database;
     const settings = await getSettings(db);
     expect(settings.auditRetentionDays).toBe(365);
