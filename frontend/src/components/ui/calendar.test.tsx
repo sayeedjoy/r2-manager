@@ -20,11 +20,11 @@ describe("Calendar", () => {
     // No native <select> is left behind for the browser to draw.
     expect(document.querySelector("select")).toBeNull()
 
-    await user.click(screen.getByRole("combobox", { name: /month/i }))
+    await user.click(screen.getByRole("button", { name: /choose the month/i }))
     await user.click(await screen.findByRole("option", { name: "Mar" }))
     expect(onMonthChange).toHaveBeenLastCalledWith(new Date(2026, 2, 1))
 
-    await user.click(screen.getByRole("combobox", { name: /year/i }))
+    await user.click(screen.getByRole("button", { name: /choose the year/i }))
     await user.click(await screen.findByRole("option", { name: "2023" }))
     expect(onMonthChange).toHaveBeenLastCalledWith(new Date(2023, 2, 1))
   })

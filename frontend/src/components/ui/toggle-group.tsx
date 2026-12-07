@@ -40,7 +40,7 @@ function ToggleGroup({
       data-orientation={orientation}
       style={{ "--gap": spacing } as React.CSSProperties}
       className={cn(
-        "group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-lg data-[spacing=0]:gap-0 data-[spacing=0]:rounded-[9px] data-[spacing=0]:bg-well data-[spacing=0]:p-[3px] data-vertical:flex-col data-vertical:items-stretch",
+        "group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-full data-[spacing=0]:gap-0.5 data-[spacing=0]:rounded-full data-[spacing=0]:bg-card data-[spacing=0]:p-0.5 data-[spacing=0]:shadow-hair data-vertical:flex-col data-vertical:items-stretch",
         className
       )}
       {...props}
@@ -70,7 +70,10 @@ function ToggleGroupItem({
       data-size={context.size || size}
       data-spacing={context.spacing}
       className={cn(
-        "shrink-0 group-data-[spacing=0]/toggle-group:h-6 group-data-[spacing=0]/toggle-group:min-w-7 group-data-[spacing=0]/toggle-group:rounded-md group-data-[spacing=0]/toggle-group:bg-transparent group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:shadow-none focus:z-10 focus-visible:z-10 group-data-[spacing=0]/toggle-group:aria-pressed:bg-raised group-data-[spacing=0]/toggle-group:aria-pressed:text-foreground group-data-[spacing=0]/toggle-group:aria-pressed:shadow-seg pointer-coarse:group-data-[spacing=0]/toggle-group:h-9",
+        "shrink-0 group-data-[spacing=0]/toggle-group:h-7 group-data-[spacing=0]/toggle-group:min-w-7 group-data-[spacing=0]/toggle-group:rounded-full group-data-[spacing=0]/toggle-group:bg-transparent group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:shadow-none focus:z-10 focus-visible:z-10 group-data-[spacing=0]/toggle-group:aria-pressed:bg-primary group-data-[spacing=0]/toggle-group:aria-pressed:text-primary-foreground pointer-coarse:group-data-[spacing=0]/toggle-group:h-9",
+        // A segmented control: the track draws the outline, so items drop their own border, and on touch they stay
+        // 36px square inside the 40px track instead of taking every control's 40px minimum.
+        "group-data-[spacing=0]/toggle-group:border-transparent pointer-coarse:group-data-[spacing=0]/toggle-group:min-h-9 pointer-coarse:group-data-[spacing=0]/toggle-group:min-w-9",
         toggleVariants({
           variant: context.variant || variant,
           size: context.size || size,

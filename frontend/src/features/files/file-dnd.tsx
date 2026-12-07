@@ -19,10 +19,11 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core"
-import { CornerLeftUp, Database, Folder, Files } from "lucide-react"
+import { CornerLeftUp, Folder, Files } from "lucide-react"
 import type { ObjectEntry } from "@r2-manager/shared"
 import { baseName, parentPrefix } from "@r2-manager/shared"
 import { FileKindIcon } from "./file-icon"
+import { BucketIcon } from "@/features/buckets/bucket-icon"
 
 /**
  * FILE-05: drag files and folders onto a folder (a row or tile, or an ancestor in the "Move to" strip) to move
@@ -226,6 +227,7 @@ function AncestorDropStrip({
         </span>
         {ancestors.map((p) => (
           <AncestorChip
+            bucket={bucket}
             key={p || "/"}
             prefix={p}
             label={dropLabel(p, bucket)}
@@ -238,23 +240,28 @@ function AncestorDropStrip({
 }
 
 function AncestorChip({
+  bucket,
   prefix,
   label,
   isRoot,
 }: {
+  bucket: string
   prefix: string
   label: string
   isRoot: boolean
 }) {
   const { ref, isDropTarget } = useFolderDrop(prefix)
-  const Icon = isRoot ? Database : Folder
   return (
     <span
       ref={ref}
       data-drop-target={isDropTarget || undefined}
-      className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors duration-100 data-drop-target:bg-primary data-drop-target:text-primary-foreground"
+      className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-150 data-drop-target:bg-primary data-drop-target:text-primary-foreground"
     >
-      <Icon className="size-3.5" aria-hidden />
+      {isRoot ? (
+        <BucketIcon bucket={bucket} className="size-3.5" />
+      ) : (
+        <Folder className="size-3.5" aria-hidden />
+      )}
       <span className="max-w-40 truncate">{label}</span>
     </span>
   )
@@ -263,7 +270,7 @@ function AncestorChip({
 function DragPreview({ entries }: { entries: ObjectEntry[] }) {
   const single = entries.length === 1 ? entries[0] : null
   return (
-    <div className="inline-flex max-w-64 cursor-grabbing items-center gap-2 rounded-lg bg-popover py-1.5 pr-3 pl-2 text-sm font-medium text-popover-foreground shadow-lg ring-1 ring-foreground/10">
+    <div className="inline-flex max-w-64 cursor-grabbing items-center gap-2 rounded-full bg-popover py-1.5 pr-3.5 pl-2.5 text-sm font-medium text-popover-foreground shadow-lg ring-1 ring-foreground/10">
       {single ? (
         <FileKindIcon entry={single} />
       ) : (

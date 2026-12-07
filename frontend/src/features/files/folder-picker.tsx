@@ -222,7 +222,7 @@ export function FolderPicker({
               </Button>
             </div>
             {createError && (
-              <p className="pl-7 text-xs text-destructive">{createError}</p>
+              <p className="pl-7 text-xs text-danger-text">{createError}</p>
             )}
           </div>
         )}
@@ -260,7 +260,7 @@ export function FolderPicker({
                       blocked ? "A folder can't go inside itself" : undefined
                     }
                     onClick={() => open(folder.key)}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:opacity-50"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:opacity-50"
                   >
                     <Folder
                       aria-hidden

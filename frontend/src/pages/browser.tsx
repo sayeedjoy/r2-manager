@@ -14,7 +14,6 @@ import { useQueryClient } from "@tanstack/react-query"
 import {
   ChevronDown,
   CornerLeftUp,
-  Database,
   Download,
   Folder,
   Eye,
@@ -28,6 +27,8 @@ import {
   Pencil,
   Search,
   SearchX,
+  Square,
+  SquareCheck,
   Tags,
   TextCursorInput,
   Trash2,
@@ -135,6 +136,9 @@ import {
   type PaletteCommand,
 } from "@/features/command/commands"
 import { recordRecentFolder } from "@/lib/recent-folders"
+import { cn } from "@/lib/utils"
+import { BucketIcon } from "@/features/buckets/bucket-icon"
+import { useMe } from "@/hooks/use-me"
 
 // R1.1: these only mount while open, so their code (and heavy libraries such as the Markdown
 // renderer in the preview) loads the first time one is opened, not with the page.
@@ -161,6 +165,12 @@ const PreviewSheet = lazy(() =>
 const EditorDialog = lazy(() =>
   import("@/features/editor/editor-dialog").then((m) => ({
     default: m.EditorDialog,
+  }))
+)
+// FILE-01: admins only, so the picker loads for them and never ships to everyone else's first screen.
+const BucketAppearancePicker = lazy(() =>
+  import("@/features/buckets/bucket-appearance-picker").then((m) => ({
+    default: m.BucketAppearancePicker,
   }))
 )
 const MetadataDialog = lazy(() =>
@@ -237,6 +247,7 @@ export function BrowserPage() {
   const [newFolderOpen, setNewFolderOpen] = useState(false)
   const [uploadOpen, setUploadOpen] = useState(false)
   const [newFolderName, setNewFolderName] = useState("")
+  const { data: me } = useMe()
   const [shareTarget, setShareTarget] = useState<ObjectEntry | null>(null)
   const [renameTarget, setRenameTarget] = useState<ObjectEntry | null>(null)
   const [renameValue, setRenameValue] = useState("")
@@ -512,7 +523,7 @@ export function BrowserPage() {
     return ids
   }
 
-  // FILE-04: Ctrl/⌘+A selects everything shown, Ctrl/⌘+C or X puts the selection on the in-app clipboard, and
+  // FILE-04: Ctrl/⌘+A selects everything shown (again to unselect), Ctrl/⌘+C or X puts the selection on the in-app clipboard, and
   // Ctrl/⌘+V pastes it into this folder. Copy and paste use the clipboard events rather than keydown, so they also
   // follow the platform's own shortcuts and leave copying selected text to the browser.
   const onSelectAllKey = useEffectEvent((event: KeyboardEvent) => {
@@ -526,7 +537,8 @@ export function BrowserPage() {
     if (!isListingShortcutTarget(event.target) || filteredEntries.length === 0)
       return
     event.preventDefault()
-    setAllSelected(true)
+    // Pressing it again with everything already selected clears the selection.
+    setAllSelected(!filteredEntries.every((e) => selected.has(e.key)))
   })
 
   const onCopyOrCut = useEffectEvent((event: ClipboardEvent) => {
@@ -770,6 +782,19 @@ export function BrowserPage() {
   }
 
   const actions: FileAction[] = [
+    // Checkboxes stay out of sight until a selection starts, so the row menu is where one starts.
+    {
+      label: "Select",
+      icon: SquareCheck,
+      onSelect: (entry) => toggleSelect(entry.key),
+      showFor: (e) => !selected.has(e.key),
+    },
+    {
+      label: "Unselect",
+      icon: Square,
+      onSelect: (entry) => toggleSelect(entry.key),
+      showFor: (e) => selected.has(e.key),
+    },
     {
       label: "Preview",
       icon: Eye,
@@ -949,8 +974,24 @@ export function BrowserPage() {
           splat ? (
             <Folder className="fill-foreground/[0.07] text-ink-2" />
           ) : (
-            <Database className="text-ink-2" />
+            <BucketIcon bucket={bucket} className="text-ink-2" />
           )
+        }
+        iconButton={
+          !splat && me?.role === "admin" ? (
+            <Suspense
+              fallback={
+                <span
+                  aria-hidden
+                  className="grid size-11 shrink-0 place-items-center rounded-full bg-card ring-1 ring-border [&_svg]:size-5"
+                >
+                  <BucketIcon bucket={bucket} className="text-ink-2" />
+                </span>
+              }
+            >
+              <BucketAppearancePicker bucket={bucket} />
+            </Suspense>
+          ) : undefined
         }
         title={folderName}
         description={<span aria-live="polite">{summary ?? "Loading…"}</span>}
@@ -1029,7 +1070,7 @@ export function BrowserPage() {
               value && setTypeFilter(value as TypeFilter)
             }
           >
-            <SelectTrigger className="w-32" aria-label="Filter by type">
+            <SelectTrigger className="w-28 sm:w-32" aria-label="Filter by type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false} align="start">
@@ -1075,7 +1116,11 @@ export function BrowserPage() {
             pickerRef={fileInputRef}
             folderPickerRef={folderInputRef}
             ref={setScrollEl}
-            className="-mx-1 flex min-h-0 flex-1 flex-col overflow-auto rounded-xl px-1"
+            className={cn(
+              "-mx-1 flex min-h-0 flex-1 flex-col overflow-auto rounded-xl px-1",
+              // Room under the last row, so the floating bulk bar doesn't cover it.
+              selectedEntries.length > 0 && "pb-20"
+            )}
           >
             {listing}
           </DropZone>

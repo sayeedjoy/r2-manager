@@ -1,42 +1,34 @@
-import { lazy, Suspense, type ComponentProps } from "react"
-import type { Format } from "@number-flow/react"
+import type { ComponentProps } from "react"
 
-// R1.1: NumberFlow loads on demand. Until it arrives (and for the first render after) the plain,
-// formatted number shows in the same spot, so nothing shifts.
-const NumberFlow = lazy(() => import("@number-flow/react"))
+import { NumberTicker } from "@/components/motion/number-ticker"
 
 type AnimatedNumberProps = {
   value: number
-  format?: Format
+  format?: Intl.NumberFormatOptions
   suffix?: string
   className?: string
 } & Pick<ComponentProps<"span">, "aria-hidden">
 
-/** A number whose digits roll when it changes (counts, percentages). Respects reduced motion. */
+/** A number whose digits roll when it changes (counts, percentages): beUI's
+ *  number ticker. Respects reduced motion. */
 export function AnimatedNumber({
   value,
   format,
   suffix,
   className,
-  ...rest
+  "aria-hidden": ariaHidden,
 }: AnimatedNumberProps) {
-  const plain = `${new Intl.NumberFormat(undefined, format).format(value)}${suffix ?? ""}`
-  return (
-    <Suspense
-      fallback={
-        <span className={className} {...rest}>
-          {plain}
-        </span>
-      }
-    >
-      <NumberFlow
-        value={value}
-        format={format}
-        suffix={suffix}
-        className={className}
-        willChange
-        {...rest}
-      />
-    </Suspense>
+  const formatter = new Intl.NumberFormat(undefined, format)
+  const ticker = (
+    <NumberTicker
+      value={value}
+      decimals={format?.maximumFractionDigits ?? 0}
+      format={(n) => formatter.format(n)}
+      suffix={suffix}
+      startOnView={false}
+      duration={0.6}
+      className={className}
+    />
   )
+  return ariaHidden ? <span aria-hidden={ariaHidden}>{ticker}</span> : ticker
 }

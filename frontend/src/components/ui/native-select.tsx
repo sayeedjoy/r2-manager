@@ -23,11 +23,11 @@ function NativeSelect({
       <select
         data-slot="native-select"
         data-size={size}
-        className="h-8 w-full min-w-0 appearance-none rounded-lg border-0 bg-well py-1 pr-8 pl-2.5 text-sm transition-shadow outline-none select-none selection:bg-primary selection:text-primary-foreground placeholder:text-ink-3 focus-visible:shadow-[0_0_0_2px_var(--ring)] disabled:pointer-events-none disabled:cursor-not-allowed aria-invalid:shadow-[0_0_0_2px_color-mix(in_srgb,var(--destructive)_55%,transparent)] data-[size=sm]:h-7 data-[size=sm]:rounded-md data-[size=sm]:py-0.5 pointer-coarse:h-11"
+        className="h-8 w-full min-w-0 appearance-none rounded-full border border-input bg-background py-1 pr-9 pl-3.5 text-sm transition-[border-color,box-shadow] duration-200 outline-none select-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground hover:border-foreground/20 focus-visible:border-foreground/40 focus-visible:ring-2 focus-visible:ring-foreground/15 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/25 data-[size=sm]:h-7 data-[size=sm]:py-0.5 data-[size=sm]:pl-3 data-[size=sm]:text-xs pointer-coarse:h-11"
         {...props}
       />
       <ChevronDownIcon
-        className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-ink-3 select-none"
+        className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted-foreground select-none"
         aria-hidden="true"
         data-slot="native-select-icon"
       />

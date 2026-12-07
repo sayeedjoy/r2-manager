@@ -1,10 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { QRCodeSVG } from "qrcode.react"
-import { REGEXP_ONLY_DIGITS } from "input-otp"
 import {
-  Check,
-  Copy,
   Download,
   Laptop,
   LogOut,
@@ -42,11 +38,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp"
+import { OTPInput } from "@/components/motion/otp-input"
 import {
   Item,
   ItemActions,
@@ -56,6 +48,8 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item"
+import { CopyButton as BeCopyButton } from "@/components/motion/copy-button"
+import { AnimatedQrCode } from "@/components/motion/qr-code"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { PageHeader } from "@/components/layout/page-header"
@@ -68,6 +62,11 @@ import { useConfirm } from "@/components/confirm-dialog"
 import { useMe } from "@/hooks/use-me"
 import { api, type Me } from "@/lib/api"
 import { notifyError } from "@/lib/notify"
+
+// On phones a header button drops under the description instead of squeezing the title.
+const HEADER_STACK = "max-sm:has-data-[slot=card-action]:grid-cols-1"
+const ACTION_STACK =
+  "max-sm:col-start-1 max-sm:row-span-1 max-sm:row-start-3 max-sm:justify-self-start max-sm:pt-1"
 
 /** The signed-in user's own sign-in settings: password, two-factor authentication and active sessions. */
 export function AccountPage() {
@@ -201,8 +200,8 @@ function TwoFactorCard({ me }: { me: Me }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+      <CardHeader className={HEADER_STACK}>
+        <CardTitle className="flex flex-wrap items-center gap-2">
           Two-factor authentication
           {me.twoFactorEnabled ? (
             <Badge>On</Badge>
@@ -215,7 +214,7 @@ function TwoFactorCard({ me }: { me: Me }) {
             ? "Signing in asks for a code from your authenticator app as well as your password."
             : "Protect your account with a code from an authenticator app (1Password, Google Authenticator, Authy…) on top of your password."}
         </CardDescription>
-        <CardAction>
+        <CardAction className={ACTION_STACK}>
           {me.twoFactorEnabled ? (
             <Button variant="outline" onClick={() => setDialog("disable")}>
               <ShieldOff data-icon="inline-start" />
@@ -287,21 +286,14 @@ function CodeInput({
   invalid?: boolean
 }) {
   return (
-    <InputOTP
+    <OTPInput
       id={id}
-      maxLength={6}
-      pattern={REGEXP_ONLY_DIGITS}
-      inputMode="numeric"
-      autoComplete="one-time-code"
+      length={6}
       value={value}
       onChange={onChange}
-    >
-      <InputOTPGroup className="*:data-[slot=input-otp-slot]:size-10 *:data-[slot=input-otp-slot]:text-base">
-        {Array.from({ length: 6 }, (_, i) => (
-          <InputOTPSlot key={i} index={i} aria-invalid={invalid || undefined} />
-        ))}
-      </InputOTPGroup>
-    </InputOTP>
+      status={invalid ? "error" : "idle"}
+      aria-label="Authentication code"
+    />
   )
 }
 
@@ -378,12 +370,13 @@ function TotpSetupDialog({
           {setup.data && (
             <FieldGroup>
               {/* White backing keeps the code scannable in dark mode. */}
-              <div className="mx-auto rounded-lg bg-white p-3 shadow-hair">
-                <QRCodeSVG
+              <div className="mx-auto overflow-hidden rounded-2xl shadow-hair">
+                <AnimatedQrCode
                   value={setup.data.otpauthUrl}
-                  size={176}
-                  marginSize={0}
-                  title="QR code for your authenticator app"
+                  shown
+                  variant="scan"
+                  size={200}
+                  labels={{ label: "QR code for your authenticator app" }}
                 />
               </div>
               <Field>
@@ -409,7 +402,7 @@ function TotpSetupDialog({
                   invalid={!!error}
                 />
                 {error && (
-                  <FieldDescription className="self-start text-destructive">
+                  <FieldDescription className="self-start text-danger-text">
                     {error}
                   </FieldDescription>
                 )}
@@ -656,32 +649,15 @@ function CopyButton({
   label: string
   showLabel?: boolean
 }) {
-  const [copied, setCopied] = useState(false)
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      notifyError("Couldn't copy to the clipboard")
-    }
-  }
-  const Icon = copied ? Check : Copy
-  return showLabel ? (
-    <Button type="button" variant="outline" size="sm" onClick={copy}>
-      <Icon data-icon="inline-start" />
-      {copied ? "Copied" : label}
-    </Button>
-  ) : (
-    <Button
-      type="button"
-      variant="outline"
-      size="icon-sm"
-      aria-label={label}
-      onClick={copy}
-    >
-      <Icon />
-    </Button>
+  return (
+    <BeCopyButton
+      value={text}
+      showLabel={showLabel}
+      labels={{ copy: label }}
+      aria-label={showLabel ? undefined : label}
+      onCopyError={() => notifyError("Couldn't copy to the clipboard")}
+      className={showLabel ? undefined : "size-8 justify-center px-0"}
+    />
   )
 }
 
@@ -743,13 +719,13 @@ function SessionsCard({ showSignInTime }: { showSignInTime: boolean }) {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className={HEADER_STACK}>
         <CardTitle>Where you're signed in</CardTitle>
         <CardDescription>
           Sessions end after a day without activity, and after a week at most.
         </CardDescription>
         {others > 0 && (
-          <CardAction>
+          <CardAction className={ACTION_STACK}>
             <Button variant="outline" onClick={revokeOthers}>
               <LogOut data-icon="inline-start" />
               Sign out others

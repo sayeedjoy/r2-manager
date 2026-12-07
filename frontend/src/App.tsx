@@ -6,11 +6,13 @@ import { HiddenInDemo } from "@/components/demo"
 import { PageLoading } from "@/components/page-loading"
 import { OverviewPage } from "@/pages/overview"
 import { BrowserPage } from "@/pages/browser"
-import { NotFoundPage } from "@/pages/not-found"
 import { UploadQueuePanel } from "@/features/upload/upload-queue-panel"
 
 // R1.1: everything off the main browsing path loads on demand, so the first visit only
 // downloads the file browser. The overview and browser pages stay in the main bundle.
+const NotFoundPage = lazy(() =>
+  import("@/pages/not-found").then((m) => ({ default: m.NotFoundPage }))
+)
 const AccountPage = lazy(() =>
   import("@/pages/account").then((m) => ({ default: m.AccountPage }))
 )

@@ -1,142 +1,142 @@
-/* The DESIGN.md system (designs-here vibe) for the R2 Manager dashboard: Tailwind v4 + shadcn base-nova.
-   1. shadcn's own variables (--background, --primary, ...) are mapped onto the warm palette.
-   2. Tailwind's scales are remapped: text-sm is 12px, semibold/bold are 500, radius-lg is 7px, shadow-* are
-      hairline rings and tight drops, and every transition uses the snap curve. So stock shadcn components already
-      pick up most of the look; the restyled ones in components/ui finish it.
-   3. Extra tokens and utilities (bg-surface, bg-well, text-ink-2, gloss-ink, gloss-brand, shadow-raised,
-      animate-blur-in, ...) are used across the app. lib/utils.ts teaches `cn` the custom size and shadow names. */
+/* The beUI design system (beui.dev) for the R2 Manager dashboard: Tailwind v4 + shadcn base-nova.
+   1. shadcn's own variables (--background, --primary, ...) carry the beUI monochrome palette. Hierarchy comes from
+      greys; the one emphasis colour is primary (near-black, near-white in dark). Hue is only for status and data.
+   2. The older vibe names the app already uses (bg-well, bg-raised, text-ink-2, bg-brand, shadow-raised, gloss-ink,
+      ...) are kept as aliases onto beUI roles, so screens re-theme without renames. "brand" is primary now: there is
+      no blue. Prefer the beUI names (muted-foreground, border-strong, success-text, shadow-float) in new code.
+   3. Shape: controls are pills (rounded-full), rows 8px, panels 16px (rounded-xl and rounded-2xl), containers 24px.
+      Depth is hairlines; only floating layers (menus, popovers, dialogs, toasts) get the one float shadow.
+   lib/utils.ts teaches `cn` the custom size and shadow names. */
 
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/jetbrains-mono";
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css"; /* shadcn v4: data-open / data-checked variants and accordion keyframes. Remove on older shadcn. */
 
-/* Dark mode follows a .dark class (next-themes, the shadcn default) or data-theme="dark". */
+/* Dark mode follows a .dark class (theme-init.js / theme-provider) or data-theme="dark". */
 @custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
 
 /* ---------------------------------------------------------------- tokens */
 
 :root {
+  --font-ui: "Inter Variable";
+  --font-head: "Plus Jakarta Sans Variable";
+  --font-code: "JetBrains Mono Variable";
+
   /* shadcn roles */
-  --background: #ffffff;
-  --foreground: #171717;
-  --card: #f7f7f6; /* cards sit on the warm surface, edged by a hairline */
-  --card-foreground: #171717;
-  --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #171717; /* the default call to action is the glossy ink button */
-  --primary-foreground: #ffffff;
-  --secondary: #ffffff; /* the white raised button */
-  --secondary-foreground: #171717;
-  --muted: #ededeb; /* the well */
-  --muted-foreground: #5c5c5c;
-  --accent: #ededeb; /* shadcn's hover and highlighted-row fill */
-  --accent-foreground: #171717;
-  --destructive: #d92d20;
-  --success: #1c7a3a; /* positive text and fills, from the green chip ink */
-  --border: #e3e3e0; /* hairlines */
-  --input: #d6d6d2; /* outlines and the switch's off state */
-  --ring: #8a8a8a;
-  --radius: 7px; /* controls; cards are 10px (radius-xl) */
+  --background: oklch(99% 0 0);
+  --foreground: oklch(15% 0 0);
+  --card: oklch(97% 0 0); /* the quiet tinted fill; Card itself is flat (background + hairline) */
+  --primary: #171717; /* the one emphasis colour */
+  --primary-foreground: #fafafa;
+  --muted-foreground: oklch(50% 0 0);
+  --border: oklch(15% 0 0 / 0.06);
+  --border-strong: oklch(15% 0 0 / 0.12);
+  /* shadcn paints hovered and highlighted rows with --accent, so it stays a neutral wash here.
+     beUI's cyan accent lives in --highlight (text selection, tiny highlights). */
+  --accent: oklch(15% 0 0 / 0.06);
+  --highlight: oklch(72% 0.18 195);
+  --wash: oklch(15% 0 0 / 0.045); /* the field and track fill (bg-well) */
+  --neon: oklch(80% 0.22 145);
+  /* Glass, only for floating chrome over rich content (beUI components use it). */
+  --glass-bg: oklch(99% 0 0 / 0.55);
+  --glass-border: oklch(15% 0 0 / 0.08);
+  --glass-strong-bg: rgb(255 255 255 / 0.7);
+  --glass-thin-bg: rgb(255 255 255 / 0.45);
 
-  --chart-1: #2563ff;
-  --chart-2: #1647d6;
-  --chart-3: #6b93ff;
-  --chart-4: #9db4ff;
-  --chart-5: #8a8a8a;
+  --destructive: oklch(62% 0.22 25);
+  --success: oklch(70% 0.18 155);
+  --warning: oklch(78% 0.18 75);
+  --success-text: oklch(50.8% 0.118 165.612); /* emerald-700 */
+  --warning-text: oklch(55.5% 0.163 48.998); /* amber-700 */
+  --danger-text: oklch(51.4% 0.222 16.935); /* rose-700 */
 
-  --sidebar: #ffffff;
-  --sidebar-foreground: #5c5c5c;
-  --sidebar-primary: #2563ff; /* the current item is a blue pill */
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f2f2f1; /* hover: a 5% ink wash */
-  --sidebar-accent-foreground: #171717;
-  --sidebar-border: #e3e3e0;
-  --sidebar-ring: #8a8a8a;
+  /* Data only: the categorical chart order. Never purple. */
+  --chart-1: #2563eb;
+  --chart-2: #0d9488;
+  --chart-3: #f59e0b;
+  --chart-4: #16a34a;
+  --chart-5: #e11d48;
 
-  /* vibe roles */
-  --surface: #f7f7f6;
-  --well: #ededeb;
-  --raised: #ffffff;
-  --edge: #d6d6d2;
-  --ink-2: #5c5c5c;
-  --ink-3: #8a8a8a;
-  --brand: #2563ff; /* the one accent. To rebrand, change these five. */
-  --brand-deep: #1647d6;
-  --brand-tint: #e6edff;
-  --brand-ink: #1d4ed8;
-  --brand-foreground: #ffffff;
-  --green-tint: #e2f4e6;
-  --green-ink: #1c7a3a;
-  --live: #1fa750;
-  --wait: #e39b0b;
-  --down: #d92d20;
-
-  /* shadow parts that change with the theme */
-  --hair-ring: 0 0 0 1px rgb(23 23 23 / 0.08);
-  --top-light: 0 0 #0000;
-  --drop-1: 0 1px 2px rgb(23 23 23 / 0.12);
-  --drop-pop: 0 8px 16px -6px rgb(23 23 23 / 0.2);
-  --drop-float: 0 14px 28px -12px rgb(23 23 23 / 0.3);
+  --float: 0 8px 24px -8px rgb(0 0 0 / 0.16);
 }
 
 .dark,
 [data-theme="dark"] {
   color-scheme: dark;
-  --background: #131313;
-  --foreground: #f4f4f4;
+  --background: #151515;
+  --foreground: oklch(96% 0 0);
   --card: #1c1c1c;
-  --card-foreground: #f4f4f4;
-  --popover: #272727;
-  --popover-foreground: #f4f4f4;
-  --primary: #f4f4f4;
-  --primary-foreground: #131313;
-  --secondary: #272727;
-  --secondary-foreground: #f4f4f4;
-  --muted: #0c0c0c;
-  --muted-foreground: #a3a3a3;
-  --accent: #2a2a2a;
-  --accent-foreground: #f4f4f4;
-  --destructive: #f0584c;
-  --success: #74dc90;
-  --border: #2a2a2a;
-  --input: #3a3a3a;
-  --ring: #737373;
+  --primary: #f5f5f5;
+  --primary-foreground: #151515;
+  --muted-foreground: oklch(62% 0 0);
+  --border: rgb(255 255 255 / 0.05);
+  --border-strong: rgb(255 255 255 / 0.1);
+  --accent: rgb(255 255 255 / 0.07);
+  --highlight: oklch(80% 0.18 195);
+  --wash: rgb(255 255 255 / 0.05);
+  --glass-bg: rgb(28 28 28 / 0.55);
+  --glass-border: rgb(255 255 255 / 0.08);
+  --glass-strong-bg: rgb(28 28 28 / 0.6);
+  --glass-thin-bg: rgb(21 21 21 / 0.45);
 
-  --sidebar: #131313;
-  --sidebar-foreground: #a3a3a3;
-  --sidebar-accent: #1f1f1f;
-  --sidebar-accent-foreground: #f4f4f4;
-  --sidebar-border: #2a2a2a;
-  --sidebar-ring: #737373;
+  --success-text: oklch(76.5% 0.177 163.223); /* emerald-400 */
+  --warning-text: oklch(82.8% 0.189 84.429); /* amber-400 */
+  --danger-text: oklch(71.2% 0.194 13.428); /* rose-400 */
+}
 
-  --surface: #1c1c1c;
-  --well: #0c0c0c;
-  --raised: #272727;
-  --edge: #3a3a3a;
-  --ink-2: #a3a3a3;
-  --ink-3: #737373;
-  --brand-tint: #1a2547;
-  --brand-ink: #9db4ff;
-  --green-tint: #17301f;
-  --green-ink: #74dc90;
+/* Aliases. A var() alias resolves on the element that declares it, so they are declared on both scopes. */
+:root,
+.dark,
+[data-theme="dark"] {
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--card);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--card);
+  --accent-foreground: var(--foreground);
+  --input: var(--border-strong);
+  --ring: var(--foreground); /* focus is a 2px foreground outline */
+  --radius: 1rem;
 
-  /* On dark, raised things get a solid hairline, a faint top light and a black drop. */
-  --hair-ring: 0 0 0 0.5px var(--edge);
-  --top-light: inset 0 1px 0 rgb(255 255 255 / 0.05);
-  --drop-1: 0 1px 2px rgb(0 0 0 / 0.5);
-  --drop-pop: 0 8px 16px -6px rgb(0 0 0 / 0.6);
-  --drop-float: 0 14px 28px -12px rgb(0 0 0 / 0.7);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--muted-foreground);
+  --sidebar-primary: var(--primary); /* the current item is a primary pill */
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--foreground);
+
+  /* Older vibe roles, now beUI aliases. */
+  --surface: var(--card);
+  --well: var(--wash);
+  --raised: var(--background);
+  --edge: var(--border-strong);
+  --ink-2: var(--muted-foreground);
+  --ink-3: var(--muted-foreground);
+  --brand: var(--primary);
+  --brand-deep: var(--primary);
+  --brand-tint: var(--accent);
+  --brand-ink: var(--foreground);
+  --brand-foreground: var(--primary-foreground);
+  --green-tint: color-mix(in oklab, var(--success) 12%, transparent);
+  --green-ink: var(--success-text);
+  --live: var(--success);
+  --wait: var(--warning);
+  --down: var(--destructive);
 }
 
 /* ---------------------------------------------------------------- theme */
 
 @theme inline {
-  /* next/font sets --font-geist-sans / --font-geist-mono; Vite and others load @fontsource-variable. */
-  --font-sans: var(--font-geist-sans, "Geist Variable"), "Geist", system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono, "Geist Mono Variable"), "Geist Mono", ui-monospace, monospace;
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-head), var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
+  --font-heading: var(--font-display);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -152,11 +152,19 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-highlight: var(--highlight);
   --color-destructive: var(--destructive);
   --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-neon: var(--neon);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-danger-text: var(--danger-text);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-focus: var(--foreground);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -190,115 +198,128 @@
   --color-wait: var(--wait);
   --color-down: var(--down);
 
-  /* Radius: controls 7px, cards 10px, popovers 12px. */
-  --radius-xs: 3px;
-  --radius-sm: 4px;
+  /* Radius: pill 9999 (rounded-full) · row 8 (rounded-lg) · panel 16 (rounded-xl / 2xl) · container 24. */
+  --radius-xs: 4px;
+  --radius-sm: 6px; /* checkboxes, tiny tags */
   --radius-md: 6px;
-  --radius-lg: var(--radius);
-  --radius-xl: 10px;
-  --radius-2xl: 12px;
-  --radius-3xl: 14px;
-  --radius-4xl: 16px;
+  --radius-lg: 8px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+  --radius-4xl: 24px;
+  --radius-row: 8px;
+  --radius-panel: 16px;
+  --radius-container: 24px;
 
-  /* Shadows: rings and tight drops. shadcn adds its own ring-1 to popovers, so md/lg are drops only. */
-  --shadow-2xs: var(--drop-1);
-  --shadow-xs: var(--top-light), var(--drop-1);
-  --shadow-sm: 0 0 0 0.5px var(--edge), 0 1px 2px rgb(0 0 0 / 0.12);
-  --shadow-md: var(--drop-1), var(--drop-pop);
-  --shadow-lg: var(--drop-1), var(--drop-float);
-  --shadow-xl: var(--drop-1), var(--drop-float);
-  --shadow-2xl: var(--drop-1), var(--drop-float);
-  --shadow-hair: 0 0 0 0.5px var(--border);
-  --shadow-raised: var(--top-light), var(--hair-ring), var(--drop-1);
-  --shadow-seg: 0 0 0 0.5px var(--edge), 0 1px 2px rgb(0 0 0 / 0.12);
-  --shadow-pop: var(--hair-ring), var(--drop-1), var(--drop-pop);
-  --shadow-float: var(--hair-ring), var(--drop-1), var(--drop-float);
-  --shadow-key: 0 0 0 0.5px var(--edge), 0 0.15em 0 var(--edge);
+  /* Shadows: cards and controls are flat (a hairline at most). Everything that floats gets the one float shadow. */
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: var(--float);
+  --shadow-lg: var(--float);
+  --shadow-xl: var(--float);
+  --shadow-2xl: var(--float);
+  --shadow-hair: 0 0 0 1px var(--border);
+  --shadow-raised: 0 0 0 1px var(--border);
+  --shadow-seg: 0 0 0 1px var(--border-strong);
+  --shadow-pop: var(--float);
+  --shadow-float: var(--float);
+  --shadow-key: 0 0 0 1px var(--border-strong);
 }
 
 @theme {
-  /* Type: small and medium. The bigger the size, the tighter the tracking. */
-  --text-xs: 11px;
+  /* Type: 11 · 12 · 14 · 16 · 20 · 30 · 48. Body and UI are 14px; captions 12px. Tracking only on display sizes. */
+  --text-xs: 12px;
   --text-xs--line-height: 16px;
-  --text-sm: 12px;
+  --text-sm: 14px;
   --text-sm--line-height: 20px;
-  --text-base: 13px;
-  --text-base--line-height: 20px;
-  --text-lg: 14px;
-  --text-lg--line-height: 20px;
-  --text-lg--letter-spacing: -0.01em;
-  --text-xl: 16px;
-  --text-xl--line-height: 24px;
-  --text-xl--letter-spacing: -0.02em;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
   --text-2xl: 20px;
   --text-2xl--line-height: 28px;
-  --text-2xl--letter-spacing: -0.02em;
-  --text-3xl: 24px;
-  --text-3xl--line-height: 30px;
-  --text-3xl--letter-spacing: -0.03em;
-  --text-4xl: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-3xl--letter-spacing: -0.025em;
+  --text-4xl: 30px;
   --text-4xl--line-height: 36px;
-  --text-4xl--letter-spacing: -0.035em;
-  --text-5xl: 40px;
-  --text-5xl--line-height: 44px;
-  --text-5xl--letter-spacing: -0.04em;
+  --text-4xl--letter-spacing: -0.025em;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 48px;
+  --text-5xl--letter-spacing: -0.025em;
   --text-6xl: 48px;
-  --text-6xl--line-height: 52px;
-  --text-6xl--letter-spacing: -0.04em;
+  --text-6xl--line-height: 48px;
+  --text-6xl--letter-spacing: -0.025em;
 
   /* Named sizes, for reading code at a glance. */
-  --text-tag: 10px;
+  --text-tag: 11px;
   --text-tag--line-height: 16px;
-  --text-meta: 11px;
+  --text-micro: 11px;
+  --text-micro--line-height: 16px;
+  --text-meta: 12px;
   --text-meta--line-height: 16px;
-  --text-body: 12px;
+  --text-body: 14px;
   --text-body--line-height: 20px;
-  --text-title: 14px;
-  --text-title--line-height: 20px;
-  --text-title--letter-spacing: -0.01em;
-  --text-section: 16px;
-  --text-section--line-height: 24px;
-  --text-section--letter-spacing: -0.02em;
-  --text-page: 22px;
-  --text-page--line-height: 28px;
-  --text-page--letter-spacing: -0.03em;
-  --text-hero: 40px;
-  --text-hero--line-height: 44px;
-  --text-hero--letter-spacing: -0.04em;
+  --text-title: 16px;
+  --text-title--line-height: 24px;
+  --text-section: 20px;
+  --text-section--line-height: 28px;
+  --text-section--letter-spacing: -0.01em;
+  --text-page: 30px;
+  --text-page--line-height: 36px;
+  --text-page--letter-spacing: -0.025em;
+  --text-hero: 48px;
+  --text-hero--line-height: 48px;
+  --text-hero--letter-spacing: -0.025em;
+  --text-code: 13px;
+  --text-code--line-height: 1.625;
 
-  /* Everything is medium. Emphasis comes from colour, not weight. */
-  --font-weight-semibold: 500;
+  /* 400 body, 500 labels and headings, 600 only for display numbers. Nothing is bold. */
+  --font-weight-semibold: 600;
   --font-weight-bold: 500;
   --font-weight-extrabold: 500;
 
-  --tracking-control: -0.01em;
+  --tracking-control: 0em;
 
-  /* Motion */
+  /* Motion: 120 press · 150 hover · 200 base · 300 slow, on a strong ease-out. */
   --default-transition-duration: 150ms;
-  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+  --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-settle: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-overshoot: cubic-bezier(0.3, 1.25, 0.4, 1);
-  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1); /* = snap, kept for existing classes */
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* = settle, kept for existing classes */
+  --ease-overshoot: cubic-bezier(
+    0.16,
+    1,
+    0.3,
+    1
+  ); /* no overshoot in beUI; kept for existing classes */
+  --ease-out-strong: cubic-bezier(0.16, 1, 0.3, 1); /* = ease-out, kept for existing classes */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-  --animate-blur-in: blur-in 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
-  --animate-blur-out: blur-out 160ms ease-out both;
-  --animate-pulse-ring: pulse-ring 2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
-  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-blur-in: blur-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-blur-out: blur-out 120ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-pulse-ring: pulse-ring 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  --animate-shimmer: shimmer 2.5s linear infinite;
+  --animate-marquee: marquee 30s linear infinite;
+  --animate-marquee-vertical: marquee-vertical 30s linear infinite;
 
   @keyframes blur-in {
     from {
       opacity: 0;
-      filter: blur(6px);
-      transform: translateY(10px);
+      filter: blur(4px);
+      transform: translateY(8px) scale(0.97);
     }
   }
   @keyframes blur-out {
     to {
       opacity: 0;
-      filter: blur(6px);
-      transform: translateY(-6px);
+      filter: blur(4px);
+      transform: translateY(-4px);
     }
   }
   @keyframes pulse-ring {
@@ -309,46 +330,50 @@
       box-shadow: 0 0 0 0.4em transparent;
     }
   }
-  @keyframes shimmer {
+  @keyframes marquee {
     from {
-      background-position: 120% 0;
+      transform: translateX(0);
     }
     to {
-      background-position: -120% 0;
+      transform: translateX(calc(-100% - var(--gap, 1rem)));
+    }
+  }
+  @keyframes marquee-vertical {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(calc(-100% - var(--gap, 1rem)));
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
     }
   }
 }
 
 /* ---------------------------------------------------------------- utilities */
 
-/* The glossy ink button: the default call to action. */
+/* The primary fill: flat near-black (near-white in dark). The name is kept from the old glossy button. */
 @utility gloss-ink {
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--foreground) 86%, #fff) 0%,
-    var(--foreground) 100%
-  );
-  color: var(--background);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.14),
-    0 0 0 1px var(--foreground),
-    0 1px 2px 0 rgb(23 23 23 / 0.4),
-    0 6px 12px -4px rgb(23 23 23 / 0.45);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  &:hover {
+    background-color: color-mix(in oklab, var(--primary) 90%, transparent);
+  }
 }
 
-/* The glossy blue button, and the selected row in side navs and filter lists. */
+/* There is no blue in beUI: the old "brand" fill is the primary fill too. */
 @utility gloss-brand {
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--brand) 84%, #fff) 0%,
-    var(--brand) 100%
-  );
-  color: var(--brand-foreground);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.3),
-    0 0 0 1px var(--brand-deep),
-    0 1px 2px 0 color-mix(in srgb, var(--brand-deep) 45%, transparent),
-    0 4px 8px -3px color-mix(in srgb, var(--brand-deep) 40%, transparent);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  &:hover {
+    background-color: color-mix(in oklab, var(--primary) 90%, transparent);
+  }
 }
 
 /* A strip of colour that breaks into a 5px dot grid towards its bottom edge. */
@@ -365,39 +390,101 @@
     5px 5px;
 }
 
-/* Inline links in prose: same colour as the text, with a quiet underline. */
+/* Inline links in prose: same colour as the text, with a quiet underline that firms up on hover. */
 @utility link-quiet {
   text-decoration-line: underline;
-  text-decoration-color: var(--edge);
+  text-decoration-color: var(--border-strong);
   text-underline-offset: 3px;
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Press feedback for custom tappable surfaces: 0.97 on a quick ease-out. */
+@utility press {
+  transition: transform 120ms var(--ease-out);
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* beUI component utilities (from the registry's theme item). */
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+@utility mask-radial-fade {
+  mask-image: radial-gradient(ellipse at center, black 40%, transparent 75%);
+}
+@utility mask-b-fade {
+  mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+@utility glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 1px 0 0 rgb(255 255 255 / 0.06) inset,
+    0 24px 60px -24px rgb(0 0 0 / 0.45);
+}
+@utility glass-strong {
+  background: var(--glass-strong-bg);
+  backdrop-filter: blur(16px);
+}
+@utility glass-thin {
+  background: var(--glass-thin-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
 }
 
 /* ---------------------------------------------------------------- base */
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
     /* Thin, quiet scrollbars without the arrow buttons. */
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--foreground) 16%, transparent) transparent;
   }
   html {
     -webkit-text-size-adjust: 100%;
+    color-scheme: light;
+    overflow-x: clip;
   }
-  /* UI text is Geist throughout; only fields that opt in with font-mono (code, secrets) are monospaced. */
-  code,
-  kbd,
-  samp {
-    font-family: inherit;
+  html.dark {
+    color-scheme: dark;
   }
   body {
-    @apply bg-background font-sans text-sm font-medium text-foreground antialiased;
+    @apply bg-background font-sans text-sm font-normal text-foreground antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    word-spacing: 0.08em;
+  }
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono);
   }
   b,
   strong {
     font-weight: 500;
   }
+  ::selection {
+    background: color-mix(in oklch, var(--highlight) 30%, transparent);
+    color: var(--foreground);
+  }
   /* Buttons look clickable. */
+  a,
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;

@@ -40,6 +40,7 @@ export default function ListingView({
           selected={selected}
           onToggleSelect={table.onToggleSelect}
           onOpen={table.onOpen}
+          actions={table.actions}
           scrollParent={table.scrollParent}
           onEndReached={table.onEndReached}
         />

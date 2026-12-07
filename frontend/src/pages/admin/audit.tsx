@@ -2,10 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import {
-  Check,
   CircleCheck,
   CircleX,
-  Copy,
   RefreshCw,
   ScrollText,
   Search,
@@ -30,15 +28,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination"
+import { Pagination } from "@/components/motion/pagination"
 import { Spinner } from "@/components/ui/spinner"
 import {
   Table,
@@ -58,29 +48,12 @@ import { PageHeader } from "@/components/layout/page-header"
 import { TableCard, TableSkeleton } from "@/components/layout/table-card"
 import { RelativeTime } from "@/components/relative-time"
 import { api, type AuditEvent } from "@/lib/api"
+import { CopyButton } from "@/components/motion/copy-button"
 import { cn } from "@/lib/utils"
 
 type OutcomeFilter = "all" | AuditEvent["outcome"]
 
 const DEFAULT_PAGE_SIZE = AUDIT_PAGE_SIZES[0]
-
-/**
- * Page numbers to show around the current page: always the first and last, the current page and its neighbours,
- * and an ellipsis for each gap. For example, page 6 of 20 gives 1 … 5 6 7 … 20.
- */
-function pageWindow(current: number, total: number): (number | "ellipsis")[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
-  const pages = new Set([1, total, current - 1, current, current + 1])
-  if (current <= 3) [2, 3, 4].forEach((p) => pages.add(p))
-  if (current >= total - 2)
-    [total - 3, total - 2, total - 1].forEach((p) => pages.add(p))
-  const sorted = [...pages]
-    .filter((p) => p >= 1 && p <= total)
-    .sort((a, b) => a - b)
-  return sorted.flatMap((p, i) =>
-    i > 0 && p - sorted[i - 1] > 1 ? (["ellipsis", p] as const) : [p]
-  )
-}
 
 /** ADMIN-01: audit trail, paginated on the server. Page, page size and filters live in the URL, so views can be linked. */
 export function AdminAuditPage() {
@@ -269,11 +242,11 @@ export function AdminAuditPage() {
               )}
               {events.map((e) => (
                 <TableRow key={e.id}>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className="text-muted-foreground max-sm:whitespace-normal">
                     <RelativeTime value={e.createdAt} />
                   </TableCell>
-                  <TableCell>
-                    <code className="text-xs">{e.action}</code>
+                  <TableCell className="max-sm:whitespace-normal">
+                    <code className="text-xs max-sm:break-all">{e.action}</code>
                   </TableCell>
                   <TableCell className="hidden max-w-40 truncate sm:table-cell">
                     {e.actorId ? (
@@ -345,67 +318,30 @@ export function AdminAuditPage() {
                 </NativeSelect>
               </div>
               {totalPages > 1 && (
-                <Pagination className="mx-0 w-auto">
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious
-                        href={page > 1 ? hrefFor(page - 1) : undefined}
-                        aria-disabled={page <= 1}
-                        tabIndex={page <= 1 ? -1 : undefined}
-                        className={cn(
-                          page <= 1 && "pointer-events-none opacity-50"
-                        )}
-                        onClick={(e) => {
-                          e.preventDefault()
-                          if (page > 1) goToPage(page - 1)
-                        }}
-                      />
-                    </PaginationItem>
-                    {pageWindow(Math.min(page, totalPages), totalPages).map(
-                      (p, i) =>
-                        p === "ellipsis" ? (
-                          <PaginationItem
-                            key={`ellipsis-${i}`}
-                            className="max-sm:hidden"
-                          >
-                            <PaginationEllipsis />
-                          </PaginationItem>
-                        ) : (
-                          // On phones only the current page number shows; Previous/Next do the rest.
-                          <PaginationItem
-                            key={p}
-                            className={cn(p !== page && "max-sm:hidden")}
-                          >
-                            <PaginationLink
-                              href={hrefFor(p)}
-                              isActive={p === page}
-                              className="tabular-nums"
-                              onClick={(e) => {
-                                e.preventDefault()
-                                goToPage(p)
-                              }}
-                            >
-                              {p}
-                            </PaginationLink>
-                          </PaginationItem>
+                // beUI pagination: page numbers slide as the window moves. Each page is a real link (shareable,
+                // opens in a new tab); a plain click stays in the app.
+                <Pagination
+                  className="mx-0 w-auto"
+                  totalPages={totalPages}
+                  page={Math.min(page, totalPages)}
+                  onPageChange={goToPage}
+                  getHref={hrefFor}
+                  renderLink={({ onClick, ...props }) => (
+                    <a
+                      {...props}
+                      onClick={(event) => {
+                        onClick?.(event)
+                        if (
+                          !event.metaKey &&
+                          !event.ctrlKey &&
+                          !event.shiftKey &&
+                          !event.altKey
                         )
-                    )}
-                    <PaginationItem>
-                      <PaginationNext
-                        href={page < totalPages ? hrefFor(page + 1) : undefined}
-                        aria-disabled={page >= totalPages}
-                        tabIndex={page >= totalPages ? -1 : undefined}
-                        className={cn(
-                          page >= totalPages && "pointer-events-none opacity-50"
-                        )}
-                        onClick={(e) => {
-                          e.preventDefault()
-                          if (page < totalPages) goToPage(page + 1)
-                        }}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
+                          event.preventDefault()
+                      }}
+                    />
+                  )}
+                />
               )}
             </div>
           </div>
@@ -486,32 +422,20 @@ function OutcomeBadge({ outcome }: { outcome: AuditEvent["outcome"] }) {
   return outcome === "success" ? (
     <Badge variant="success">
       <CircleCheck data-icon="inline-start" />
-      Success
+      {/* Phones keep the icon and leave the word to screen readers, so the row fits. */}
+      <span className="max-sm:sr-only">Success</span>
     </Badge>
   ) : (
     <Badge variant="destructive">
       <CircleX data-icon="inline-start" />
-      Failure
+      <span className="max-sm:sr-only">Failure</span>
     </Badge>
   )
 }
 
-/** Correlation IDs are what support asks for, so copying one is a single click. The icon cross-fades to a check. */
+/** Correlation IDs are what support asks for, so copying one is a single click (beUI copy button).
+ *  Clipboard can be unavailable (insecure origin, denied permission); the ID is still selectable text. */
 function CopyableId({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false)
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      // Clipboard can be unavailable (insecure origin, denied permission); the ID is still selectable text.
-    }
-  }
-
-  const iconClass =
-    "col-start-1 row-start-1 transition-[opacity,filter,scale] duration-300 ease-[cubic-bezier(0.2,0,0,1)]"
   return (
     <div className="flex items-center gap-1">
       <code
@@ -523,30 +447,14 @@ function CopyableId({ value }: { value: string }) {
       <Tooltip>
         <TooltipTrigger
           render={
-            <Button
-              variant="ghost"
-              size="icon-xs"
+            <CopyButton
+              value={value}
               aria-label="Copy correlation ID"
-              onClick={copy}
+              className="size-6 justify-center border-transparent px-0"
             />
           }
-        >
-          <span className="grid" aria-hidden>
-            <Copy
-              className={cn(
-                iconClass,
-                copied ? "scale-[0.25] opacity-0 blur-[4px]" : "blur-[0px]"
-              )}
-            />
-            <Check
-              className={cn(
-                iconClass,
-                copied ? "blur-[0px]" : "scale-[0.25] opacity-0 blur-[4px]"
-              )}
-            />
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>{copied ? "Copied" : "Copy"}</TooltipContent>
+        />
+        <TooltipContent>Copy</TooltipContent>
       </Tooltip>
     </div>
   )

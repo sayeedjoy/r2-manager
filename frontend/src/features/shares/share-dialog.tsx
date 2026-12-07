@@ -1,14 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import {
-  Check,
-  CircleCheck,
-  Copy,
-  Link2,
-  Lock,
-  Trash2,
-  TriangleAlert,
-} from "lucide-react"
+import { CircleCheck, Link2, Lock, Trash2, TriangleAlert } from "lucide-react"
 import type { ObjectEntry, Share } from "@r2-manager/shared"
 import { baseName, suggestedDeliveryMode } from "@r2-manager/shared"
 import {
@@ -36,7 +28,6 @@ import { Input } from "@/components/ui/input"
 import {
   InputGroup,
   InputGroupAddon,
-  InputGroupButton,
   InputGroupInput,
   InputGroupText,
 } from "@/components/ui/input-group"
@@ -59,7 +50,7 @@ import {
 import { api } from "@/lib/api"
 import { RelativeTime } from "@/components/relative-time"
 import { notifyError } from "@/lib/notify"
-import { cn } from "@/lib/utils"
+import { CopyButton } from "@/components/motion/copy-button"
 import { useConfirm } from "@/components/confirm-dialog"
 
 interface ShareDialogProps {
@@ -380,22 +371,8 @@ function ActiveShare({
   )
 }
 
-/** Read-only URL with a copy button whose icon cross-fades to a check once copied. */
+/** Read-only URL with beUI's copy button: the icon draws a check and the label rolls to Copied. */
 function CopyField({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false)
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      notifyError("Couldn't copy. Select the link and copy it manually.")
-    }
-  }
-
-  const iconClass =
-    "col-start-1 row-start-1 transition-[opacity,filter,scale] duration-300 ease-[cubic-bezier(0.2,0,0,1)]"
   return (
     <InputGroup>
       <InputGroupInput
@@ -406,23 +383,15 @@ function CopyField({ value }: { value: string }) {
         className="text-xs"
       />
       <InputGroupAddon align="inline-end">
-        <InputGroupButton type="button" onClick={copy} aria-label="Copy link">
-          <span className="grid" aria-hidden>
-            <Copy
-              className={cn(
-                iconClass,
-                copied ? "scale-[0.25] opacity-0 blur-[4px]" : "blur-[0px]"
-              )}
-            />
-            <Check
-              className={cn(
-                iconClass,
-                copied ? "blur-[0px]" : "scale-[0.25] opacity-0 blur-[4px]"
-              )}
-            />
-          </span>
-          {copied ? "Copied" : "Copy"}
-        </InputGroupButton>
+        <CopyButton
+          value={value}
+          showLabel
+          aria-label="Copy link"
+          onCopyError={() =>
+            notifyError("Couldn't copy. Select the link and copy it manually.")
+          }
+          className="h-6 border-transparent px-1.5 text-xs"
+        />
       </InputGroupAddon>
     </InputGroup>
   )

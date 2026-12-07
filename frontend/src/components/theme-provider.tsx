@@ -1,5 +1,11 @@
 /* eslint-disable react-refresh/only-export-components */
 import * as React from "react"
+import { flushSync } from "react-dom"
+import {
+  startThemeTransition,
+  type RectStart,
+  type ThemeVariant,
+} from "@/lib/theme-transition"
 
 type Theme = "dark" | "light" | "system"
 type ResolvedTheme = "dark" | "light"
@@ -11,9 +17,12 @@ type ThemeProviderProps = {
   disableTransitionOnChange?: boolean
 }
 
+type ThemeTransition = { variant?: ThemeVariant; start?: RectStart }
+
 type ThemeProviderState = {
   theme: Theme
-  setTheme: (theme: Theme) => void
+  /** Switches theme behind beUI's view-transition reveal (skipped under reduced motion). */
+  setTheme: (theme: Theme, transition?: ThemeTransition) => void
 }
 
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)"
@@ -93,10 +102,21 @@ export function ThemeProvider({
     return defaultTheme
   })
 
+  const themeRef = React.useRef(theme)
+  React.useEffect(() => {
+    themeRef.current = theme
+  }, [theme])
+
   const setTheme = React.useCallback(
-    (nextTheme: Theme) => {
+    (nextTheme: Theme, transition?: ThemeTransition) => {
+      if (nextTheme === themeRef.current) return
       localStorage.setItem(storageKey, nextTheme)
-      setThemeState(nextTheme)
+      // flushSync: the view transition snapshots the new theme as soon as the callback returns,
+      // so the class swap (applied in an effect) has to land synchronously.
+      startThemeTransition(
+        () => flushSync(() => setThemeState(nextTheme)),
+        transition
+      )
     },
     [storageKey]
   )
@@ -159,19 +179,16 @@ export function ThemeProvider({
         return
       }
 
-      setThemeState((currentTheme) => {
-        const nextTheme =
-          currentTheme === "dark"
-            ? "light"
-            : currentTheme === "light"
-              ? "dark"
-              : getSystemTheme() === "dark"
-                ? "light"
-                : "dark"
-
-        localStorage.setItem(storageKey, nextTheme)
-        return nextTheme
-      })
+      const currentTheme = themeRef.current
+      setTheme(
+        currentTheme === "dark"
+          ? "light"
+          : currentTheme === "light"
+            ? "dark"
+            : getSystemTheme() === "dark"
+              ? "light"
+              : "dark"
+      )
     }
 
     window.addEventListener("keydown", handleKeyDown)
@@ -179,7 +196,7 @@ export function ThemeProvider({
     return () => {
       window.removeEventListener("keydown", handleKeyDown)
     }
-  }, [storageKey])
+  }, [setTheme])
 
   React.useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {

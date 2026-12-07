@@ -149,7 +149,7 @@ export function EditorDialog({
         {!loading && !tooLarge && !error && (
           <>
             {conflict && (
-              <div className="rounded-lg bg-destructive/10 px-2.5 py-2 text-sm text-destructive">
+              <div className="rounded-lg bg-destructive/10 px-2.5 py-2 text-sm text-danger-text">
                 This file changed since you opened it. Reload to see the latest
                 version before saving again.
               </div>
@@ -163,7 +163,7 @@ export function EditorDialog({
           </>
         )}
 
-        {error && <div className="p-4 text-sm text-destructive">{error}</div>}
+        {error && <div className="p-4 text-sm text-danger-text">{error}</div>}
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>

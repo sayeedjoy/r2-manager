@@ -3,11 +3,21 @@ import { VirtuosoGrid, type GridComponents } from "react-virtuoso"
 import type { ObjectEntry } from "@r2-manager/shared"
 import { baseName, previewKindFor } from "@r2-manager/shared"
 import { Checkbox } from "@/components/ui/checkbox"
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu"
 import { api } from "@/lib/api"
 import { formatBytes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { FileKindIcon } from "./file-icon"
 import { useEntryDnd } from "./file-dnd"
+import { actionGroups } from "./file-actions"
+import type { FileAction } from "./file-table"
 
 export interface FileGridProps {
   bucket: string
@@ -16,6 +26,8 @@ export interface FileGridProps {
   selected: Set<string>
   onToggleSelect: (key: string) => void
   onOpen: (entry: ObjectEntry) => void
+  /** The same actions as the list view's row menu, on right-click. */
+  actions: FileAction[]
   /** The element that scrolls the listing. Only the tiles near its viewport are rendered. */
   scrollParent: HTMLElement
   onEndReached?: () => void
@@ -23,7 +35,7 @@ export interface FileGridProps {
 
 type TileContext = Pick<
   FileGridProps,
-  "bucket" | "selected" | "onToggleSelect" | "onOpen"
+  "bucket" | "selected" | "onToggleSelect" | "onOpen" | "actions"
 >
 
 /** Thumbnails fetch the whole object, so skip them for images too large to be worth it in a grid. */
@@ -58,20 +70,24 @@ export function FileGrid({
   selected,
   onToggleSelect,
   onOpen,
+  actions,
   scrollParent,
   onEndReached,
 }: FileGridProps) {
+  const selecting = entries.some((e) => selected.has(e.key))
   return (
-    <VirtuosoGrid<ObjectEntry, TileContext>
-      customScrollParent={scrollParent}
-      data={entries}
-      context={{ bucket, selected, onToggleSelect, onOpen }}
-      computeItemKey={(_, entry) => entry.key}
-      increaseViewportBy={600}
-      endReached={onEndReached}
-      components={COMPONENTS}
-      itemContent={(_, entry, ctx) => <Tile entry={entry} ctx={ctx} />}
-    />
+    <div data-selecting={selecting || undefined} className="group/grid">
+      <VirtuosoGrid<ObjectEntry, TileContext>
+        customScrollParent={scrollParent}
+        data={entries}
+        context={{ bucket, selected, onToggleSelect, onOpen, actions }}
+        computeItemKey={(_, entry) => entry.key}
+        increaseViewportBy={600}
+        endReached={onEndReached}
+        components={COMPONENTS}
+        itemContent={(_, entry, ctx) => <Tile entry={entry} ctx={ctx} />}
+      />
+    </div>
   )
 }
 
@@ -79,37 +95,64 @@ function Tile({ entry, ctx }: { entry: ObjectEntry; ctx: TileContext }) {
   const name = baseName(entry.key)
   const isSelected = ctx.selected.has(entry.key)
   const { ref, dragListeners, isDragged, isDropTarget } = useEntryDnd(entry)
+  const groups = actionGroups(ctx.actions, entry)
 
   return (
     <>
-      {/* Radius is concentric: rounded-xl tile minus p-1.5 padding gives the rounded-md preview inside it. */}
-      <button
-        ref={ref}
-        type="button"
-        {...dragListeners}
-        onClick={() => ctx.onOpen(entry)}
-        data-selected={isSelected || undefined}
-        data-drop-target={isDropTarget || undefined}
-        className={cn(
-          "flex w-full flex-col gap-2 rounded-xl p-1.5 pb-2.5 text-left shadow-hair transition-[background-color,box-shadow,opacity] outline-none hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid data-drop-target:bg-primary/10 data-drop-target:ring-2 data-drop-target:ring-primary data-selected:bg-muted data-selected:ring-2 data-selected:ring-primary",
-          isDragged && "opacity-40"
-        )}
-      >
-        <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-md bg-muted">
-          <TilePreview bucket={ctx.bucket} entry={entry} />
-        </div>
-        <div className="min-w-0 px-1">
-          <p className="truncate text-sm font-medium" title={name}>
-            {name}
-          </p>
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {entry.type === "folder" ? "Folder" : formatBytes(entry.size)}
-          </p>
-        </div>
-      </button>
-      {/* A sibling rather than a child: a checkbox can't be nested inside the tile's button. */}
+      <ContextMenu>
+        {/* Radius is concentric: rounded-xl tile minus p-1.5 padding gives the rounded-md preview inside it. */}
+        <ContextMenuTrigger
+          render={
+            <button
+              ref={ref}
+              type="button"
+              {...dragListeners}
+              onClick={() => ctx.onOpen(entry)}
+              data-selected={isSelected || undefined}
+              data-drop-target={isDropTarget || undefined}
+              className={cn(
+                "flex w-full flex-col gap-2 rounded-xl p-2 pb-2.5 text-left shadow-hair transition-[background-color,box-shadow,opacity] outline-none hover:shadow-seg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid data-drop-target:bg-accent data-drop-target:ring-2 data-drop-target:ring-primary data-selected:bg-accent data-selected:shadow-[0_0_0_1px_var(--primary)]",
+                isDragged && "opacity-40"
+              )}
+            />
+          }
+        >
+          <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-card">
+            <TilePreview bucket={ctx.bucket} entry={entry} />
+          </div>
+          <div className="min-w-0 px-1">
+            <p className="truncate text-sm font-medium" title={name}>
+              {name}
+            </p>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {entry.type === "folder" ? "Folder" : formatBytes(entry.size)}
+            </p>
+          </div>
+        </ContextMenuTrigger>
+        <ContextMenuContent className="w-44">
+          {groups.map((group, i) => (
+            <ContextMenuGroup key={i}>
+              {i > 0 && <ContextMenuSeparator />}
+              {group.map(
+                ({ label, icon: ActionIcon, destructive, onSelect }) => (
+                  <ContextMenuItem
+                    key={label}
+                    variant={destructive ? "destructive" : "default"}
+                    onClick={() => onSelect(entry)}
+                  >
+                    {ActionIcon && <ActionIcon />}
+                    {label}
+                  </ContextMenuItem>
+                )
+              )}
+            </ContextMenuGroup>
+          ))}
+        </ContextMenuContent>
+      </ContextMenu>
+      {/* A sibling rather than a child: a checkbox can't be nested inside the tile's button. Hidden until right-click >
+          Select starts a selection. */}
       <Checkbox
-        className="absolute top-3 left-3 bg-background opacity-0 transition-opacity group-hover/tile:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 data-checked:opacity-100"
+        className="pointer-events-none absolute top-3 left-3 bg-background opacity-0 transition-opacity group-data-selecting/grid:pointer-events-auto group-data-selecting/grid:opacity-100 has-focus-visible:opacity-100"
         checked={isSelected}
         onCheckedChange={() => ctx.onToggleSelect(entry.key)}
         aria-label={`Select ${name}`}

@@ -20,7 +20,7 @@ import {
   type Role,
   type UserRecord,
 } from "@r2-manager/shared"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar } from "@/components/motion/avatar-group"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -61,6 +61,15 @@ import {
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import {
   Table,
@@ -82,8 +91,15 @@ import { useAuthStatus } from "@/hooks/use-auth-status"
 import { NewPasswordFields } from "@/components/auth/new-password-fields"
 import { validateNewPassword } from "@/lib/password"
 import { toast } from "@/components/toaster"
+import { BucketIcon } from "@/features/buckets/bucket-icon"
 
 type Grant = UserRecord["grants"][number]
+
+const ROLE_LABEL: Record<Role, string> = {
+  admin: "Admin",
+  editor: "Editor",
+  viewer: "Viewer",
+}
 
 const ROLE_DETAILS: Record<Role, string> = {
   admin:
@@ -91,11 +107,6 @@ const ROLE_DETAILS: Record<Role, string> = {
   editor:
     "Upload, edit, move, delete and share within their granted buckets, and read mail.",
   viewer: "Browse, preview and download within their granted buckets.",
-}
-
-function initials(name: string): string {
-  const parts = name.split(/[\s@._-]+/).filter(Boolean)
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?"
 }
 
 /** Admin user management: identities, roles, and bucket/prefix grants (AUTH-06). */
@@ -235,9 +246,7 @@ export function AdminUsersPage() {
               >
                 <TableCell className="w-full max-w-0 sm:w-auto sm:max-w-72">
                   <div className="flex items-center gap-3">
-                    <Avatar size="sm">
-                      <AvatarFallback>{initials(u.displayName)}</AvatarFallback>
-                    </Avatar>
+                    <Avatar name={u.displayName} size="sm" aria-hidden />
                     <div className="flex min-w-0 flex-col">
                       <span className="truncate font-medium">
                         {u.displayName}
@@ -478,6 +487,10 @@ function UserDialog({
   const [identity, setIdentity] = useState(user?.identity ?? "")
   const [displayName, setDisplayName] = useState(user?.displayName ?? "")
   const [role, setRole] = useState<Role>(user?.role ?? "viewer")
+  // AUTH-04: a new editor or viewer can be limited to chosen buckets right away, instead of in a second step.
+  const { data: bucketList } = useBuckets()
+  const allBuckets = bucketList?.buckets ?? []
+  const [bucketAccess, setBucketAccess] = useState<string[]>([])
   const [signIn, setSignIn] = useState<"invite" | "password">(
     canInvite ? "invite" : "password"
   )
@@ -508,7 +521,11 @@ function UserDialog({
         identity: normalizedIdentity,
         displayName: displayName.trim(),
         role,
-        grants: match?.grants ?? [],
+        grants:
+          match?.grants ??
+          (role === "admin"
+            ? []
+            : bucketAccess.map((bucket) => ({ bucket, prefix: "" }))),
         password: askSignIn && signIn === "password" ? password : undefined,
       })
       if (askSignIn && signIn === "invite") {
@@ -538,9 +555,7 @@ function UserDialog({
           <DialogHeader>
             <DialogTitle>{user ? "Edit user" : "Add user"}</DialogTitle>
             <DialogDescription>
-              {user
-                ? user.identity
-                : "They can sign in once they're added. Grant bucket access afterwards."}
+              {user ? user.identity : "They can sign in once they're added."}
             </DialogDescription>
           </DialogHeader>
           <FieldGroup>
@@ -584,25 +599,72 @@ function UserDialog({
                 autoComplete="off"
               />
             </Field>
-            <FieldSet>
-              <FieldLegend variant="label">Role</FieldLegend>
-              <RadioGroup
+            <Field>
+              <FieldLabel htmlFor="user-role">Role</FieldLabel>
+              <Select
+                items={ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
                 value={role}
-                onValueChange={(value) => setRole(value as Role)}
+                onValueChange={(value) => value && setRole(value as Role)}
               >
-                {ROLES.map((r) => (
-                  <FieldLabel key={r} htmlFor={`role-${r}`}>
-                    <Field orientation="horizontal">
-                      <FieldContent>
-                        <FieldTitle className="capitalize">{r}</FieldTitle>
-                        <FieldDescription>{ROLE_DETAILS[r]}</FieldDescription>
-                      </FieldContent>
-                      <RadioGroupItem value={r} id={`role-${r}`} />
-                    </Field>
-                  </FieldLabel>
-                ))}
-              </RadioGroup>
-            </FieldSet>
+                <SelectTrigger id="user-role" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {ROLES.map((r) => (
+                      <SelectItem key={r} value={r}>
+                        {ROLE_LABEL[r]}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <FieldDescription>{ROLE_DETAILS[role]}</FieldDescription>
+            </Field>
+            {!match && role !== "admin" && (
+              <FieldSet>
+                <FieldLegend variant="label">Bucket access</FieldLegend>
+                <FieldDescription>
+                  {allBuckets.length === 0
+                    ? "No buckets are configured yet."
+                    : "They can open only the buckets you tick. Narrow it to folders later under Access."}
+                </FieldDescription>
+                {allBuckets.length > 0 && (
+                  <div className="flex max-h-48 flex-col gap-1 overflow-y-auto rounded-xl p-1 ring-1 ring-border">
+                    {allBuckets.map((bucket) => {
+                      const id = `user-bucket-${bucket}`
+                      const checked = bucketAccess.includes(bucket)
+                      return (
+                        <label
+                          key={bucket}
+                          htmlFor={id}
+                          className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-sm transition-colors duration-150 hover:bg-muted"
+                        >
+                          <Checkbox
+                            id={id}
+                            checked={checked}
+                            onCheckedChange={(next) =>
+                              setBucketAccess((prev) =>
+                                next
+                                  ? [...prev, bucket]
+                                  : prev.filter((b) => b !== bucket)
+                              )
+                            }
+                          />
+                          <BucketIcon
+                            bucket={bucket}
+                            className="size-4 shrink-0 text-muted-foreground"
+                          />
+                          <span className="min-w-0 truncate" title={bucket}>
+                            {bucket}
+                          </span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                )}
+              </FieldSet>
+            )}
             {askSignIn && (
               <FieldSet>
                 <FieldLegend variant="label">How they'll sign in</FieldLegend>

@@ -76,9 +76,9 @@ const CHECKS: Record<string, CheckInfo> = {
   smtp: {
     label: "Email delivery",
     icon: Mail,
-    ok: "SMTP is set up, so password reset links and invites can be sent.",
+    ok: "Email delivery is configured for password reset links and invites.",
     error:
-      "SMTP isn't set up, so password reset and invite emails can't be sent. Configure it under Email delivery.",
+      "Configure an email provider under Email delivery to send password reset links and invites.",
   },
 }
 

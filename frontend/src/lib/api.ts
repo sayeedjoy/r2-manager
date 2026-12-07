@@ -3,6 +3,8 @@ import type {
   AppSettings,
   AuthMode,
   AuthStatus,
+  BucketAppearance,
+  BucketsResponse,
   ListObjectsResponse,
   LoginResponse,
   ObjectMetadata,
@@ -153,7 +155,17 @@ export const api = {
       method: "POST",
     }),
 
-  listBuckets: () => request<{ buckets: string[] }>("/api/v1/buckets"),
+  listBuckets: () => request<BucketsResponse>("/api/v1/buckets"),
+  setBucketAppearance: (bucket: string, appearance: BucketAppearance) =>
+    request<BucketAppearance>(
+      `/api/v1/admin/buckets/${encodeURIComponent(bucket)}/appearance`,
+      { method: "PUT", body: JSON.stringify(appearance) }
+    ),
+  resetBucketAppearance: (bucket: string) =>
+    request<{ ok: true }>(
+      `/api/v1/admin/buckets/${encodeURIComponent(bucket)}/appearance`,
+      { method: "DELETE" }
+    ),
 
   listObjects: (params: {
     bucket: string

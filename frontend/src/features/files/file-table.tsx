@@ -9,6 +9,7 @@ import { TableVirtuoso, type TableComponents } from "react-virtuoso"
 import type { ObjectEntry } from "@r2-manager/shared"
 import { baseName } from "@r2-manager/shared"
 import { Checkbox } from "@/components/ui/checkbox"
+import { actionGroups } from "./file-actions"
 import { TableCell, TableHead, TableRow } from "@/components/ui/table"
 import {
   ContextMenu,
@@ -72,20 +73,6 @@ type RowContext = Pick<
   "selected" | "onToggleSelect" | "onOpen" | "actions" | "properties"
 >
 
-/** Splits an entry's actions so destructive ones sit in their own group, after a separator. */
-function actionGroups(
-  actions: FileAction[],
-  entry: ObjectEntry
-): FileAction[][] {
-  const visible = actions.filter(
-    (action) => !action.showFor || action.showFor(entry)
-  )
-  return [
-    visible.filter((a) => !a.destructive),
-    visible.filter((a) => a.destructive),
-  ].filter((group) => group.length > 0)
-}
-
 // Virtuoso remounts anything whose component identity changes, so these live at module level and read the
 // per-render values from `context`.
 const COMPONENTS: TableComponents<ObjectEntry, RowContext> = {
@@ -136,7 +123,14 @@ export function FileTable({
   const sortProps = { sort, onSort }
 
   return (
-    <div className={cn(density === "comfortable" && "[&_tbody_td]:py-3.5")}>
+    <div
+      // Once anything is selected every row shows its checkbox, so the rest can be picked without hunting for them.
+      data-selecting={selectedCount > 0 || undefined}
+      className={cn(
+        "group/table",
+        density === "comfortable" && "[&_tbody_td]:py-3.5"
+      )}
+    >
       <TableVirtuoso<ObjectEntry, RowContext>
         customScrollParent={scrollParent}
         data={entries}
@@ -148,7 +142,9 @@ export function FileTable({
         fixedHeaderContent={() => (
           <TableRow className="[&>th]:h-9 [&>th]:bg-background [&>th]:text-xs [&>th]:shadow-[inset_0_-1px_0_var(--color-border)]">
             <TableHead className="w-10 pl-3">
+              {/* Select all only appears once something is selected; Ctrl/⌘+A does the same from the start. */}
               <Checkbox
+                className={cn(selectedCount === 0 && "invisible")}
                 checked={allSelected}
                 indeterminate={selectedCount > 0 && !allSelected}
                 onCheckedChange={() => onSelectAll(!allSelected)}
@@ -218,7 +214,7 @@ function FileRow({
             onDoubleClick={() => ctx.onOpen(entry)}
             className={cn(
               // The highlight is painted on the cells, which can round their outer corners; a row's own background can't.
-              "border-0 transition-opacity duration-100 *:transition-colors *:duration-100 *:first:rounded-l-lg *:last:rounded-r-lg",
+              "group/row border-0 transition-opacity duration-100 *:transition-colors *:duration-100 *:first:rounded-l-lg *:last:rounded-r-lg",
               "hover:bg-transparent hover:*:bg-muted/60 has-aria-expanded:bg-transparent has-aria-expanded:*:bg-muted/60",
               "data-[state=selected]:bg-transparent data-[state=selected]:*:bg-brand-tint",
               "data-drop-target:outline-2 data-drop-target:-outline-offset-2 data-drop-target:outline-primary data-drop-target:*:bg-primary/10",
@@ -264,6 +260,9 @@ function RowCells({ entry, ctx }: { entry: ObjectEntry; ctx: RowContext }) {
         onDoubleClick={(e) => e.stopPropagation()}
       >
         <Checkbox
+          // Hidden until something is selected: right-click (or the ⋮ menu) > Select starts a selection, then every row
+          // shows its box. Keyboard focus still reveals it.
+          className="pointer-events-none opacity-0 transition-opacity duration-100 group-data-selecting/table:pointer-events-auto group-data-selecting/table:opacity-100 has-focus-visible:opacity-100"
           checked={isSelected}
           onCheckedChange={() => ctx.onToggleSelect(entry.key)}
           aria-label={`Select ${name}`}

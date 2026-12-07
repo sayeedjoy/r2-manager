@@ -19,11 +19,6 @@ export function formatDateTime(iso: string): string {
   return format(new Date(iso), "PPpp O")
 }
 
-/** The same instant in UTC, e.g. "2026-09-27 15:32:10 UTC", for matching against server logs. */
-export function formatUtc(iso: string): string {
-  return `${new Date(iso).toISOString().slice(0, 19).replace("T", " ")} UTC`
-}
-
 export function formatBytes(bytes?: number | null): string {
   if (bytes === undefined || bytes === null) return "—"
   if (bytes < 1024) return `${bytes} B`

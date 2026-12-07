@@ -40,14 +40,11 @@ export function Eyebrow({ className, ...props }: React.ComponentProps<"span">) {
   )
 }
 
-/** The page's own title, 22px. */
+/** The page's own title, 30px in the display face. */
 export function PageTitle({ className, ...props }: React.ComponentProps<"h1">) {
   return (
     <h1
-      className={cn(
-        "text-[22px] leading-7 font-medium tracking-[-0.03em]",
-        className
-      )}
+      className={cn("font-display text-page font-medium", className)}
       {...props}
     />
   )

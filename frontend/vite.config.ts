@@ -7,9 +7,25 @@ import { defineConfig } from "vitest/config"
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: {
-      "@": fileURLToPath(new URL("./src", import.meta.url)),
-    },
+    alias: [
+      {
+        find: "@",
+        replacement: fileURLToPath(new URL("./src", import.meta.url)),
+      },
+      // R1.2: motion/react -> slim `m` components with lazily loaded features (src/lib/motion-lazy.ts).
+      {
+        find: /^motion\/react$/,
+        replacement: fileURLToPath(
+          new URL("./src/lib/motion-lazy.ts", import.meta.url)
+        ),
+      },
+      {
+        find: /^motion-real$/,
+        replacement: fileURLToPath(
+          new URL("./node_modules/motion/dist/es/react.mjs", import.meta.url)
+        ),
+      },
+    ],
   },
   server: {
     proxy: {

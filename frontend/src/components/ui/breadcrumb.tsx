@@ -20,7 +20,7 @@ function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">) {
     <ol
       data-slot="breadcrumb-list"
       className={cn(
-        "flex flex-wrap items-center gap-0.5 text-sm wrap-break-word text-ink-2",
+        "flex flex-wrap items-center gap-0.5 text-sm wrap-break-word text-muted-foreground",
         className
       )}
       {...props}
@@ -48,7 +48,7 @@ function BreadcrumbLink({
     props: mergeProps<"a">(
       {
         className: cn(
-          "inline-flex h-6 min-w-0 items-center gap-1.5 rounded-md px-1.5 tracking-control transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-ink-3",
+          "inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full px-2.5 font-medium transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
           className
         ),
       },
@@ -69,7 +69,7 @@ function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
       aria-disabled="true"
       aria-current="page"
       className={cn(
-        "inline-flex h-6 min-w-0 items-center gap-1.5 px-1.5 tracking-control text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-ink-2",
+        "inline-flex h-7 min-w-0 items-center gap-1.5 px-2.5 font-medium text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
         className
       )}
       {...props}
@@ -87,7 +87,7 @@ function BreadcrumbSeparator({
       data-slot="breadcrumb-separator"
       role="presentation"
       aria-hidden="true"
-      className={cn("text-ink-3/70 [&>svg]:size-3", className)}
+      className={cn("text-muted-foreground/50 [&>svg]:size-3.5", className)}
       {...props}
     >
       {children ?? <ChevronRightIcon />}

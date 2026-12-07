@@ -1,11 +1,6 @@
-import { lazy, Suspense } from "react"
+import { lazy, Suspense, type ReactNode } from "react"
 import { Link, useLocation } from "react-router-dom"
-import {
-  Database,
-  LayoutDashboard,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from "lucide-react"
+import { LayoutDashboard, PanelLeftClose, PanelLeftOpen } from "lucide-react"
 import { roleHasCapability, usesPasswordLogin } from "@r2-manager/shared"
 import {
   Sidebar,
@@ -33,6 +28,8 @@ import { useBuckets } from "@/hooks/use-listing"
 import { useMe } from "@/hooks/use-me"
 import { NAV_SECTIONS, bucketPath, type NavItem } from "./nav"
 import { NavUser } from "./nav-user"
+import { cn } from "@/lib/utils"
+import { BucketIcon } from "@/features/buckets/bucket-icon"
 
 // R1.1: the folder tree (and its animation library) loads after the shell; the flat bucket list shows until then.
 const BucketTree = lazy(() => import("./bucket-tree"))
@@ -44,6 +41,10 @@ export function AppSidebar() {
   const sections = NAV_SECTIONS.filter(
     (s) => me && roleHasCapability(me.role, s.capability)
   )
+  const { state, isMobile, toggleSidebar } = useSidebar()
+  // On the collapsed rail the logo is the expand control: hovering it swaps in the expand icon. A separate toggle
+  // under the logo looked like a stray nav item.
+  const railLogo = state === "collapsed" && !isMobile
 
   return (
     <Sidebar collapsible="icon" variant="inset">
@@ -52,18 +53,33 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
-              tooltip="R2 Manager"
-              render={<Link to="/" />}
+              tooltip={railLogo ? "Expand sidebar" : "R2 Manager"}
+              {...(railLogo
+                ? { onClick: toggleSidebar, "aria-label": "Expand sidebar" }
+                : { render: <Link to="/" /> })}
+              className="group/logo"
             >
-              <img
-                className="shrink-0"
-                src="/r2-manager-icon.svg"
-                alt=""
-                width={32}
-                height={32}
-              />
+              <span className="relative grid size-8 shrink-0 place-items-center">
+                <img
+                  className={cn(
+                    "shrink-0 transition-opacity duration-150",
+                    railLogo &&
+                      "group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0"
+                  )}
+                  src="/r2-manager-icon.svg"
+                  alt=""
+                  width={32}
+                  height={32}
+                />
+                {railLogo && (
+                  <PanelLeftOpen
+                    aria-hidden
+                    className="absolute size-4! text-foreground opacity-0 transition-opacity duration-150 group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100"
+                  />
+                )}
+              </span>
               <div className="grid flex-1 text-left leading-tight">
-                <span className="truncate text-[15px] tracking-[-0.02em] text-foreground">
+                <span className="truncate font-display text-sm font-medium tracking-tight text-foreground">
                   R2 Manager
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
@@ -139,7 +155,7 @@ function BucketsGroup({ pathname }: { pathname: string }) {
               </SidebarMenuItem>
             ))}
           {isError && (
-            <p className="px-2 text-xs text-destructive group-data-[collapsible=icon]:hidden">
+            <p className="px-2 text-xs text-danger-text group-data-[collapsible=icon]:hidden">
               Couldn't load buckets.
             </p>
           )}
@@ -180,14 +196,24 @@ function BucketLinks({
     return (
       <NavLink
         key={bucket}
-        item={{ to, label: bucket, icon: Database }}
+        item={{ to, label: bucket }}
+        iconNode={<BucketIcon bucket={bucket} />}
         isActive={pathname === to || pathname.startsWith(`${to}/`)}
       />
     )
   })
 }
 
-function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
+function NavLink({
+  item,
+  isActive,
+  iconNode,
+}: {
+  item: Omit<NavItem, "icon"> & { icon?: NavItem["icon"] }
+  isActive: boolean
+  /** Drawn in place of `item.icon`, for icons that need props (a bucket's own icon). */
+  iconNode?: ReactNode
+}) {
   const { isMobile, setOpenMobile } = useSidebar()
   const Icon = item.icon
 
@@ -202,19 +228,19 @@ function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
         // On mobile the sidebar is a sheet over the page, so close it once the user picks somewhere to go.
         onClick={() => isMobile && setOpenMobile(false)}
       >
-        <Icon />
-        <span>{item.label}</span>
+        {iconNode ?? (Icon && <Icon />)}
+        <span className="truncate" title={item.label}>
+          {item.label}
+        </span>
       </SidebarMenuButton>
     </SidebarMenuItem>
   )
 }
 
-/** The desktop collapse/expand control, beside the logo (under it on the icon rail); on phones the header button opens the sheet instead. */
+/** The desktop collapse control beside the logo. Phones open the sheet from the header; the collapsed rail expands from its logo. */
 function CollapseToggle() {
   const { state, toggleSidebar, isMobile } = useSidebar()
-  if (isMobile) return null
-  const collapsed = state === "collapsed"
-  const label = collapsed ? "Expand sidebar" : "Collapse sidebar"
+  if (isMobile || state === "collapsed") return null
   return (
     <Tooltip>
       <TooltipTrigger
@@ -222,16 +248,16 @@ function CollapseToggle() {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={label}
+            aria-label="Collapse sidebar"
             onClick={toggleSidebar}
             className="shrink-0 text-ink-3 hover:text-foreground"
           />
         }
       >
-        {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+        <PanelLeftClose />
       </TooltipTrigger>
-      <TooltipContent side={collapsed ? "right" : "bottom"}>
-        {label}
+      <TooltipContent side="bottom">
+        Collapse sidebar
         <KbdGroup>
           <Kbd>{MOD_KEY}</Kbd>
           <Kbd>B</Kbd>

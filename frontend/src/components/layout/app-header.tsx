@@ -5,7 +5,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
+} from "@/components/motion/breadcrumb"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
@@ -71,7 +71,7 @@ function useHeaderBreadcrumbs() {
     return (
       <Breadcrumb>
         <BreadcrumbList>
-          <BreadcrumbItem>
+          <BreadcrumbItem key="/">
             <BreadcrumbPage>Overview</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
@@ -85,11 +85,14 @@ function useHeaderBreadcrumbs() {
     return (
       <Breadcrumb>
         <BreadcrumbList>
-          <BreadcrumbItem className="hidden px-1.5 sm:inline-flex">
+          <BreadcrumbItem
+            key={`section:${section.label}`}
+            className="hidden px-3 font-medium text-muted-foreground sm:inline-flex"
+          >
             {section.label}
           </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
+          <BreadcrumbItem key={item.to}>
+            <BreadcrumbSeparator className="hidden sm:inline-flex" />
             <BreadcrumbPage>{item.label}</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>

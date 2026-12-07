@@ -1,25 +1,13 @@
 import { useEffect, useMemo, useRef } from "react"
 import { useNavigate } from "react-router-dom"
-import {
-  Database,
-  LayoutDashboard,
-  Monitor,
-  Moon,
-  Sun,
-  UserRound,
-} from "lucide-react"
+import { LayoutDashboard, Monitor, Moon, Sun, UserRound } from "lucide-react"
 import { roleHasCapability, usesPasswordLogin } from "@r2-manager/shared"
 import {
-  Command,
-  CommandDialog,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandShortcut,
-} from "@/components/ui/command"
+  CommandPalette as BeCommandPalette,
+  type CommandItem,
+} from "@/components/motion/command-palette"
 import { useTheme } from "@/components/theme-provider"
+import { BUCKET_ICON_COMPONENTS } from "@/features/buckets/bucket-appearance"
 import { NAV_SECTIONS, bucketPath } from "@/components/layout/nav"
 import { useBuckets } from "@/hooks/use-listing"
 import { useMe } from "@/hooks/use-me"
@@ -61,7 +49,9 @@ export default function CommandPalette({ open }: { open: boolean }) {
         id: `bucket:${bucket}`,
         group: "Buckets",
         label: bucket,
-        icon: Database,
+        icon: BUCKET_ICON_COMPONENTS[
+          buckets?.appearance?.[bucket]?.icon ?? "database"
+        ],
         keywords: ["bucket", "open"],
         run: () => navigate(bucketPath(bucket)),
       })
@@ -119,53 +109,35 @@ export default function CommandPalette({ open }: { open: boolean }) {
     return [...pageCommands, ...go]
   }, [buckets, me, navigate, setTheme, pageCommands])
 
-  const groups = useMemo(() => {
-    const byGroup = new Map<string, PaletteCommand[]>()
-    for (const c of commands)
-      byGroup.set(c.group, [...(byGroup.get(c.group) ?? []), c])
-    return [...byGroup]
-  }, [commands])
+  const items = useMemo<CommandItem[]>(
+    () =>
+      commands.map((c) => ({
+        id: c.id,
+        label: c.label,
+        group: c.group,
+        icon: c.icon,
+        hint: c.shortcut,
+        keywords: c.keywords,
+        onSelect: () => {
+          ranCommand.current = true
+          c.run()
+        },
+      })),
+    [commands]
+  )
 
   return (
-    <CommandDialog
+    <BeCommandPalette
+      items={items}
       open={open}
       onOpenChange={setPaletteOpen}
+      // CommandLauncher owns Ctrl/⌘+K, so the palette doesn't bind it a second time.
+      shortcut={false}
       finalFocus={() => !ranCommand.current}
-      title="Command palette"
-      description="Jump to a bucket, folder or page, or run an action."
-    >
-      {/* This CommandDialog doesn't create the cmdk root itself. */}
-      <Command>
-        <CommandInput placeholder="Type a command or search…" />
-        <CommandList>
-          <CommandEmpty>No results.</CommandEmpty>
-          {groups.map(([group, items]) => (
-            <CommandGroup key={group} heading={group}>
-              {items.map((c) => {
-                const Icon = c.icon
-                return (
-                  <CommandItem
-                    key={c.id}
-                    value={c.id}
-                    keywords={[c.label, ...(c.keywords ?? [])]}
-                    onSelect={() => {
-                      ranCommand.current = true
-                      setPaletteOpen(false)
-                      c.run()
-                    }}
-                  >
-                    {Icon && <Icon />}
-                    <span className="truncate">{c.label}</span>
-                    {c.shortcut && (
-                      <CommandShortcut>{c.shortcut}</CommandShortcut>
-                    )}
-                  </CommandItem>
-                )
-              })}
-            </CommandGroup>
-          ))}
-        </CommandList>
-      </Command>
-    </CommandDialog>
+      emptyMessage="No results."
+      labels={{
+        dialog: "Command palette",
+      }}
+    />
   )
 }

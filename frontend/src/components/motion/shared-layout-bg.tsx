@@ -38,6 +38,11 @@ export interface SharedLayoutBgProps extends Omit<
   inset?: number
   /** Optional positioning override for the pill wrapper inside each item. */
   pillContainerClassName?: string
+  /**
+   * Keep removed items mounted until their own `exit` animation finishes, popped out of the flow so the
+   * items that stay glide into place. Items must be motion elements for this to animate. Default false.
+   */
+  presence?: boolean
 }
 
 const variants: Variants = {
@@ -64,6 +69,7 @@ export const SharedLayoutBg = forwardRef<HTMLElement, SharedLayoutBgProps>(
       pillClassName,
       pillContainerClassName,
       inset = 20,
+      presence = false,
       ...props
     },
     forwardedRef
@@ -153,8 +159,15 @@ export const SharedLayoutBg = forwardRef<HTMLElement, SharedLayoutBgProps>(
       onBlur?.(event)
     }
 
+    const items = presence ? (
+      <AnimatePresence mode="popLayout">{renderedChildren}</AnimatePresence>
+    ) : (
+      renderedChildren
+    )
+
     // layoutRoot scopes the pill's layout projection to this list, so fixed or
     // scrolled ancestors can't smear scroll offsets into its movement.
+    // popLayout positions exiting items against this container, hence `relative`.
     return as === "ul" ? (
       <motion.ul
         {...(props as HTMLMotionProps<"ul">)}
@@ -162,9 +175,9 @@ export const SharedLayoutBg = forwardRef<HTMLElement, SharedLayoutBgProps>(
         layoutRoot
         onMouseLeave={handleMouseLeave}
         onBlur={handleBlur}
-        className={cn("flex w-full flex-col", className)}
+        className={cn("relative flex w-full flex-col", className)}
       >
-        {renderedChildren}
+        {items}
       </motion.ul>
     ) : (
       <motion.div
@@ -173,9 +186,9 @@ export const SharedLayoutBg = forwardRef<HTMLElement, SharedLayoutBgProps>(
         layoutRoot
         onMouseLeave={handleMouseLeave}
         onBlur={handleBlur}
-        className={cn("flex w-full flex-col", className)}
+        className={cn("relative flex w-full flex-col", className)}
       >
-        {renderedChildren}
+        {items}
       </motion.div>
     )
   }

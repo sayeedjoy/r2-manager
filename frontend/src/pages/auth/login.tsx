@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react"
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { CircleAlert, CircleCheck, FlaskConical } from "lucide-react"
-import { REGEXP_ONLY_DIGITS } from "input-otp"
 import { usesPasswordLogin, type AuthStatus } from "@r2-manager/shared"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -13,11 +12,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp"
+import { OTPInput } from "@/components/motion/otp-input"
 import { Spinner } from "@/components/ui/spinner"
 import { AuthLayout } from "@/components/auth/auth-layout"
 import { PasswordInput } from "@/components/auth/password-input"
@@ -248,29 +243,18 @@ function MfaStep({
               <FieldLabel htmlFor="mfa-code" className="sr-only">
                 Authentication code
               </FieldLabel>
-              <InputOTP
+              <OTPInput
                 id="mfa-code"
-                maxLength={6}
-                pattern={REGEXP_ONLY_DIGITS}
-                inputMode="numeric"
-                autoComplete="one-time-code"
+                length={6}
                 value={code}
                 onChange={setCode}
                 // Submitting as soon as the sixth digit lands saves a click; the button still works too.
-                onComplete={(value: string) => void submit({ code: value })}
+                onComplete={(value) => void submit({ code: value })}
+                status={error ? "error" : "idle"}
                 disabled={busy}
                 autoFocus
-              >
-                <InputOTPGroup className="*:data-[slot=input-otp-slot]:size-10 *:data-[slot=input-otp-slot]:text-base">
-                  {Array.from({ length: 6 }, (_, i) => (
-                    <InputOTPSlot
-                      key={i}
-                      index={i}
-                      aria-invalid={!!error || undefined}
-                    />
-                  ))}
-                </InputOTPGroup>
-              </InputOTP>
+                aria-label="Authentication code"
+              />
             </Field>
           ) : (
             <Field>

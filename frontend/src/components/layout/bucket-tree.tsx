@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react"
 import { useMatch, useNavigate } from "react-router-dom"
-import { CircleAlert, Database } from "lucide-react"
+import { CircleAlert } from "lucide-react"
 import { baseName } from "@r2-manager/shared"
 import {
   FileTree,
@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { useSidebar } from "@/components/ui/sidebar"
 import { useSubfolders } from "@/hooks/use-listing"
 import { bucketPath } from "./nav"
+import { BucketIcon } from "@/features/buckets/bucket-icon"
 
 // Bucket names can't contain ":", so it safely separates the bucket from the folder prefix.
 const nodeId = (bucket: string, prefix: string) => `${bucket}:${prefix}`
@@ -119,7 +120,9 @@ export default function BucketTree({ buckets }: { buckets: string[] }) {
         if (isMobile) setOpenMobile(false)
       }}
     >
-      {buckets.map((b) => folder(b, "", b, <Database className="size-4" />))}
+      {buckets.map((b) =>
+        folder(b, "", b, <BucketIcon bucket={b} className="size-4" />)
+      )}
     </FileTree>
   )
 }

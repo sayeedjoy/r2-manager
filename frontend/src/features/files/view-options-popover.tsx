@@ -52,9 +52,18 @@ export function ViewOptionsPopover({
 
   return (
     <Popover>
-      <PopoverTrigger render={<Button variant="outline" />}>
+      {/* Icon-only on phones, so the filters and the layout switch fit on one row. */}
+      <PopoverTrigger
+        render={
+          <Button
+            variant="outline"
+            aria-label="View options"
+            className="max-sm:w-8 max-sm:px-0! pointer-coarse:max-sm:w-10"
+          />
+        }
+      >
         <Settings2 data-icon="inline-start" />
-        View
+        <span className="max-sm:sr-only">View</span>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-76 gap-0 p-0">
         <Section title="Layout">
@@ -178,7 +187,7 @@ function PropertyChip({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onToggle}
-      className="inline-flex h-7 items-center gap-1 rounded-full bg-raised pr-2.5 pl-2 text-xs font-medium shadow-raised transition-[background-color,color,box-shadow,scale] outline-none not-aria-pressed:text-ink-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-brand-tint aria-pressed:text-brand-ink aria-pressed:shadow-[0_0_0_1px_color-mix(in_srgb,var(--brand-ink)_14%,transparent)]"
+      className="inline-flex h-7 items-center gap-1 rounded-full bg-raised pr-2.5 pl-2 text-xs font-medium shadow-raised transition-[background-color,color,box-shadow,scale] outline-none not-aria-pressed:text-ink-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-none"
     >
       {/* Both icons stay mounted and cross-fade, so toggling reads as one icon changing rather than a swap. */}
       <span
@@ -192,7 +201,7 @@ function PropertyChip({
           <span
             key={String(s.on)}
             className={cn(
-              "col-start-1 row-start-1 flex transition-[opacity,filter,scale] duration-300 ease-[cubic-bezier(0.2,0,0,1)]",
+              "col-start-1 row-start-1 flex transition-[opacity,filter,scale] duration-300 ease-out",
               s.on === pressed
                 ? "scale-100 opacity-100 blur-[0px]"
                 : "scale-[0.25] opacity-0 blur-[4px]"

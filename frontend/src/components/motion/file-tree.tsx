@@ -3,6 +3,9 @@
 // beui.dev/components/motion/file-tree, in its original design.
 // One change from the original: picking a row only selects it (the tree keeps its shape while you browse);
 // folders open and close from the chevron or the arrow keys.
+// Motion: a hover pill glides between rows (SharedLayoutBg), the selection glides on its own layer, rows press
+// to 0.97, the chevron nudges toward a closed folder's contents on hover, and a collapsing folder's rows fade
+// out while the rows below glide up. Reduced motion keeps the colour changes and drops every movement.
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { ChevronRight, File, Folder, FolderOpen } from "lucide-react"
@@ -10,6 +13,7 @@ import {
   Children,
   Fragment,
   useCallback,
+  useId,
   isValidElement,
   useMemo,
   useRef,
@@ -18,7 +22,7 @@ import {
   type ReactNode,
 } from "react"
 import { SharedLayoutBg } from "@/components/motion/shared-layout-bg"
-import { EASE_OUT, SPRING_LAYOUT, SPRING_SWAP } from "@/lib/ease"
+import { EASE_OUT, SPRING_LAYOUT, SPRING_PRESS, SPRING_SWAP } from "@/lib/ease"
 import { useMessages } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
@@ -124,7 +128,15 @@ export function FileTreeFile(_props: FileTreeFileProps) {
 }
 
 const ROW_ENTER = { duration: 0.22, ease: EASE_OUT } as const
+// Exits are quicker than entrances and mirror them.
+const ROW_EXIT = {
+  opacity: 0,
+  y: -4,
+  transition: { duration: 0.12, ease: EASE_OUT },
+} as const
+const ROW_EXIT_REDUCED = { opacity: 0, transition: { duration: 0 } } as const
 const BRANCH_DRAW = { duration: 0.3, ease: EASE_OUT } as const
+const NO_MOTION = { duration: 0 } as const
 
 function flattenItems(
   items: FileTreeItem[],
@@ -251,6 +263,7 @@ export function FileTree({
   classNames,
 }: FileTreeProps) {
   const reduce = useReducedMotion() ?? false
+  const selectionLayoutId = `file-tree-selection-${useId()}`
   const t = useMessages("fileTree", fileTreeMessages, labels)
   const [internalValue, setInternalValue] = useState(defaultValue)
   const [internalExpandedIds, setInternalExpandedIds] =
@@ -353,7 +366,8 @@ export function FileTree({
       aria-label={ariaLabel ?? t("label")}
       aria-multiselectable="false"
       inset={0}
-      pillClassName="rounded-full bg-muted"
+      presence
+      pillClassName="rounded-full bg-foreground/[0.04]"
       pillContainerClassName="inset-y-auto top-0 h-9"
       className={cn("min-w-0", className, classNames?.tree)}
     >
@@ -361,11 +375,13 @@ export function FileTree({
         const isFolder = row.item.type === "folder"
         const isOpen = isFolder && expanded.has(row.item.value)
         const isSelected = selectedId === row.item.value
+        const canPress = !reduce && !row.item.disabled
 
         return (
           <motion.div
             layout={reduce ? false : "position"}
             key={row.item.value}
+            exit={reduce ? ROW_EXIT_REDUCED : ROW_EXIT}
             initial={reduce ? false : { opacity: 0, y: -6 }}
             animate={{
               opacity: row.item.disabled ? 0.42 : 1,
@@ -379,7 +395,7 @@ export function FileTree({
             }}
             transition={reduce ? { duration: 0 } : SPRING_LAYOUT}
           >
-            <button
+            <motion.button
               ref={(node) => {
                 if (node) rowRefs.current.set(row.item.value, node)
                 else rowRefs.current.delete(row.item.value)
@@ -396,16 +412,28 @@ export function FileTree({
               onFocus={() => setFocusedId(row.item.value)}
               onKeyDown={(event) => handleKeyDown(event, row)}
               onClick={() => selectItem(row.item)}
+              whileTap={canPress ? { scale: 0.97 } : undefined}
+              transition={SPRING_PRESS}
               className={cn(
-                "group/file-tree relative flex h-9 w-full items-center gap-2 overflow-hidden rounded-full pr-3 text-left text-sm text-muted-foreground outline-none",
-                "transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                "group/file-tree relative flex h-9 w-full items-center gap-2 rounded-full pr-3 text-left text-sm text-muted-foreground outline-none",
+                "transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                 "aria-disabled:cursor-not-allowed",
-                isSelected && "bg-muted font-medium text-foreground",
+                isSelected && "font-medium text-foreground",
                 classNames?.item,
                 row.item.className
               )}
               style={{ paddingLeft: 12 + row.depth * indent }}
             >
+              {/* The selection is its own layer, so it glides from row to row under the hover pill's wash. */}
+              {isSelected ? (
+                <motion.span
+                  aria-hidden="true"
+                  layoutId={selectionLayoutId}
+                  transition={reduce ? NO_MOTION : SPRING_LAYOUT}
+                  className="pointer-events-none absolute inset-0 rounded-full bg-foreground/[0.08]"
+                />
+              ) : null}
+
               {row.depth > 0 ? (
                 <motion.span
                   aria-hidden="true"
@@ -427,13 +455,23 @@ export function FileTree({
                   toggleFolder(row.item.value)
                 }}
                 className={cn(
-                  "relative z-10 grid size-4 shrink-0 place-items-center rounded-full",
+                  "relative z-10 grid size-4 shrink-0 place-items-center rounded-full transition-colors duration-150",
                   isFolder
                     ? "hover:bg-foreground/10"
                     : "pointer-events-none opacity-0"
                 )}
               >
-                <ChevronRight className="size-3.5" />
+                {/* On hover a closed folder's chevron leans toward its contents; reduced motion skips it. */}
+                <ChevronRight
+                  className={cn(
+                    "size-3.5 transition-transform duration-200 ease-out",
+                    isFolder &&
+                      !isOpen &&
+                      !reduce &&
+                      !row.item.disabled &&
+                      "group-hover/file-tree:translate-x-px"
+                  )}
+                />
               </motion.span>
 
               <span
@@ -457,7 +495,7 @@ export function FileTree({
               >
                 {row.item.name}
               </span>
-            </button>
+            </motion.button>
           </motion.div>
         )
       })}

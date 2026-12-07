@@ -59,6 +59,7 @@ import {
   type BucketSummary,
 } from "@/hooks/use-listing"
 import { useMe } from "@/hooks/use-me"
+import { BucketIcon } from "@/features/buckets/bucket-icon"
 
 /**
  * NFR-05: the signed-in landing page. Every user sees their buckets (what sits at each root, and its storage mix) and the
@@ -291,7 +292,7 @@ function BucketCard({
       <CardHeader>
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
-            <Database className="size-5" aria-hidden />
+            <BucketIcon bucket={bucket} className="size-5" />
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
             <CardTitle className="truncate">
@@ -464,12 +465,12 @@ function RecentFolders({
                 <li key={`${r.bucket}:${r.prefix}`}>
                   <Link
                     to={bucketPath(r.bucket, r.prefix)}
-                    className="group/recent flex items-center gap-3 rounded-lg px-2 py-2 transition-colors outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                    className="group/recent flex items-center gap-3 rounded-lg px-2 py-2 transition-colors outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                   >
                     {parts.length === 0 ? (
-                      <Database
+                      <BucketIcon
+                        bucket={r.bucket}
                         className="size-5 shrink-0 text-muted-foreground"
-                        aria-hidden
                       />
                     ) : (
                       <Folder
@@ -567,7 +568,7 @@ function HealthCard({ className }: { className?: string }) {
                   <span
                     className={cn(
                       "text-xs",
-                      status === "ok" ? "text-ink-3" : "text-destructive"
+                      status === "ok" ? "text-ink-3" : "text-danger-text"
                     )}
                   >
                     {status === "ok" ? "Healthy" : "Error"}
@@ -742,7 +743,7 @@ function ActivityRow({
       <span
         className={cn(
           "relative grid size-8 shrink-0 place-items-center rounded-full bg-raised text-ink-2 shadow-raised",
-          failed && "text-destructive"
+          failed && "text-danger-text"
         )}
       >
         <Icon className="size-4" aria-hidden />

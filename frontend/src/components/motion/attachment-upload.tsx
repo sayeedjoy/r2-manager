@@ -195,7 +195,7 @@ function RowAction({
           initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.75 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={ITEM_TRANSITION}
-          className="grid size-9 shrink-0 place-items-center rounded-xl text-success"
+          className="grid size-9 shrink-0 place-items-center rounded-xl text-success-text"
         >
           <Check className="size-4" />
         </motion.span>
@@ -234,7 +234,7 @@ function RowAction({
           <span
             role="status"
             aria-label={`Upload failed for ${label}`}
-            className="grid size-9 shrink-0 place-items-center rounded-xl text-destructive"
+            className="grid size-9 shrink-0 place-items-center rounded-xl text-danger-text"
           >
             <AlertCircle className="size-4" />
           </span>
@@ -250,7 +250,7 @@ function RowAction({
           onClick={onClick}
           whileTap={reduce ? undefined : { scale: 0.92 }}
           transition={SPRING_PRESS}
-          className="grid size-9 shrink-0 place-items-center rounded-xl text-destructive transition-colors outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+          className="grid size-9 shrink-0 place-items-center rounded-full text-danger-text transition-colors outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
         >
           <RotateCcw className="size-4" />
         </motion.button>
@@ -266,7 +266,7 @@ function RowAction({
         onClick={onClick}
         whileTap={reduce ? undefined : { scale: 0.92 }}
         transition={SPRING_PRESS}
-        className="grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+        className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
       >
         <X className="size-4" />
       </motion.button>
@@ -302,7 +302,6 @@ function ImageThumbnail({
     <Tooltip
       side="top"
       delay={160}
-      wrapperClassName="shrink-0"
       className="rounded-xl p-1 shadow-xl"
       content={
         <span className="block w-32">
@@ -312,7 +311,7 @@ function ImageThumbnail({
             alt=""
             className="h-20 w-full rounded-lg object-cover"
           />
-          <span className="block px-1 pt-1 pb-0.5 text-center text-[10px] font-medium text-muted-foreground">
+          <span className="block px-1 pt-1 pb-0.5 text-center text-[11px] font-medium text-muted-foreground">
             Click to preview
           </span>
         </span>
@@ -327,7 +326,7 @@ function ImageThumbnail({
         }}
         whileTap={reduce ? undefined : { scale: 0.94 }}
         transition={SPRING_PRESS}
-        className="group/image relative size-9 shrink-0 overflow-hidden rounded-[10px] bg-muted ring-1 ring-border/70 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+        className="group/image relative size-9 shrink-0 overflow-hidden rounded-lg bg-muted ring-1 ring-border/70 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
       >
         {/* biome-ignore lint/performance/noImgElement: Motion layout requires the image element and portable blob URLs. */}
         <motion.img
@@ -402,7 +401,7 @@ function ImagePreviewDialog({
               type="button"
               aria-label="Close image preview"
               tabIndex={-1}
-              className="pointer-events-auto fixed inset-0 size-full cursor-default bg-black/45 backdrop-blur-xl"
+              className="pointer-events-auto fixed inset-0 size-full cursor-default bg-black/40 backdrop-blur-xl"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={reduce ? undefined : { opacity: 0 }}
@@ -441,7 +440,7 @@ function ImagePreviewDialog({
                   exit={reduce ? undefined : { opacity: 0, scale: 0.8 }}
                   whileTap={reduce ? undefined : { scale: 0.92 }}
                   transition={SPRING_PRESS}
-                  className="absolute -top-3 -right-3 grid size-9 place-items-center rounded-full bg-background text-foreground shadow-xl ring-1 ring-border/70 transition-colors outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                  className="absolute -top-3 -right-3 grid size-9 place-items-center rounded-full bg-background text-foreground shadow-xl ring-1 ring-border/70 transition-colors outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                 >
                   <X className="size-4" />
                 </motion.button>
@@ -655,7 +654,7 @@ function AttachmentRow({
                 {item.name}
               </span>
               {failed ? (
-                <span className="block truncate text-[11px] text-destructive">
+                <span className="block truncate text-[11px] text-danger-text">
                   {item.error ?? "Upload failed"}
                 </span>
               ) : null}
@@ -669,7 +668,7 @@ function AttachmentRow({
                 target="_blank"
                 rel="noreferrer noopener"
                 aria-label={`Open ${item.name}`}
-                className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
               >
                 <ExternalLink className="size-4" />
               </a>
@@ -972,8 +971,8 @@ export function AttachmentUpload({
             addFiles(Array.from(event.dataTransfer.files))
           }}
           className={cn(
-            "group relative isolate flex min-h-52 w-full flex-col items-center justify-center overflow-hidden rounded-[2rem] bg-muted/65 p-2 text-center outline-none",
-            "transition-colors duration-200 hover:bg-muted/85",
+            "group relative isolate flex min-h-52 w-full flex-col items-center justify-center overflow-hidden rounded-3xl bg-muted p-2 text-center outline-none",
+            "transition-colors duration-200 hover:bg-accent",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
             "data-[dragging=true]:bg-muted",
             "disabled:pointer-events-none disabled:opacity-55",
@@ -982,7 +981,7 @@ export function AttachmentUpload({
         >
           <span
             aria-hidden="true"
-            className="absolute inset-2 -z-10 rounded-[1.5rem] border border-dashed border-muted-foreground/25 bg-background transition-[border-color,background-color] duration-200 group-hover:border-muted-foreground/45 group-data-[dragging=true]:border-foreground/65 group-data-[dragging=true]:bg-muted/20"
+            className="absolute inset-2 -z-10 rounded-2xl border border-dashed border-muted-foreground/25 bg-background transition-[border-color,background-color] duration-200 group-hover:border-muted-foreground/45 group-data-[dragging=true]:border-foreground/65 group-data-[dragging=true]:bg-muted/20"
           />
           <motion.span
             aria-hidden="true"
@@ -995,11 +994,11 @@ export function AttachmentUpload({
                   }
             }
             transition={ITEM_TRANSITION}
-            className="mb-3 grid size-11 place-items-center rounded-2xl bg-muted text-foreground transition-colors duration-200 group-hover:bg-muted/80 group-data-[dragging=true]:bg-foreground group-data-[dragging=true]:text-background"
+            className="mb-3 grid size-11 place-items-center rounded-2xl bg-muted text-foreground transition-colors duration-200 group-hover:bg-accent group-data-[dragging=true]:bg-foreground group-data-[dragging=true]:text-background"
           >
             <Upload className="size-[18px]" />
           </motion.span>
-          <span className="text-sm tracking-[-0.01em] text-foreground">
+          <span className="text-sm font-medium text-foreground">
             {maxReached ? "Attachment limit reached" : title}
           </span>
           <span className="mt-1 text-xs leading-5 text-muted-foreground">

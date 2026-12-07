@@ -158,7 +158,7 @@ function UploadRow({
   const uploading = u.status === "uploading"
 
   return (
-    <li className="flex items-center gap-2.5 rounded-lg py-1.5 pr-1 pl-2 hover:bg-muted/50">
+    <li className="flex items-center gap-2.5 rounded-lg py-1.5 pr-1 pl-2 hover:bg-accent">
       {/* The file's type, with its upload status as a badge on the corner. */}
       <span className="relative shrink-0">
         <FileType
@@ -183,7 +183,7 @@ function UploadRow({
             className={cn(
               "truncate text-xs",
               u.status === "error"
-                ? "text-destructive"
+                ? "text-danger-text"
                 : "text-muted-foreground"
             )}
           >
@@ -209,8 +209,8 @@ function UploadRow({
 
 const STATUS_ICONS = [
   { status: "uploading", icon: <Spinner className="text-muted-foreground" /> },
-  { status: "done", icon: <CircleCheck className="text-success" /> },
-  { status: "error", icon: <CircleAlert className="text-destructive" /> },
+  { status: "done", icon: <CircleCheck className="text-success-text" /> },
+  { status: "error", icon: <CircleAlert className="text-danger-text" /> },
   {
     status: "canceled",
     icon: <CircleSlash className="text-muted-foreground" />,
@@ -231,7 +231,7 @@ function StatusIcon({ status }: { status: QueuedUpload["status"] }) {
         <span
           key={s.status}
           className={cn(
-            "col-start-1 row-start-1 flex transition-[opacity,filter,scale] duration-300 ease-[cubic-bezier(0.2,0,0,1)]",
+            "col-start-1 row-start-1 flex transition-[opacity,filter,scale] duration-300 ease-out",
             s.status === status
               ? "scale-100 opacity-100 blur-[0px]"
               : "scale-[0.25] opacity-0 blur-[4px]"

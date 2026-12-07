@@ -7,7 +7,7 @@ import {
   ShieldCheck,
   Sun,
 } from "lucide-react"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar } from "@/components/motion/avatar-group"
 import { Badge } from "@/components/ui/badge"
 import {
   DropdownMenu,
@@ -39,11 +39,6 @@ const THEMES = [
   { value: "dark", label: "Dark", icon: Moon },
   { value: "system", label: "System", icon: Monitor },
 ] as const
-
-function initials(name: string): string {
-  const parts = name.split(/[\s@._-]+/).filter(Boolean)
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?"
-}
 
 /** Who's signed in, the theme switch, and sign-out. */
 export function NavUser() {
@@ -82,11 +77,8 @@ export function NavUser() {
     )
 
   const avatar = (
-    <Avatar className="rounded-md after:rounded-md">
-      <AvatarFallback className="rounded-md text-xs font-medium">
-        {initials(me.displayName)}
-      </AvatarFallback>
-    </Avatar>
+    // The name shows beside it, so the avatar itself stays out of the accessibility tree.
+    <Avatar name={me.displayName} size="sm" aria-hidden className="text-xs" />
   )
 
   return (

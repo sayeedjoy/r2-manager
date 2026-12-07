@@ -49,7 +49,8 @@ export function CommandButton() {
     <Button
       variant="outline"
       size="sm"
-      className="w-9 justify-start gap-2 px-2.5 font-normal text-muted-foreground sm:w-56"
+      // A centred square on phones (40px where touch makes every control 40px tall), the full search field from sm up.
+      className="w-8 justify-center gap-2 px-0! font-normal text-muted-foreground sm:w-56 sm:justify-start sm:px-3! pointer-coarse:w-10 pointer-coarse:sm:w-56"
       onClick={() => setPaletteOpen(true)}
       onPointerEnter={() => void loadPalette()}
       onFocus={() => void loadPalette()}

@@ -41,7 +41,7 @@ const itemVariants = cva(
       variant: {
         default: "bg-transparent",
         outline: "shadow-hair",
-        muted: "bg-surface shadow-hair",
+        muted: "bg-card",
       },
       size: {
         default: "gap-2.5 px-3 py-2.5",
@@ -143,7 +143,7 @@ function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="item-description"
       className={cn(
-        "line-clamp-2 text-left text-sm leading-normal font-normal text-ink-2 group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+        "line-clamp-2 text-left text-sm leading-normal font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-foreground",
         className
       )}
       {...props}

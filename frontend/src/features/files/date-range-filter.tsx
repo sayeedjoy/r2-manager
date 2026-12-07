@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react"
-import { format, isSameDay, isSameYear } from "date-fns"
+import { format, isSameDay, isSameYear, parseISO } from "date-fns"
 import { CalendarRange, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
@@ -26,12 +26,13 @@ interface DateRangeFilterProps {
 }
 
 // R2 stamps objects when they're written, and R2 itself dates from 2022, so earlier years only pad the dropdown.
-const FIRST_MONTH = new Date(2020, 0, 1)
+const FIRST_DAY = "2020-01-01"
 
-// R1.1: the date picker library is large and only needed once the popover opens.
-const Calendar = lazy(() =>
-  import("@/components/ui/calendar").then((m) => ({ default: m.Calendar }))
-)
+// R1.1: the date picker is only needed once the popover opens.
+const DateRangePicker = lazy(() => import("./date-range-calendar"))
+
+/** The picker speaks local calendar days as YYYY-MM-DD. */
+const toDay = (date: Date) => format(date, "yyyy-MM-dd")
 
 function matchingPreset(range: DateRange): DatePreset | undefined {
   const { from, to } = range
@@ -69,14 +70,12 @@ function describeDateRange(range: DateRange): string {
 export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
   const active = isDateRangeActive(value)
   const preset = matchingPreset(value)
-  const [month, setMonth] = useState<Date>(
-    () => value.to ?? value.from ?? new Date()
-  )
+  // The picker only takes a starting month, so a preset remounts it to show the month the range ends in.
+  const [calendarKey, setCalendarKey] = useState(0)
 
   function applyPreset(next: DatePreset) {
-    const range = presetRange(next)
-    onChange(range)
-    setMonth(range.to!)
+    onChange(presetRange(next))
+    setCalendarKey((key) => key + 1)
   }
 
   return (
@@ -93,14 +92,19 @@ export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
                   ? `Modified: ${describeDateRange(value)}`
                   : "Filter by date modified"
               }
+              // Square on phones: 32px, or 40px where touch makes every control at least 40px tall.
+              className={cn(
+                !active && "max-sm:w-8 max-sm:px-0! pointer-coarse:max-sm:w-10"
+              )}
             />
           }
         >
           <CalendarRange data-icon="inline-start" />
           <span
             className={cn(
-              "max-w-44 truncate",
-              !active && "text-muted-foreground"
+              "max-w-44 truncate max-sm:max-w-28",
+              // Phones show just the calendar icon until a range is picked; the trigger's aria-label still names it.
+              !active && "text-muted-foreground max-sm:sr-only"
             )}
           >
             {active ? describeDateRange(value) : "Modified"}
@@ -117,7 +121,11 @@ export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
           </Button>
         )}
       </ButtonGroup>
-      <PopoverContent align="end" className="w-auto gap-0 p-0">
+      {/* On a phone the presets and calendar can be taller than the space left, so the popover scrolls. */}
+      <PopoverContent
+        align="end"
+        className="max-h-(--available-height) w-auto gap-0 overflow-y-auto p-0"
+      >
         <div className="flex flex-col sm:flex-row">
           <ToggleGroup
             orientation="vertical"
@@ -147,22 +155,30 @@ export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
           <Suspense
             fallback={<PageLoading className="min-h-[18rem] min-w-[16.5rem]" />}
           >
-            <Calendar
-              mode="range"
-              selected={
-                value.from || value.to
-                  ? { from: value.from, to: value.to }
-                  : undefined
+            <DateRangePicker
+              key={calendarKey}
+              label="Date modified"
+              value={
+                value.from
+                  ? {
+                      from: toDay(value.from),
+                      to: value.to ? toDay(value.to) : undefined,
+                    }
+                  : null
               }
-              onSelect={(range) =>
-                onChange({ from: range?.from, to: range?.to })
+              onValueChange={(range) =>
+                onChange(
+                  range
+                    ? {
+                        from: parseISO(range.from),
+                        to: range.to ? parseISO(range.to) : undefined,
+                      }
+                    : {}
+                )
               }
-              month={month}
-              onMonthChange={setMonth}
-              captionLayout="dropdown"
-              startMonth={FIRST_MONTH}
-              endMonth={new Date()}
-              disabled={{ after: new Date() }}
+              defaultMonth={toDay(value.to ?? value.from ?? new Date())}
+              min={FIRST_DAY}
+              max={toDay(new Date())}
             />
           </Suspense>
         </div>

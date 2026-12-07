@@ -1,54 +1,98 @@
-import { mergeProps } from "@base-ui/react/merge-props"
-import { useRender } from "@base-ui/react/use-render"
-import { cva, type VariantProps } from "class-variance-authority"
+import * as React from "react"
+
+import {
+  AnimatedBadge,
+  type AnimatedBadgeStatus,
+} from "@/components/motion/animated-badge"
 import { cn } from "@/lib/utils"
 
-const badgeVariants = cva(
-  "group/badge inline-flex h-[18px] w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full px-[7px] text-xs leading-[14px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:pointer-events-none [&>svg]:size-3!",
-  {
-    variants: {
-      variant: {
-        default: "bg-raised text-ink-2 shadow-raised",
-        secondary: "bg-well text-ink-2",
-        destructive: "bg-raised text-destructive shadow-raised",
-        success:
-          "bg-green-tint text-green-ink shadow-[0_0_0_1px_color-mix(in_srgb,var(--green-ink)_14%,transparent)]",
-        outline: "text-ink-2 shadow-[0_0_0_1px_var(--border)]",
-        ghost: "text-ink-2 hover:bg-foreground/5",
-        link: "text-foreground underline decoration-edge underline-offset-3",
-        // The one blue chip, for something new or chosen.
-        brand:
-          "bg-brand-tint text-brand-ink shadow-[0_0_0_1px_color-mix(in_srgb,var(--brand-ink)_14%,transparent)]",
-        // A tiny tag after a label ("New", "Pro").
-        tag: "h-4 rounded-sm bg-brand-tint px-[5px] text-[10px] leading-4 tracking-normal text-brand-ink",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
+type BadgeVariant =
+  | "default"
+  | "secondary"
+  | "destructive"
+  | "success"
+  | "outline"
+  | "ghost"
+  | "link"
+  | "brand"
+  | "tag"
+
+const STATUS: Record<BadgeVariant, AnimatedBadgeStatus> = {
+  default: "neutral",
+  secondary: "neutral",
+  destructive: "danger",
+  success: "success",
+  outline: "neutral",
+  ghost: "neutral",
+  link: "neutral",
+  brand: "neutral",
+  tag: "neutral",
+}
+
+/* Tints on top of beUI's status pill; status text uses the AA text tokens. */
+const TONE: Record<BadgeVariant, string> = {
+  default: "border-border bg-card text-foreground",
+  secondary: "border-transparent bg-accent text-muted-foreground",
+  destructive: "text-danger-text",
+  success: "text-success-text",
+  outline: "border-border-strong bg-transparent text-muted-foreground",
+  ghost: "border-transparent bg-transparent text-muted-foreground",
+  link: "border-transparent bg-transparent text-foreground underline decoration-border-strong underline-offset-3",
+  brand: "border-primary/30 bg-card text-foreground",
+  tag: "h-4 px-1.5",
+}
+
+/* Call sites lead with an inline icon (data-icon="inline-start"); beUI takes it
+   as its icon slot so it rolls with the status. */
+function splitIcon(children: React.ReactNode) {
+  let icon: React.ReactElement | null = null
+  const rest: React.ReactNode[] = []
+  React.Children.forEach(children, (child) => {
+    if (
+      icon === null &&
+      rest.length === 0 &&
+      React.isValidElement<{ "data-icon"?: string }>(child) &&
+      child.props["data-icon"] === "inline-start"
+    ) {
+      icon = child
+      return
+    }
+    if (child != null && typeof child !== "boolean") rest.push(child)
+  })
+  return {
+    icon,
+    label: rest.length === 0 ? undefined : rest.length === 1 ? rest[0] : rest,
   }
-)
+}
 
 function Badge({
   className,
   variant = "default",
-  render,
+  children,
   ...props
-}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
-  return useRender({
-    defaultTagName: "span",
-    props: mergeProps<"span">(
-      {
-        className: cn(badgeVariants({ variant }), className),
-      },
-      props
-    ),
-    render,
-    state: {
-      slot: "badge",
-      variant,
-    },
-  })
+}: Omit<React.ComponentProps<typeof AnimatedBadge>, "status" | "size"> & {
+  variant?: BadgeVariant | null
+}) {
+  const tone = variant ?? "default"
+  const { icon, label } = splitIcon(children)
+  return (
+    <AnimatedBadge
+      data-slot="badge"
+      data-variant={tone}
+      status={STATUS[tone]}
+      size="sm"
+      icon={icon ?? undefined}
+      showIcon={icon !== null}
+      className={cn(
+        "h-5 px-2 [&_[data-badge-icon]_svg]:size-3",
+        TONE[tone],
+        className
+      )}
+      {...props}
+    >
+      {label}
+    </AnimatedBadge>
+  )
 }
 
-export { Badge, badgeVariants }
+export { Badge }
