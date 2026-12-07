@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, CircleAlert, CircleCheck, CircleSlash, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AnimatedNumber } from "@/components/animated-number";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -60,7 +61,8 @@ function Panel({ uploads }: { uploads: QueuedUpload[] }) {
           </p>
           {active.length > 0 && (
             <p className="text-xs text-muted-foreground tabular-nums">
-              {formatBytes(loaded)} of {formatBytes(total)}
+              {formatBytes(loaded)} of {formatBytes(total)} ·{" "}
+              <AnimatedNumber value={total > 0 ? Math.floor((loaded / total) * 100) : 0} suffix="%" />
             </p>
           )}
         </div>

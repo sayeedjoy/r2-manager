@@ -1,5 +1,6 @@
 import { Copy, Download, FolderInput, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AnimatedNumber } from "@/components/animated-number";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -25,7 +26,9 @@ export function BulkActionsBar({ count, onDownloadZip, onMove, onCopy, onDelete,
       aria-label="Bulk actions"
       className="absolute inset-x-0 bottom-4 z-10 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-1 overflow-x-auto rounded-xl bg-popover p-1.5 pl-3.5 text-popover-foreground shadow-lg ring-1 ring-foreground/10 transition-[opacity,translate] duration-200 ease-out-strong starting:opacity-0 motion-safe:starting:translate-y-2"
     >
-      <span className="text-sm font-medium whitespace-nowrap tabular-nums">{count} selected</span>
+      <span className="text-sm font-medium whitespace-nowrap tabular-nums">
+        <AnimatedNumber value={count} /> selected
+      </span>
       <Separator orientation="vertical" className="mx-1.5 data-vertical:h-5 data-vertical:self-auto" />
       <Button variant="ghost" size="sm" onClick={onDownloadZip}>
         <Download data-icon="inline-start" />

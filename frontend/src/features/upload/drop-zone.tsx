@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type RefObject } from "react";
+import { useState, type ReactNode, type Ref, type RefObject } from "react";
 import { UploadCloud } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { filesFromDataTransfer, filesFromFileList, type DroppedFile } from "./file-system-entries";
@@ -7,6 +7,8 @@ interface DropZoneProps {
   onFiles: (files: DroppedFile[]) => void;
   children: ReactNode;
   className?: string;
+  /** The root element, which is also the listing's scroll container in the file browser. */
+  ref?: Ref<HTMLDivElement>;
   /** Exposed so a "Select files" button elsewhere can trigger the picker (NFR-05 non-drag-and-drop alternative). */
   pickerRef?: RefObject<HTMLInputElement | null>;
   /** Exposed so a "Select folder" button can trigger the folder picker (XFER-02 fallback on browsers without folder drag-and-drop). */
@@ -18,11 +20,12 @@ interface DropZoneProps {
  * the dropped hierarchy), with conventional file/folder picker fallbacks for
  * browsers or input methods that don't support drag-and-drop.
  */
-export function DropZone({ onFiles, children, className, pickerRef, folderPickerRef }: DropZoneProps) {
+export function DropZone({ onFiles, children, className, ref, pickerRef, folderPickerRef }: DropZoneProps) {
   const [isOver, setIsOver] = useState(false);
 
   return (
     <div
+      ref={ref}
       className={cn("relative", className)}
       onDragOver={(e) => {
         e.preventDefault();

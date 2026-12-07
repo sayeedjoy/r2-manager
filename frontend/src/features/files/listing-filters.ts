@@ -49,19 +49,3 @@ export function inDateRange(entry: ObjectEntry, range: DateRange): boolean {
   if (range.to && time > endOfDay(range.to).getTime()) return false;
   return true;
 }
-
-export const PAGE_SIZES = [25, 50, 100, 200] as const;
-export type PageSize = (typeof PAGE_SIZES)[number];
-
-/** Clamps a requested page into range, so deleting the last rows of the last page lands on the new last page. */
-export function paginate<T>(items: T[], page: number, pageSize: number) {
-  const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
-  const current = Math.min(Math.max(1, page), pageCount);
-  const start = (current - 1) * pageSize;
-  return {
-    page: current,
-    pageCount,
-    start,
-    items: items.slice(start, start + pageSize),
-  };
-}

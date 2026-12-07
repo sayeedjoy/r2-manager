@@ -5,6 +5,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { DemoBanner } from "@/components/demo";
 import { AppSidebar } from "./app-sidebar";
 import { AppHeader } from "./app-header";
+import { CommandLauncher } from "@/features/command/command-launcher";
 
 /** SidebarProvider writes this cookie on every toggle but never reads it, so the collapsed state would reset on reload. */
 function sidebarWasOpen(): boolean {
@@ -25,6 +26,7 @@ export function AppShell() {
           </Suspense>
         </div>
       </SidebarInset>
+      <CommandLauncher />
     </SidebarProvider>
   );
 }

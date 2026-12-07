@@ -1,9 +1,10 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown, EllipsisVertical, type LucideIcon } from "lucide-react";
+import { TableVirtuoso, type TableComponents } from "react-virtuoso";
 import type { ObjectEntry } from "@r2-manager/shared";
 import { baseName } from "@r2-manager/shared";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -26,6 +27,7 @@ import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { FileKindIcon } from "./file-icon";
 import { typeLabel } from "./file-kind";
+import { useEntryDnd } from "./file-dnd";
 import type { Density, DisplayProperty, SortColumn, SortState } from "./view-options";
 
 export interface FileAction {
@@ -37,7 +39,7 @@ export interface FileAction {
   showFor?: (entry: ObjectEntry) => boolean;
 }
 
-interface FileTableProps {
+export interface FileTableProps {
   /** Already sorted by the page (view-options.ts sortEntries), so the table, grid and folder cards agree. */
   entries: ObjectEntry[];
   selected: Set<string>;
@@ -49,7 +51,15 @@ interface FileTableProps {
   onSort: (column: SortColumn) => void;
   properties: Record<DisplayProperty, boolean>;
   density: Density;
+  /** The element that scrolls the listing. The table renders only the rows near its viewport. */
+  scrollParent: HTMLElement;
+  /** Called when the last rows come into view, to load the next part of a long folder. */
+  onEndReached?: () => void;
+  /** Content above the table that scrolls with it (the folder cards). */
+  header?: React.ReactNode;
 }
+
+type RowContext = Pick<FileTableProps, "selected" | "onToggleSelect" | "onOpen" | "actions" | "properties">;
 
 /** Splits an entry's actions so destructive ones sit in their own group, after a separator. */
 function actionGroups(actions: FileAction[], entry: ObjectEntry): FileAction[][] {
@@ -57,10 +67,32 @@ function actionGroups(actions: FileAction[], entry: ObjectEntry): FileAction[][]
   return [visible.filter((a) => !a.destructive), visible.filter((a) => a.destructive)].filter((group) => group.length > 0);
 }
 
+// Virtuoso remounts anything whose component identity changes, so these live at module level and read the
+// per-render values from `context`.
+const COMPONENTS: TableComponents<ObjectEntry, RowContext> = {
+  Table: ({ style, children }) => (
+    <table style={style} className="w-full caption-bottom text-sm">
+      {children}
+    </table>
+  ),
+  TableHead: ({ style, children, ref }) => (
+    // Virtuoso keeps the head sticky; the cells carry the background and the bottom rule so rows don't show through.
+    <thead ref={ref} style={style} className="z-10 [&_tr]:border-b-0 [&_tr]:hover:bg-transparent">
+      {children}
+    </thead>
+  ),
+  TableBody: ({ style, children, ref }) => (
+    <tbody ref={ref} style={style}>
+      {children}
+    </tbody>
+  ),
+  TableRow: FileRow,
+};
+
 /**
- * FILE-02/FILE-06: sortable list view with multi-select, a right-click
- * context menu, and an always-visible "more actions" menu so the same
- * actions work for touch, keyboard, and assistive technology users.
+ * FILE-02/FILE-06: sortable list view with multi-select, a right-click context menu, and an always-visible "more
+ * actions" menu so the same actions work for touch, keyboard, and assistive technology users. Virtualized, so a
+ * folder of tens of thousands of keys scrolls as smoothly as one with ten.
  */
 export function FileTable({
   entries,
@@ -73,22 +105,27 @@ export function FileTable({
   onSort,
   properties,
   density,
+  scrollParent,
+  onEndReached,
+  header,
 }: FileTableProps) {
   const selectedCount = entries.filter((e) => selected.has(e.key)).length;
-  const allSelected = selectedCount === entries.length;
+  const allSelected = entries.length > 0 && selectedCount === entries.length;
   const sortProps = { sort, onSort };
 
   return (
-    // The Table's own wrapper scrolls horizontally, which would trap the sticky header. Let the listing scroll instead.
-    <div
-      className={cn(
-        "[&>[data-slot=table-container]]:overflow-visible",
-        density === "comfortable" && "[&_tbody_td]:py-3.5",
-      )}
-    >
-      <Table>
-        <TableHeader className="[&_tr]:border-b-0 [&_tr]:hover:bg-transparent">
-          <TableRow className="[&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:bg-card [&>th]:shadow-[inset_0_-1px_0_var(--color-border)]">
+    <div className={cn(density === "comfortable" && "[&_tbody_td]:py-3.5")}>
+      {header}
+      <TableVirtuoso<ObjectEntry, RowContext>
+        customScrollParent={scrollParent}
+        data={entries}
+        context={{ selected, onToggleSelect, onOpen, actions, properties }}
+        computeItemKey={(_, entry) => entry.key}
+        increaseViewportBy={{ top: 400, bottom: 600 }}
+        endReached={onEndReached}
+        components={COMPONENTS}
+        fixedHeaderContent={() => (
+          <TableRow className="[&>th]:bg-card [&>th]:shadow-[inset_0_-1px_0_var(--color-border)]">
             <TableHead className="w-10 pl-3">
               <Checkbox
                 checked={allSelected}
@@ -107,92 +144,121 @@ export function FileTable({
               <span className="sr-only">Actions</span>
             </TableHead>
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {entries.map((entry) => {
-            const name = baseName(entry.key);
-            const isSelected = selected.has(entry.key);
-            const groups = actionGroups(actions, entry);
-
-            return (
-              <ContextMenu key={entry.key}>
-                <ContextMenuTrigger
-                  render={
-                    <TableRow data-state={isSelected ? "selected" : undefined} onDoubleClick={() => onOpen(entry)} />
-                  }
-                >
-                  <TableCell className="pl-3" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-                    <Checkbox checked={isSelected} onCheckedChange={() => onToggleSelect(entry.key)} aria-label={`Select ${name}`} />
-                  </TableCell>
-                  {/* max-w-0 + w-full lets the name column take the leftover width and truncate instead of widening the table. */}
-                  <TableCell className="w-full max-w-0">
-                    <button
-                      type="button"
-                      title={name}
-                      onClick={() => onOpen(entry)}
-                      className="flex max-w-full items-center gap-2.5 rounded-sm text-left underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                    >
-                      <FileKindIcon entry={entry} className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="truncate font-medium">{name}</span>
-                    </button>
-                  </TableCell>
-                  {properties.type && (
-                    <TableCell className="hidden sm:table-cell">
-                      <Badge variant="outline" className="rounded-sm px-1.5 text-[0.6875rem] text-muted-foreground">
-                        {typeLabel(entry)}
-                      </Badge>
-                    </TableCell>
-                  )}
-                  {properties.size && (
-                    <TableCell className="text-muted-foreground tabular-nums">
-                      {entry.type === "file" ? formatBytes(entry.size) : "—"}
-                    </TableCell>
-                  )}
-                  {properties.modified && (
-                    <TableCell className="hidden text-muted-foreground md:table-cell">
-                      {entry.lastModified ? <RelativeTime value={entry.lastModified} /> : "—"}
-                    </TableCell>
-                  )}
-                  <TableCell className="pr-3 text-right" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${name}`} />}>
-                        <EllipsisVertical />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-44">
-                        {groups.map((group, i) => (
-                          <DropdownMenuGroup key={i}>
-                            {i > 0 && <DropdownMenuSeparator />}
-                            {group.map(({ label, icon: ActionIcon, destructive, onSelect }) => (
-                              <DropdownMenuItem key={label} variant={destructive ? "destructive" : "default"} onClick={() => onSelect(entry)}>
-                                {ActionIcon && <ActionIcon />}
-                                {label}
-                              </DropdownMenuItem>
-                            ))}
-                          </DropdownMenuGroup>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </ContextMenuTrigger>
-                <ContextMenuContent className="w-44">
-                  {groups.map((group, i) => (
-                    <ContextMenuGroup key={i}>
-                      {i > 0 && <ContextMenuSeparator />}
-                      {group.map(({ label, icon: ActionIcon, destructive, onSelect }) => (
-                        <ContextMenuItem key={label} variant={destructive ? "destructive" : "default"} onClick={() => onSelect(entry)}>
-                          {ActionIcon && <ActionIcon />}
-                          {label}
-                        </ContextMenuItem>
-                      ))}
-                    </ContextMenuGroup>
-                  ))}
-                </ContextMenuContent>
-              </ContextMenu>
-            );
-          })}
-        </TableBody>
-      </Table>
+        )}
+        itemContent={(_, entry, ctx) => <RowCells entry={entry} ctx={ctx} />}
+      />
     </div>
+  );
+}
+
+/** The `tr`: context menu, drag source, and (for folders) drop target. Its cells come from RowCells. */
+function FileRow({
+  item: entry,
+  context: ctx,
+  children,
+  style,
+  ...rest
+}: React.ComponentProps<NonNullable<TableComponents<ObjectEntry, RowContext>["TableRow"]>>) {
+  const { ref, dragListeners, isDragged, isDropTarget } = useEntryDnd(entry);
+  const groups = actionGroups(ctx.actions, entry);
+
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger
+        render={
+          <TableRow
+            {...rest}
+            ref={ref}
+            style={style}
+            {...dragListeners}
+            data-state={ctx.selected.has(entry.key) ? "selected" : undefined}
+            data-drop-target={isDropTarget || undefined}
+            onDoubleClick={() => ctx.onOpen(entry)}
+            className={cn(
+              "transition-[background-color,opacity] duration-100 data-drop-target:bg-primary/10 data-drop-target:outline-2 data-drop-target:-outline-offset-2 data-drop-target:outline-primary",
+              isDragged && "opacity-40",
+            )}
+          />
+        }
+      >
+        {children}
+      </ContextMenuTrigger>
+      <ContextMenuContent className="w-44">
+        {groups.map((group, i) => (
+          <ContextMenuGroup key={i}>
+            {i > 0 && <ContextMenuSeparator />}
+            {group.map(({ label, icon: ActionIcon, destructive, onSelect }) => (
+              <ContextMenuItem key={label} variant={destructive ? "destructive" : "default"} onClick={() => onSelect(entry)}>
+                {ActionIcon && <ActionIcon />}
+                {label}
+              </ContextMenuItem>
+            ))}
+          </ContextMenuGroup>
+        ))}
+      </ContextMenuContent>
+    </ContextMenu>
+  );
+}
+
+function RowCells({ entry, ctx }: { entry: ObjectEntry; ctx: RowContext }) {
+  const name = baseName(entry.key);
+  const isSelected = ctx.selected.has(entry.key);
+  const groups = actionGroups(ctx.actions, entry);
+  const { properties } = ctx;
+
+  return (
+    <>
+      <TableCell className="pl-3" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+        <Checkbox checked={isSelected} onCheckedChange={() => ctx.onToggleSelect(entry.key)} aria-label={`Select ${name}`} />
+      </TableCell>
+      {/* max-w-0 + w-full lets the name column take the leftover width and truncate instead of widening the table. */}
+      <TableCell className="w-full max-w-0">
+        <button
+          type="button"
+          title={name}
+          onClick={() => ctx.onOpen(entry)}
+          className="flex max-w-full items-center gap-2.5 rounded-sm text-left underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <FileKindIcon entry={entry} className="size-4 shrink-0 text-muted-foreground" />
+          <span className="truncate font-medium">{name}</span>
+        </button>
+      </TableCell>
+      {properties.type && (
+        <TableCell className="hidden sm:table-cell">
+          <Badge variant="outline" className="rounded-sm px-1.5 text-[0.6875rem] text-muted-foreground">
+            {typeLabel(entry)}
+          </Badge>
+        </TableCell>
+      )}
+      {properties.size && (
+        <TableCell className="text-muted-foreground tabular-nums">{entry.type === "file" ? formatBytes(entry.size) : "—"}</TableCell>
+      )}
+      {properties.modified && (
+        <TableCell className="hidden text-muted-foreground md:table-cell">
+          {entry.lastModified ? <RelativeTime value={entry.lastModified} /> : "—"}
+        </TableCell>
+      )}
+      <TableCell className="pr-3 text-right" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${name}`} />}>
+            <EllipsisVertical />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            {groups.map((group, i) => (
+              <DropdownMenuGroup key={i}>
+                {i > 0 && <DropdownMenuSeparator />}
+                {group.map(({ label, icon: ActionIcon, destructive, onSelect }) => (
+                  <DropdownMenuItem key={label} variant={destructive ? "destructive" : "default"} onClick={() => onSelect(entry)}>
+                    {ActionIcon && <ActionIcon />}
+                    {label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </TableCell>
+    </>
   );
 }
 

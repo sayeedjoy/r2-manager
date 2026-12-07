@@ -1,7 +1,18 @@
 /* eslint-disable react-refresh/only-export-components */
 import { lazy, Suspense, type ReactNode } from "react";
-// Type-only: the stack itself loads on demand (see toaster-stack.tsx), so its animation library stays out of the first load.
-import type { ToastInput } from "@/components/motion/animated-toast-stack";
+export type ToastStatus = "neutral" | "info" | "loading" | "success" | "warning" | "error";
+
+export interface ToastInput {
+  id?: string;
+  title: ReactNode;
+  description?: ReactNode;
+  status?: ToastStatus;
+  icon?: ReactNode;
+  action?: { label: ReactNode; onClick: () => void };
+  /** Milliseconds before it closes itself; 0 keeps it open. */
+  duration?: number;
+  dismissible?: boolean;
+}
 
 type ToastMessage = string | { title: ReactNode; description?: ReactNode };
 
@@ -14,8 +25,8 @@ interface ToastBridge {
 export const DEFAULT_TOAST_DURATION = 5000;
 const DEFAULT_DURATION = DEFAULT_TOAST_DURATION;
 
-// The stack keeps its toasts in React state inside <Toaster>. Calls made before it mounts (or before
-// its code has loaded) wait here.
+// The renderer (Sonner, in toaster-stack.tsx) loads on demand to keep it out of the first load.
+// Calls made before it mounts (or before its code has loaded) wait here.
 let bridge: ToastBridge | null = null;
 const pending: ((b: ToastBridge) => void)[] = [];
 

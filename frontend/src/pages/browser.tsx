@@ -3,7 +3,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
+  CornerLeftUp,
   Download,
+  Folder,
   Eye,
   File as FileIcon,
   FolderOpen,
@@ -61,19 +63,16 @@ import { LISTING_LOAD_STEP, useListing } from "@/hooks/use-listing";
 import { useUploadQueue } from "@/features/upload/upload-queue";
 import { DropZone } from "@/features/upload/drop-zone";
 import { filesFromDataTransfer, type DroppedFile } from "@/features/upload/file-system-entries";
-import { FileTable, type FileAction } from "@/features/files/file-table";
-import { FileGrid } from "@/features/files/file-grid";
+import type { FileAction } from "@/features/files/file-table";
 import { BulkActionsBar } from "@/features/files/bulk-actions-bar";
 import { useFileClipboard, type FileClipboard } from "@/features/files/file-clipboard";
 import { transferEntries } from "@/features/files/transfer";
-import { FolderCards } from "@/features/files/folder-cards";
 import { fileCategory, TYPE_FILTERS, type TypeFilter } from "@/features/files/file-kind";
 import { nextSort, readViewOptions, sortEntries, writeViewOptions, type ViewOptions } from "@/features/files/view-options";
 import { ViewOptionsPopover } from "@/features/files/view-options-popover";
 import { DateRangeFilter } from "@/features/files/date-range-filter";
-import { ListingPagination } from "@/features/files/listing-pagination";
-import { inDateRange, isDateRangeActive, paginate, PAGE_SIZES, type DateRange } from "@/features/files/listing-filters";
-import { cn } from "@/lib/utils";
+import { inDateRange, isDateRangeActive, type DateRange } from "@/features/files/listing-filters";
+import { useRegisterCommands, type PaletteCommand } from "@/features/command/commands";
 
 // R1.1: these only mount while open, so their code (and heavy libraries such as the Markdown
 // renderer in the preview) loads the first time one is opened, not with the page.
@@ -84,6 +83,11 @@ const PreviewSheet = lazy(() => import("@/features/preview/preview-sheet").then(
 const EditorDialog = lazy(() => import("@/features/editor/editor-dialog").then((m) => ({ default: m.EditorDialog })));
 const MetadataDialog = lazy(() => import("@/features/metadata/metadata-dialog").then((m) => ({ default: m.MetadataDialog })));
 
+// R1.1: the table and grid (virtualization, drag and drop) are their own chunk. The import starts when this module
+// runs, so it downloads alongside the folder listing request and is usually ready before the listing is.
+const listingViewModule = import("@/features/files/listing-view");
+const ListingView = lazy(() => listingViewModule);
+
 type ViewMode = "list" | "grid";
 const VIEW_STORAGE_KEY = "r2-manager:browser-view";
 
@@ -93,6 +97,14 @@ function readViewPreference(): ViewMode {
     return localStorage.getItem(VIEW_STORAGE_KEY) === "grid" ? "grid" : "list";
   } catch {
     return "list";
+  }
+}
+
+function writeViewPreference(view: ViewMode) {
+  try {
+    localStorage.setItem(VIEW_STORAGE_KEY, view);
+  } catch {
+    // Not persisting the preference is fine.
   }
 }
 
@@ -133,8 +145,8 @@ export function BrowserPage() {
   const [filter, setFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [dateRange, setDateRange] = useState<DateRange>({});
-  const [page, setPage] = useState(1);
-  const listingTopRef = useRef<HTMLDivElement>(null);
+  // The listing scrolls inside the drop zone; the virtualized table and grid measure against it.
+  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const [viewOptions, setViewOptions] = useState<ViewOptions>(readViewOptions);
   const [moveCopyMode, setMoveCopyMode] = useState<"move" | "copy" | null>(null);
   const [dialogBusy, setDialogBusy] = useState(false);
@@ -151,16 +163,13 @@ export function BrowserPage() {
     setFilter("");
     setTypeFilter("all");
     setDateRange({});
-    setPage(1);
   }
 
-  // Narrowing or reordering the list starts again from its first page, where the best matches now are.
-  const pageScope = `${filter}|${typeFilter}|${dateRange.from?.getTime()}|${dateRange.to?.getTime()}|${viewOptions.sort.column}:${viewOptions.sort.dir}|${viewOptions.pageSize}`;
-  const [lastPageScope, setLastPageScope] = useState(pageScope);
-  if (lastPageScope !== pageScope) {
-    setLastPageScope(pageScope);
-    setPage(1);
-  }
+  // Narrowing or reordering the list starts again from the top, where the best matches now are.
+  const listScope = `${location}|${filter}|${typeFilter}|${dateRange.from?.getTime()}|${dateRange.to?.getTime()}|${viewOptions.sort.column}:${viewOptions.sort.dir}`;
+  useEffect(() => {
+    scrollEl?.scrollTo({ top: 0 });
+  }, [listScope, scrollEl]);
 
   // "/" jumps to the filter, as in most file and code browsers.
   useEffect(() => {
@@ -175,12 +184,41 @@ export function BrowserPage() {
 
   function changeView(next: ViewMode) {
     setView(next);
-    try {
-      localStorage.setItem(VIEW_STORAGE_KEY, next);
-    } catch {
-      // Not persisting the preference is fine.
-    }
+    writeViewPreference(next);
   }
+
+  // NFR-05: what the ⌘K palette offers while this folder is open. Only stable setters, refs and navigate are used,
+  // so the list only changes with the folder, its subfolders and the view.
+  const subfolders = useMemo(() => (data?.entries ?? []).filter((e) => e.type === "folder"), [data]);
+  const paletteCommands = useMemo<PaletteCommand[]>(() => {
+    const here = "This folder";
+    const nextView: ViewMode = view === "list" ? "grid" : "list";
+    const commands: PaletteCommand[] = [
+      { id: "here:upload", group: here, label: "Upload files", icon: Upload, run: () => setUploadOpen(true) },
+      { id: "here:upload-folder", group: here, label: "Upload folder", icon: FolderUp, run: () => folderInputRef.current?.click() },
+      { id: "here:new-folder", group: here, label: "New folder", icon: FolderPlus, keywords: ["create", "mkdir"], run: () => setNewFolderOpen(true) },
+      { id: "here:filter", group: here, label: "Search this folder", icon: Search, keywords: ["filter", "find"], shortcut: "/", run: () => filterInputRef.current?.focus() },
+      {
+        id: "here:view",
+        group: here,
+        label: nextView === "grid" ? "Switch to grid view" : "Switch to list view",
+        icon: nextView === "grid" ? LayoutGrid : List,
+        keywords: ["layout", "view"],
+        run: () => {
+          setView(nextView);
+          writeViewPreference(nextView);
+        },
+      },
+    ];
+    if (prefix) {
+      commands.push({ id: "here:up", group: here, label: "Go to parent folder", icon: CornerLeftUp, keywords: ["up", "back"], run: () => navigate(bucketPath(bucket, parentPrefix(prefix))) });
+    }
+    for (const folder of subfolders) {
+      commands.push({ id: `folder:${folder.key}`, group: "Folders here", label: baseName(folder.key), icon: Folder, keywords: ["open", "folder"], run: () => navigate(bucketPath(bucket, folder.key)) });
+    }
+    return commands;
+  }, [bucket, prefix, subfolders, view, navigate]);
+  useRegisterCommands("browser", paletteCommands);
 
   function changeViewOptions(next: ViewOptions) {
     setViewOptions(next);
@@ -206,16 +244,14 @@ export function BrowserPage() {
     return sortEntries(matches, viewOptions.sort);
   }, [data, filter, typeFilter, dateRange, viewOptions.sort]);
 
-  // FILE-01: the loaded listing is paged locally, so the page count is exact and "Last" is one click.
-  const paged = useMemo(
-    () => paginate(filteredEntries, page, viewOptions.pageSize),
-    [filteredEntries, page, viewOptions.pageSize],
-  );
-  const pageEntries = paged.items;
+  const filtersActive = !!filter.trim() || typeFilter !== "all" || isDateRangeActive(dateRange);
 
-  function goToPage(next: number) {
-    setPage(next);
-    listingTopRef.current?.scrollIntoView({ block: "nearest" });
+  /**
+   * FILE-01: infinite scroll. Reaching the end of an unfiltered list loads the next part of a capped folder. While
+   * filtering, the bar below asks first, so a narrow search can't walk a huge folder on its own.
+   */
+  function handleEndReached() {
+    if (capped && !filtersActive) loadMore();
   }
 
   // PREV-01: the image preview steps through the images shown in this folder, in the same filter and sort order.
@@ -239,11 +275,11 @@ export function BrowserPage() {
     return parts.join(" · ");
   }, [data, isLoadingMore]);
 
-  /** The header checkbox and Ctrl/⌘+A act on the page in view. Picks on other pages stay selected. */
+  /** The header checkbox and Ctrl/⌘+A act on everything the filters show. */
   function setAllSelected(checked: boolean) {
     setSelected((prev) => {
       const next = new Set(prev);
-      for (const e of pageEntries) {
+      for (const e of filteredEntries) {
         if (checked) next.add(e.key);
         else next.delete(e.key);
       }
@@ -302,7 +338,7 @@ export function BrowserPage() {
   // follow the platform's own shortcuts and leave copying selected text to the browser.
   const onSelectAllKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.key.toLowerCase() !== "a" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
-    if (!isListingShortcutTarget(event.target) || pageEntries.length === 0) return;
+    if (!isListingShortcutTarget(event.target) || filteredEntries.length === 0) return;
     event.preventDefault();
     setAllSelected(true);
   });
@@ -384,6 +420,25 @@ export function BrowserPage() {
     } finally {
       pastingRef.current = false;
       // A move also changes the folder it came from, so refresh every listing, not just this one.
+      qc.invalidateQueries({ queryKey: ["listing"] });
+      setSelected(new Set());
+    }
+  }
+
+  /** FILE-05: drag-to-move. The drop target already refused a folder into itself and items onto their own folder. */
+  async function moveInto(entries: ObjectEntry[], destPrefix: string) {
+    const summary = entries.length === 1 ? `"${baseName(entries[0].key)}"` : pluralize(entries.length, "item");
+    const dest = destPrefix ? `"${baseName(destPrefix)}"` : bucket;
+    try {
+      await toast.promise(transferEntries({ mode: "move", sourceBucket: bucket, entries, destBucket: bucket, destPrefix }), {
+        loading: `Moving ${summary} to ${dest}…`,
+        success: `Moved ${summary} to ${dest}`,
+        // NFR-09: tree ops aren't atomic, so some items may already have been moved.
+        error: (err: unknown) => ({ title: "Move stopped partway", description: err instanceof Error ? err.message : undefined }),
+      });
+    } catch {
+      // The toast already reports the failure; the refresh below shows what made it.
+    } finally {
       qc.invalidateQueries({ queryKey: ["listing"] });
       setSelected(new Set());
     }
@@ -580,44 +635,31 @@ export function BrowserPage() {
         </EmptyContent>
       </Empty>
     );
-  } else if (view === "list") {
-    const folders = filteredEntries.filter((e) => e.type === "folder");
-    // Cards are shortcuts for folders mixed in among files. When the list is all folders, they'd only repeat it, and
-    // past the first page they'd push the page's own rows down.
-    const showFolderCards = paged.page === 1 && folders.length > 0 && folders.length < filteredEntries.length;
+  } else if (scrollEl) {
     listing = (
-      <>
-        {showFolderCards && (
-          <section aria-labelledby="folders-heading" className="flex flex-col gap-2 px-3 pt-3">
-            <h2 id="folders-heading" className="text-xs font-medium text-muted-foreground">
-              Folders
-            </h2>
-            <FolderCards folders={folders} onOpen={handleOpen} />
-          </section>
-        )}
-        <section aria-labelledby={showFolderCards ? "items-heading" : undefined} className={cn(showFolderCards && "pt-4")}>
-          {showFolderCards && (
-            <h2 id="items-heading" className="px-3 pb-1 text-xs font-medium text-muted-foreground">
-              All items
-            </h2>
-          )}
-          <FileTable
-            entries={pageEntries}
-            selected={selected}
-            onToggleSelect={toggleSelect}
-            onSelectAll={setAllSelected}
-            onOpen={handleOpen}
-            actions={actions}
-            sort={viewOptions.sort}
-            onSort={(column) => changeViewOptions({ ...viewOptions, sort: nextSort(viewOptions.sort, column) })}
-            properties={viewOptions.properties}
-            density={viewOptions.density}
-          />
-        </section>
-      </>
+      <Suspense fallback={<ListingSkeleton />}>
+        <ListingView
+          view={view}
+          bucket={bucket}
+          prefix={prefix}
+          entries={filteredEntries}
+          selected={selected}
+          onToggleSelect={toggleSelect}
+          onSelectAll={setAllSelected}
+          onOpen={handleOpen}
+          actions={actions}
+          sort={viewOptions.sort}
+          onSort={(column) => changeViewOptions({ ...viewOptions, sort: nextSort(viewOptions.sort, column) })}
+          properties={viewOptions.properties}
+          density={viewOptions.density}
+          scrollParent={scrollEl}
+          onEndReached={handleEndReached}
+          onMoveInto={moveInto}
+        />
+      </Suspense>
     );
   } else {
-    listing = <FileGrid bucket={bucket} entries={pageEntries} selected={selected} onToggleSelect={toggleSelect} onOpen={handleOpen} />;
+    listing = <ListingSkeleton />;
   }
 
   return (
@@ -722,9 +764,9 @@ export function BrowserPage() {
             onFiles={handleFiles}
             pickerRef={fileInputRef}
             folderPickerRef={folderInputRef}
+            ref={setScrollEl}
             className="flex min-h-0 flex-1 flex-col overflow-auto"
           >
-            <div ref={listingTopRef} />
             {listing}
           </DropZone>
           <BulkActionsBar
@@ -736,28 +778,15 @@ export function BrowserPage() {
             onClear={() => setSelected(new Set())}
           />
         </div>
-        {capped && (
+        {capped && filtersActive && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t bg-muted/40 px-3 py-2 text-sm">
             <p className="mr-auto text-muted-foreground">
-              Only the first {data?.entries.length.toLocaleString()} items are loaded. Search, filters, sorting and pages
-              cover those.
+              Filters cover the first {data?.entries.length.toLocaleString()} items loaded so far.
             </p>
             <Button variant="outline" size="sm" onClick={loadMore}>
               Load {LISTING_LOAD_STEP.toLocaleString()} more
             </Button>
           </div>
-        )}
-        {filteredEntries.length > PAGE_SIZES[0] && (
-          <ListingPagination
-            page={paged.page}
-            pageCount={paged.pageCount}
-            pageSize={viewOptions.pageSize}
-            start={paged.start}
-            shown={pageEntries.length}
-            total={filteredEntries.length}
-            onPageChange={goToPage}
-            onPageSizeChange={(pageSize) => changeViewOptions({ ...viewOptions, pageSize })}
-          />
         )}
       </div>
 

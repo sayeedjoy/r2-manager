@@ -39,8 +39,11 @@ function CommandDialog({
   children,
   className,
   showCloseButton = false,
+  finalFocus,
   ...props
 }: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
+  /** Passed to the popup: where focus goes on close (false leaves it where a command put it). */
+  finalFocus?: React.ComponentProps<typeof DialogContent>["finalFocus"]
   title?: string
   description?: string
   className?: string
@@ -59,6 +62,7 @@ function CommandDialog({
           className
         )}
         showCloseButton={showCloseButton}
+        finalFocus={finalFocus}
       >
         {children}
       </DialogContent>

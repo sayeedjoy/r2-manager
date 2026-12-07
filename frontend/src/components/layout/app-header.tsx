@@ -5,9 +5,10 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { FileBreadcrumbs } from "@/features/files/breadcrumbs";
+import { CommandButton } from "@/features/command/command-launcher";
+import { MOD_KEY } from "@/features/command/commands";
 import { NAV_SECTIONS } from "./nav";
 
-const MOD_KEY = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘" : "Ctrl";
 
 /** The top bar of every page: sidebar toggle, then where you are. */
 export function AppHeader() {
@@ -27,9 +28,12 @@ export function AppHeader() {
       {crumbs && (
         <>
           <Separator orientation="vertical" className="mr-1 data-vertical:h-4 data-vertical:self-auto" />
-          {crumbs}
+          <div className="min-w-0 flex-1">{crumbs}</div>
         </>
       )}
+      <div className="ml-auto shrink-0">
+        <CommandButton />
+      </div>
     </header>
   );
 }
