@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -232,17 +232,21 @@ export function BrowserPage() {
 
   // FILE-02: name, type and date filtering within the current (already loaded) location, in the order the View menu
   // set. Everything downstream (pages, table, grid, gallery, copy) works on this one list, so they always agree.
+  // R5.6: sort once per listing or sort change, then filter the sorted list, so a keystroke only filters
+  // (10,000 entries: 23.5 ms -> 0.1 ms when the box is cleared, 6.9 -> 0.8 ms on the first letter). Filtering keeps the
+  // order, and the sort ends on a name tiebreak, so the result is the same as filtering first.
+  const sortedEntries = useMemo(() => (data ? sortEntries(data.entries, viewOptions.sort) : []), [data, viewOptions.sort]);
+  // The input stays responsive while a big folder is being filtered.
+  const deferredFilter = useDeferredValue(filter);
   const filteredEntries = useMemo(() => {
-    if (!data) return [];
-    const needle = filter.trim().toLowerCase();
-    const matches = data.entries.filter(
+    const needle = deferredFilter.trim().toLowerCase();
+    return sortedEntries.filter(
       (e) =>
         (!needle || baseName(e.key).toLowerCase().includes(needle)) &&
         (typeFilter === "all" || fileCategory(e) === typeFilter) &&
         inDateRange(e, dateRange),
     );
-    return sortEntries(matches, viewOptions.sort);
-  }, [data, filter, typeFilter, dateRange, viewOptions.sort]);
+  }, [sortedEntries, deferredFilter, typeFilter, dateRange]);
 
   const filtersActive = !!filter.trim() || typeFilter !== "all" || isDateRangeActive(dateRange);
 

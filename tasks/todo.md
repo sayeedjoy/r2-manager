@@ -246,7 +246,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Verify: `use-listing.test.tsx` stays green. Switching tabs and back makes no listing request (Network panel).
   - Files: `frontend/src/main.tsx`, `frontend/src/hooks/use-listing.ts`, `frontend/src/features/files/folder-picker.tsx`. Size: S. Depends on: T1.
 
-- [ ] **T26: Responsive filter typing and row selection (R5.6)**
+- [x] **T26: Responsive filter typing and row selection (R5.6)**
   - Acceptance:
     - Sorting is memoized on data and sort only, and filtering runs after it.
     - The filter input uses `useDeferredValue`.
