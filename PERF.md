@@ -1,0 +1,36 @@
+# Performance ledger
+
+Every measured attempt from the performance pass ([spec](docs/specs/performance.md), [tasks](tasks/todo.md)), whether it was kept or reverted. Read this before trying an optimization, so an idea that already failed isn't tried again.
+
+## Method
+
+- **Bundle sizes** are deterministic. One production build (`vite build`) per change, read from Vite's output. "First-load JS" is what `dist/index.html` loads before any lazy chunk, gzipped. `frontend/scripts/check-size.mjs` measures it; its numbers come out about 1% lower than Vite's because Node uses a different gzip level.
+- **Timings against storage** use the `r2m-perf-test` bucket only. Each is 3 runs on the same machine and connection, reported as the median, with the spread (max − min) alongside. A change is kept only if its gain is larger than the spread.
+- A change that makes no measurable difference is **reverted**, and the revert is logged here too.
+
+## First load
+
+| Change | Before → After (first-load JS, gzipped) | Verdict | Why |
+|---|---|---|---|
+| Baseline | 1,234.03 kB minified / **380.24 kB** gzipped, one chunk | – | No code splitting at all. |
+| T4: load admin, account and sign-in routes on demand | 380.24 → **350.36 kB** | kept | −29.9 kB. Ten pages and `input-otp` moved out. |
+| T5a: load the six browser dialogs and the Preview on demand; load the toast stack on demand | 350.36 → **238.85 kB** | kept | −111.5 kB. `motion` (~470 kB raw), the Markdown renderer, the dialogs and the date picker moved out. |
+| T5b: mark `@r2-manager/shared` as `"sideEffects": false` | 238.85 → **237.68 kB** | kept | −1.2 kB. Small, because `auth.ts` still pulled in zod (see T5c). Costs nothing and lets T5c work. |
+| T5c: move the zod-free auth helpers to `shared/src/auth-mode.ts` | 237.68 → **223.66 kB** | kept | −14.0 kB. The first load no longer includes zod or any request schema. |
+
+**Where the remaining 223.66 kB goes** (decoded from the source map, minified bytes): react-dom 202 KB (29.5%), @base-ui/react 173 KB (25.2%), the app's ui components 52 KB, react-router 39 KB, @tanstack/query-core 32 KB, `cn`/tailwind-merge 25 KB, date-fns 21 KB, lucide-react 20 KB. Nearly all of this is the framework that the file browser needs on its first render.
+
+## Dokploy delivery (T6)
+
+Verified with `curl` against the Node entry in demo mode:
+
+| Request | Before | After |
+|---|---|---|
+| `/assets/index-*.js` | uncompressed, no `Cache-Control` | `gzip`, `public, max-age=31536000, immutable` |
+| `/` (`index.html`) | no `Cache-Control` | `no-cache` (under the 1 KB gzip threshold, so sent as is) |
+| `/api/v1/auth/status` (JSON) | uncompressed | `gzip` |
+| `/api/v1/objects/content` (user file) | uncompressed | uncompressed (excluded on purpose) |
+
+## Uploads, Folder operations, delivery
+
+Waiting on the `r2m-perf-test` bucket (T7).

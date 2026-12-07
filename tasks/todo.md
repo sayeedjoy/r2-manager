@@ -3,15 +3,18 @@
 Spec: [docs/specs/performance.md](../docs/specs/performance.md) · Plan: [tasks/plan.md](plan.md)
 
 > **Status, 2026-12-07:**
-> - T2, T4, T5 and T6 are written and verified, but **not committed** yet: they wait for your in-progress work to be committed first.
-> - T3's script and workflow are written. Still pending: the size-budget decision, and the `check:size` entry in `frontend/package.json` (that file has your uncommitted edits).
-> - Blocked: applying T2's migration locally (Docker isn't running), and T7 onward (needs the `r2m-perf-test` bucket).
+> - T1–T6 are committed on `perf/pass-1`. The first-load budget is now 230 KB (you chose option (a)); the current first load is 224 KB.
+> - Still open from Phase 0–1:
+>   - T2's migration hasn't been applied to a real Postgres (Docker isn't running).
+>   - CI's format step fails until the whole repo is formatted with oxfmt (263 of 272 files aren't yet).
+>   - Checkpoint B's Lighthouse run and browser click-through haven't been done (no browser here).
+> - Blocked: T7 onward needs the `r2m-perf-test` bucket. Until then, the tasks that need no storage measurements (T20, T23–T25, T27, T28, T30) go first.
 
 Every task finishes with `pnpm check` green and one commit. `perf:` tasks also record their before and after numbers in `PERF.md`; a change that makes no measurable difference is reverted, and the revert is recorded too.
 
 ## Phase 0: Setup and blockers
 
-- [ ] **T1: Create the branch and the results ledger**
+- [x] **T1: Create the branch and the results ledger**
   - Acceptance:
     - `perf/pass-1` is branched off `main`, after your in-progress work is committed.
     - `PERF.md` exists with the method (3 runs, median, spread) and the bundle baseline: 1,234 KB / 380 KB gzipped.
@@ -19,14 +22,14 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Verify: `git log --oneline -3`, `git status` is clean.
   - Files: `PERF.md`. Size: XS. Depends on: your commit of the in-progress work.
 
-- [ ] **T2: Store the upload size as a 64-bit integer (R0.1)**
+- [x] **T2: Store the upload size as a 64-bit integer (R0.1)**
   - Acceptance:
     - `upload_sessions.size` is `bigint` (number mode), with a migration generated.
     - Creating an upload of 3 GiB inserts without error.
   - Verify: `pnpm db:generate && pnpm db:migrate` against local Postgres. Then call `POST /uploads` with `size: 3221225472` and get a 200.
   - Files: `server/src/db/schema.ts`, `server/src/db/migrations/*`. Size: XS. Depends on: T1.
 
-- [ ] **T3: Add CI and the bundle-size check (R0.2, R1.2)**
+- [x] **T3: Add CI and the bundle-size check (R0.2, R1.2)**
   - Acceptance:
     - `.github/workflows/ci.yml` runs install, `pnpm check`, `pnpm format:check`, `pnpm build` and `pnpm --filter frontend check:size` on push and pull request.
     - `check:size` gzips the JS that `index.html` loads on first visit (entry plus modulepreload) and fails when it's over 230 KB.
@@ -40,7 +43,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
 
 ## Phase 1: First load (R1)
 
-- [ ] **T4: Load routes on demand**
+- [x] **T4: Load routes on demand**
   - Acceptance:
     - The admin pages, account, login, setup, forgot-password and reset-password are `React.lazy`, inside `Suspense` with the existing loading state.
     - Signing in and every admin page still work.
@@ -50,14 +53,14 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
     - Record the size delta.
   - Files: `frontend/src/App.tsx`, possibly one fallback component. Size: S. Depends on: T3.
 
-- [ ] **T5: Load heavy dialogs on demand**
+- [x] **T5: Load heavy dialogs on demand**
   - Acceptance:
     - `PreviewSheet`, `EditorDialog`, `UploadDialog`, `MoveCopyDialog`, `ShareDialog`, `MetadataDialog` and the Calendar inside `date-range-filter` load when first opened.
     - `check:size` passes (≤ 230 KB gzipped).
   - Verify: `check:size` passes. Each dialog opens and works in `pnpm dev`. Record the size delta.
   - Files: `frontend/src/pages/browser.tsx`, `frontend/src/features/files/date-range-filter.tsx`, `frontend/src/main.tsx` (if the toaster moves). Size: M. Depends on: T4.
 
-- [ ] **T6: Compress and cache the frontend on Dokploy (R1.3, R1.4)**
+- [x] **T6: Compress and cache the frontend on Dokploy (R1.3, R1.4)**
   - Acceptance:
     - The Node entry gzips the built frontend and JSON API responses, but not `/api/v1/objects/content` or `/s/*`.
     - `/assets/*` gets `public, max-age=31536000, immutable`. `index.html` gets `no-cache`.
