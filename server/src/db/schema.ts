@@ -3,6 +3,7 @@ import {
   text,
   timestamp,
   integer,
+  bigint,
   boolean,
   jsonb,
   uuid,
@@ -115,7 +116,9 @@ export const uploadSessions = pgTable("upload_sessions", {
   bucket: text("bucket").notNull(),
   key: text("key").notNull(),
   r2UploadId: text("r2_upload_id").notNull(),
-  size: integer("size").notNull(),
+  // XFER-03: bigint, because uploads go up to 5 GiB by default and a 32-bit integer stops at ~2 GiB.
+  // "number" mode is exact up to 2^53 bytes, far past any R2 object.
+  size: bigint("size", { mode: "number" }).notNull(),
   partSize: integer("part_size").notNull(),
   totalParts: integer("total_parts").notNull(),
   status: text("status", { enum: ["pending", "completed", "aborted", "expired"] }).notNull().default("pending"),
