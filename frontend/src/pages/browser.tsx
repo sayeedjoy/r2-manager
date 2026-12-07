@@ -169,12 +169,12 @@ const MetadataDialog = lazy(() =>
 
 // R1.1: the table and grid (virtualization, drag and drop) are their own chunk. The import starts when this module
 // runs, so it downloads alongside the folder listing request and is usually ready before the listing is.
-// If that early download fails, it's ignored here and the first render downloads it again.
-const loadListingView = retryableImport(
+// If that early download fails, the render downloads it again instead of showing the failure.
+const listingViewChunk = retryableImport(
   () => import("@/features/files/listing-view")
 )
-loadListingView().catch(() => {})
-const ListingView = lazy(loadListingView)
+listingViewChunk.prefetch()
+const ListingView = lazy(listingViewChunk.load)
 
 type ViewMode = "list" | "grid"
 const VIEW_STORAGE_KEY = "r2-manager:browser-view"

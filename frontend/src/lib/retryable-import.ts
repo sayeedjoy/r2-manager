@@ -1,15 +1,28 @@
 /**
- * R1.1: wraps a dynamic import so it can start early (a prefetch) and be reused by React.lazy. A successful
- * download is shared; a failed one is forgotten, so the next call downloads again instead of handing back the same
- * rejection for the rest of the visit.
+ * R1.1: a code chunk that starts downloading early and is then rendered through React.lazy. React.lazy keeps the
+ * first result it gets for the rest of the visit, so a failure is never handed to it while a fresh download could
+ * still succeed.
+ *
+ * - `prefetch()` starts the download now and ignores a failure; a failed download is forgotten.
+ * - `load()` is the React.lazy factory. It joins the download in flight, and if that one fails it makes one fresh
+ *   attempt before giving up. A later `load()` starts over.
  */
-export function retryableImport<T>(load: () => Promise<T>): () => Promise<T> {
+export function retryableImport<T>(download: () => Promise<T>): {
+  prefetch: () => void
+  load: () => Promise<T>
+} {
   let pending: Promise<T> | undefined
-  return () => {
-    pending ??= load().catch((err: unknown) => {
+  const attempt = () => {
+    pending ??= download().catch((err: unknown) => {
       pending = undefined
       throw err
     })
     return pending
+  }
+  return {
+    prefetch: () => {
+      attempt().catch(() => {})
+    },
+    load: () => attempt().catch(() => attempt()),
   }
 }
