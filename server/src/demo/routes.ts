@@ -10,6 +10,7 @@ import {
 import type { AppConfig } from "../config";
 import type { AuthUser, HonoEnv } from "../types";
 import type { Database } from "../db/client";
+import { requestIp } from "../services/sessions";
 import { DEFAULT_SETTINGS } from "../services/settings";
 import { DEMO_READ_ONLY_MESSAGE } from "./storage";
 
@@ -143,14 +144,16 @@ demoRoutes.get("/me", (c) => {
 // The account page lists sessions. The demo keeps none, so it shows just the browser that's asking.
 demoRoutes.get("/account/sessions", (c) => {
   const now = new Date().toISOString();
+  const ip = requestIp(c);
   const session: SessionInfo = {
     id: "demo",
     current: true,
     userAgent: c.req.header("user-agent")?.slice(0, 512) ?? null,
-    ip: null,
+    ip: ip === "unknown" ? null : ip,
     createdAt: now,
     lastSeenAt: now,
   };
+  c.header("Cache-Control", "no-store");
   return c.json({ sessions: [session] });
 });
 

@@ -13,7 +13,18 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      "/api": "http://localhost:8787",
+      "/api": {
+        target: "http://localhost:8787",
+        configure(proxy) {
+          proxy.on("proxyReq", (proxyRequest, request) => {
+            // The dev server is the only trusted hop. Replace any incoming value.
+            proxyRequest.setHeader(
+              "X-Forwarded-For",
+              request.socket.remoteAddress ?? ""
+            )
+          })
+        },
+      },
       // A bare "/s" prefix would also match "/src/*" (Vite's own module
       // requests) by string prefix, so anchor it to the share route only.
       "^/s/": "http://localhost:8787",

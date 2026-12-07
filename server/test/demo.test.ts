@@ -245,12 +245,21 @@ describe("DEMO_MODE app", () => {
       buckets: ["demo-bucket"],
     });
 
-    const { sessions } = await (
-      await get("/api/v1/account/sessions", { "user-agent": "vitest" })
-    ).json();
-    expect(sessions).toMatchObject([{ current: true, userAgent: "vitest" }]);
-
     expect((await anonymousGet("/api/v1/admin/audit")).status).toBe(401);
+  });
+
+  it("reports the requesting device and trusted IP for the demo session", async () => {
+    const response = await get("/api/v1/account/sessions", {
+      "user-agent": "vitest",
+      "x-forwarded-for": "198.51.100.42, 2001:db8::7",
+    });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toMatchObject({
+      sessions: [{ current: true, userAgent: "vitest", ip: "2001:db8::7" }],
+    });
+
+    const direct = await get("/api/v1/account/sessions");
+    expect(await direct.json()).toMatchObject({ sessions: [{ ip: null }] });
   });
 
   it("pages and filters the sample audit log", async () => {

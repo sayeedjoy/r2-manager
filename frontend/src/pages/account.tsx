@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   ShieldOff,
   Smartphone,
+  Tablet,
   TriangleAlert,
 } from "lucide-react"
 import { usesPasswordLogin } from "@r2-manager/shared"
@@ -94,7 +95,7 @@ export function AccountPage() {
         <>
           <ChangePasswordCard />
           <TwoFactorCard me={me} />
-          <SessionsCard />
+          <SessionsCard showSignInTime={!me.demo} />
         </>
       )}
     </div>
@@ -377,7 +378,7 @@ function TotpSetupDialog({
           {setup.data && (
             <FieldGroup>
               {/* White backing keeps the code scannable in dark mode. */}
-              <div className="mx-auto rounded-lg bg-white p-3 ring-1 ring-foreground/10">
+              <div className="mx-auto rounded-lg bg-white p-3 shadow-hair">
                 <QRCodeSVG
                   value={setup.data.otpauthUrl}
                   size={176}
@@ -684,41 +685,27 @@ function CopyButton({
   )
 }
 
-/** "Chrome on Windows" from a user agent string. Rough on purpose: it only has to be recognizable. */
-function describeUserAgent(ua: string | null): {
-  label: string
-  mobile: boolean
-} {
-  if (!ua) return { label: "Unknown device", mobile: false }
-  const browser = /Edg\//.test(ua)
-    ? "Edge"
-    : /OPR\/|Opera/.test(ua)
-      ? "Opera"
-      : /Firefox\//.test(ua)
-        ? "Firefox"
-        : /Chrome\//.test(ua)
-          ? "Chrome"
-          : /Safari\//.test(ua)
-            ? "Safari"
-            : "Browser"
-  const os = /iPhone|iPad/.test(ua)
-    ? "iOS"
-    : /Android/.test(ua)
-      ? "Android"
-      : /Windows/.test(ua)
-        ? "Windows"
-        : /Mac OS X|Macintosh/.test(ua)
-          ? "macOS"
-          : /Linux/.test(ua)
-            ? "Linux"
-            : null
-  return {
-    label: os ? `${browser} on ${os}` : browser,
-    mobile: /Mobi|iPhone|Android/.test(ua),
-  }
-}
+const sessionDevices = [
+  { pattern: /iPad|Macintosh.*Mobile\//, name: "iPad", icon: Tablet },
+  { pattern: /iPhone/, name: "iPhone", icon: Smartphone },
+  { pattern: /Android/, name: "Android device", icon: Smartphone },
+  { pattern: /Windows/, name: "Windows PC", icon: Laptop },
+  { pattern: /Macintosh|Mac OS X/, name: "Mac", icon: Laptop },
+  { pattern: /CrOS/, name: "Chromebook", icon: Laptop },
+  { pattern: /Linux/, name: "Linux device", icon: Laptop },
+] as const
 
-function SessionsCard() {
+// Several browsers include Chrome and Safari tokens, so match their own tokens first.
+const sessionBrowsers = [
+  { pattern: /(?:Edg|EdgA|EdgiOS|Edge)\//, name: "Edge" },
+  { pattern: /(?:OPR|Opera|OPiOS)\//, name: "Opera" },
+  { pattern: /SamsungBrowser\//, name: "Samsung Internet" },
+  { pattern: /(?:Firefox|FxiOS)\//, name: "Firefox" },
+  { pattern: /(?:Chrome|CriOS)\//, name: "Chrome" },
+  { pattern: /Safari\//, name: "Safari" },
+] as const
+
+function SessionsCard({ showSignInTime }: { showSignInTime: boolean }) {
   const qc = useQueryClient()
   const confirm = useConfirm()
   const { data, isLoading } = useQuery({
@@ -776,27 +763,55 @@ function SessionsCard() {
         ) : (
           <ItemGroup className="gap-2">
             {sessions.map((s) => {
-              const device = describeUserAgent(s.userAgent)
-              const Icon = device.mobile ? Smartphone : Laptop
+              const userAgent = s.userAgent ?? ""
+              const device = sessionDevices.find(({ pattern }) =>
+                pattern.test(userAgent)
+              )
+              const browser = sessionBrowsers.find(({ pattern }) =>
+                pattern.test(userAgent)
+              )
+              const Icon = device?.icon ?? Laptop
+              const ip = s.ip === "unknown" ? null : s.ip
               return (
-                <Item key={s.id} variant="outline" size="sm">
+                <Item key={s.id} role="listitem" variant="outline" size="sm">
                   <ItemMedia variant="icon">
-                    <Icon />
+                    <Icon aria-hidden="true" />
                   </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>
-                      {device.label}
+                  <ItemContent className="min-w-0">
+                    <ItemTitle className="flex-wrap">
+                      {device?.name ?? "Unknown device"}
                       {s.current && (
                         <Badge variant="secondary">This device</Badge>
                       )}
                     </ItemTitle>
-                    <ItemDescription>
-                      {s.ip && s.ip !== "unknown" ? `${s.ip} · ` : ""}
-                      {s.current ? (
-                        "Active now"
-                      ) : (
-                        <RelativeTime value={s.lastSeenAt} prefix="Active" />
-                      )}
+                    <ItemDescription className="line-clamp-none">
+                      <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                        {browser && <span>{browser.name}</span>}
+                        <span className="min-w-0 wrap-anywhere">
+                          IP address{" "}
+                          {ip ? (
+                            <bdi className="tabular-nums">{ip}</bdi>
+                          ) : (
+                            "unavailable"
+                          )}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                        {s.current ? (
+                          <span>Active now</span>
+                        ) : (
+                          <RelativeTime
+                            value={s.lastSeenAt}
+                            prefix="Last active"
+                          />
+                        )}
+                        {showSignInTime && (
+                          <RelativeTime
+                            value={s.createdAt}
+                            prefix="Signed in"
+                          />
+                        )}
+                      </span>
                     </ItemDescription>
                   </ItemContent>
                   {!s.current && (
