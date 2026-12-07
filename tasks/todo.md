@@ -230,7 +230,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Verify (tests first): 60 range requests with a valid cookie get no 429, and without the cookie the limit still applies. Then seek a shared video by hand.
   - Files: `server/src/share-gateway/routes.ts`, `server/test/share-gateway.test.ts`, `frontend/src/features/shares/share-dialog.tsx`. Size: S. Depends on: T1.
 
-- [ ] **T24: Send email after the response (R5.4)**
+- [x] **T24: Send email after the response (R5.4)**
   - Acceptance:
     - A `runAfterResponse` helper is on `c.var`. Node uses an unawaited promise with `.catch`, and Vercel uses `waitUntil`.
     - forgot-password does its existing-account work (token, email, audit) after the response.

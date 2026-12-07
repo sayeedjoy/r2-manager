@@ -277,26 +277,30 @@ app.post("/password/forgot", async (c) => {
     throw new AppError("PRECONDITION_FAILED", "Password reset by email isn't available. Ask an administrator to reset your password.");
   }
 
-  const emailLimit: [string, RateLimitOptions] = [`forgot-email:${email}`, FORGOT_PER_EMAIL];
-  const user = await db.query.users.findFirst({ where: eq(users.identity, email) });
-  if (user && user.status === "active" && !(await isRateLimited(db, ...emailLimit))) {
-    await countAttempt(c, emailLimit);
+  // R5.4: everything that depends on whether the account exists (the lookup, token, email and audit) runs after the
+  // response, so an existing and an unknown email get the same answer in the same time.
+  const correlationId = c.get("correlationId");
+  c.var.runAfterResponse("password reset request", async () => {
+    const emailLimit: [string, RateLimitOptions] = [`forgot-email:${email}`, FORGOT_PER_EMAIL];
+    const user = await db.query.users.findFirst({ where: eq(users.identity, email) });
+    if (!user || user.status !== "active" || (await isRateLimited(db, ...emailLimit))) return;
+    await checkRateLimit(db, ...emailLimit);
     const token = await createPasswordResetToken(db, user.id, "reset");
     try {
       await sendMail(db, config, passwordResetEmail(user.identity, user.displayName, resetLink(config, token, "reset"), RESET_TOKEN_MINUTES));
     } catch (err) {
       // Don't tell the requester; they might not be the account owner. Admins see it in the log and audit trail.
-      console.error(`[${c.get("correlationId")}] password reset email failed`, err);
+      console.error(`[${correlationId}] password reset email failed`, err);
     }
     await recordAudit(db, {
       actorId: user.id,
       action: "auth.password.reset-request",
       target: user.identity,
       outcome: "success",
-      correlationId: c.get("correlationId"),
+      correlationId,
       details: { ip },
     });
-  }
+  });
   return c.json({ ok: true });
 });
 
@@ -328,9 +332,9 @@ app.post("/password/reset", async (c) => {
     correlationId: c.get("correlationId"),
     details: { ip },
   });
-  // A heads-up in case the reset wasn't them. Best effort: the reset itself already succeeded.
+  // A heads-up in case the reset wasn't them. Best effort, after the response (R5.4): the reset already succeeded.
   if (user.passwordHash) {
-    await sendMail(db, config, passwordChangedEmail(user.identity, user.displayName)).catch(() => {});
+    c.var.runAfterResponse("password changed email", () => sendMail(db, config, passwordChangedEmail(user.identity, user.displayName)));
   }
   return c.json({ ok: true });
 });

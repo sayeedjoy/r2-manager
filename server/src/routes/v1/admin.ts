@@ -183,13 +183,12 @@ app.post("/users/:id/send-reset", async (c) => {
   const purpose = user.passwordHash ? "reset" : "invite";
   const token = await createPasswordResetToken(db, user.id, purpose);
   const url = resetLink(config, token, purpose);
-  await sendMail(
-    db,
-    config,
+  const mail =
     purpose === "reset"
       ? passwordResetEmail(user.identity, user.displayName, url, RESET_TOKEN_MINUTES)
-      : inviteEmail(user.identity, user.displayName, c.get("user").displayName, url, INVITE_TOKEN_HOURS),
-  );
+      : inviteEmail(user.identity, user.displayName, c.get("user").displayName, url, INVITE_TOKEN_HOURS);
+  // R5.4: sent after the response. A failure is logged with the correlation id; the admin can send it again.
+  c.var.runAfterResponse(purpose === "reset" ? "password reset email" : "invite email", () => sendMail(db, config, mail));
   await recordAudit(db, {
     actorId: c.get("user").id,
     action: purpose === "reset" ? "admin.user.password.send-reset" : "admin.user.invite",

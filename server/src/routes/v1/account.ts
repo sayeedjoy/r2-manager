@@ -71,7 +71,8 @@ app.post("/password", async (c) => {
   await setPassword(db, user.id, body.newPassword);
   await revokeUserSessions(db, user.id, c.get("sessionId"));
   await audit(c, "account.password.change");
-  await sendMail(db, config, passwordChangedEmail(user.identity, user.displayName)).catch(() => {});
+  // R5.4: a heads-up in case it wasn't them, sent after the response. The change itself already succeeded.
+  c.var.runAfterResponse("password changed email", () => sendMail(db, config, passwordChangedEmail(user.identity, user.displayName)));
   return c.json({ ok: true });
 });
 

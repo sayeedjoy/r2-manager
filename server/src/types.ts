@@ -2,6 +2,7 @@ import type { Role } from "@r2-manager/shared";
 import type { AppConfig } from "./config";
 import type { Database } from "./db/client";
 import type { Storage } from "./storage/storage";
+import type { RunAfterResponse } from "./services/after-response";
 
 export interface AuthUser {
   id: string;
@@ -26,6 +27,8 @@ export interface AppVariables {
   config: AppConfig;
   db: Database;
   storage: Storage;
+  /** R5.4: runs work the response doesn't depend on (email) after it is sent. */
+  runAfterResponse: RunAfterResponse;
 }
 
 export interface HonoEnv {

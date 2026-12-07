@@ -28,6 +28,7 @@ import auth from "./routes/v1/auth";
 import account from "./routes/v1/account";
 import shareGateway from "./share-gateway/routes";
 import { DemoStorage } from "./demo/storage";
+import { afterResponseRunner, type WaitUntil } from "./services/after-response";
 import { demoAuthRoutes, demoReadOnly, demoRoutes, demoVisitor, unavailableDatabase } from "./demo/routes";
 import { demoAdminRoutes } from "./demo/admin";
 
@@ -35,6 +36,8 @@ export interface CreateAppOptions {
   config: AppConfig;
   db?: Database;
   storage?: Storage;
+  /** R5.4: Vercel's waitUntil, so work queued with runAfterResponse finishes after the response. Node leaves it unset. */
+  waitUntil?: WaitUntil;
 }
 
 export function createApp(opts: CreateAppOptions) {
@@ -59,6 +62,7 @@ export function createApp(opts: CreateAppOptions) {
     c.set("config", opts.config);
     c.set("db", db);
     c.set("storage", storage);
+    c.set("runAfterResponse", afterResponseRunner(c.get("correlationId"), opts.waitUntil));
     await next();
   });
   app.use("*", securityHeaders(opts.config.env.NODE_ENV === "production"));
