@@ -178,7 +178,7 @@ function PropertyChip({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onToggle}
-      className="inline-flex h-7 items-center gap-1 rounded-full pr-2.5 pl-2 text-xs font-medium ring-1 ring-border transition-[background-color,color,box-shadow,scale] duration-150 ease-out outline-none ring-inset not-aria-pressed:text-muted-foreground hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:ring-transparent motion-safe:active:scale-96"
+      className="inline-flex h-7 items-center gap-1 rounded-full bg-raised pr-2.5 pl-2 text-xs font-medium shadow-raised transition-[background-color,color,box-shadow,scale] outline-none not-aria-pressed:text-ink-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-brand-tint aria-pressed:text-brand-ink aria-pressed:shadow-[0_0_0_1px_color-mix(in_srgb,var(--brand-ink)_14%,transparent)]"
     >
       {/* Both icons stay mounted and cross-fade, so toggling reads as one icon changing rather than a swap. */}
       <span

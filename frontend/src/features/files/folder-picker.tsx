@@ -260,7 +260,7 @@ export function FolderPicker({
                       blocked ? "A folder can't go inside itself" : undefined
                     }
                     onClick={() => open(folder.key)}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:opacity-50"
                   >
                     <Folder
                       aria-hidden
@@ -329,7 +329,7 @@ function PathCrumb({
       title={title}
       disabled={disabled}
       onClick={onClick}
-      className="block min-w-0 truncate rounded px-1 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="block min-w-0 truncate rounded px-1 outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
     >
       {label}
     </button>

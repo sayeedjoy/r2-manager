@@ -1,5 +1,6 @@
 import { Fragment } from "react"
 import { Link } from "react-router-dom"
+import { Database } from "lucide-react"
 import {
   Breadcrumb,
   BreadcrumbEllipsis,
@@ -46,13 +47,14 @@ export function FileBreadcrumbs({ bucket, prefix }: FileBreadcrumbsProps) {
       <BreadcrumbList className="flex-nowrap">
         <BreadcrumbItem className="min-w-0">
           {segments.length === 0 ? (
-            <BreadcrumbPage className="truncate">{bucket}</BreadcrumbPage>
+            <BreadcrumbPage>
+              <Database aria-hidden />
+              <span className="truncate">{bucket}</span>
+            </BreadcrumbPage>
           ) : (
-            <BreadcrumbLink
-              className="truncate"
-              render={<Link to={bucketPath(bucket)} />}
-            >
-              {bucket}
+            <BreadcrumbLink render={<Link to={bucketPath(bucket)} />}>
+              <Database aria-hidden />
+              <span className="truncate">{bucket}</span>
             </BreadcrumbLink>
           )}
         </BreadcrumbItem>
@@ -63,7 +65,7 @@ export function FileBreadcrumbs({ bucket, prefix }: FileBreadcrumbsProps) {
             <BreadcrumbItem>
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  className="flex items-center rounded-md hover:text-foreground"
+                  className="flex items-center rounded-md transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
                   aria-label={`Show ${hidden.length} more folders`}
                 >
                   <BreadcrumbEllipsis />
@@ -92,15 +94,14 @@ export function FileBreadcrumbs({ bucket, prefix }: FileBreadcrumbsProps) {
             <BreadcrumbSeparator />
             <BreadcrumbItem className="min-w-0">
               {i === visible.length - 1 ? (
-                <BreadcrumbPage className="truncate">
-                  {segment.name}
+                <BreadcrumbPage>
+                  <span className="truncate">{segment.name}</span>
                 </BreadcrumbPage>
               ) : (
                 <BreadcrumbLink
-                  className="truncate"
                   render={<Link to={bucketPath(bucket, segment.prefix)} />}
                 >
-                  {segment.name}
+                  <span className="truncate">{segment.name}</span>
                 </BreadcrumbLink>
               )}
             </BreadcrumbItem>

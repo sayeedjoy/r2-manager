@@ -35,7 +35,7 @@ export function BulkActionsBar({
     <div
       role="toolbar"
       aria-label="Bulk actions"
-      className="absolute inset-x-0 bottom-4 z-10 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-1 overflow-x-auto rounded-xl bg-popover p-1.5 pl-3.5 text-popover-foreground shadow-lg ring-1 ring-foreground/10 transition-[opacity,translate] duration-200 ease-out-strong starting:opacity-0 motion-safe:starting:translate-y-2"
+      className="absolute inset-x-0 bottom-4 z-10 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-1 overflow-x-auto rounded-xl bg-popover p-1.5 pl-3.5 text-popover-foreground shadow-float transition-[opacity,translate] duration-200 ease-out-strong starting:opacity-0 motion-safe:starting:translate-y-2"
     >
       <span className="text-sm font-medium whitespace-nowrap tabular-nums">
         <AnimatedNumber value={count} /> selected

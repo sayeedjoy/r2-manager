@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { ChevronLeft, ChevronRight, Download, Pencil } from "lucide-react"
 import type { ObjectEntry } from "@r2-manager/shared"
 import { baseName, previewKindFor, isEditableKind } from "@r2-manager/shared"
+import { FileKindIcon } from "@/features/files/file-icon"
 import {
   Dialog,
   DialogContent,
@@ -170,21 +171,24 @@ export function PreviewSheet({
             : "flex max-h-[85vh] flex-col sm:max-w-3xl"
         }
       >
-        <DialogHeader className="gap-1 pr-8">
-          <DialogTitle
-            className="truncate leading-normal"
-            title={baseName(entry.key)}
-          >
-            {baseName(entry.key)}
-          </DialogTitle>
-          <DialogDescription
-            className={canNavigate ? "tabular-nums" : "sr-only"}
-          >
-            {canNavigate
-              ? `Image ${index + 1} of ${gallery.length}`
-              : "File preview"}
-          </DialogDescription>
-        </DialogHeader>
+        <div className="flex items-center gap-3 pr-8">
+          <FileKindIcon entry={entry} size="sm" />
+          <DialogHeader className="min-w-0 gap-1">
+            <DialogTitle
+              className="truncate leading-normal"
+              title={baseName(entry.key)}
+            >
+              {baseName(entry.key)}
+            </DialogTitle>
+            <DialogDescription
+              className={canNavigate ? "tabular-nums" : "sr-only"}
+            >
+              {canNavigate
+                ? `Image ${index + 1} of ${gallery.length}`
+                : "File preview"}
+            </DialogDescription>
+          </DialogHeader>
+        </div>
 
         {isImage ? (
           <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg bg-muted/60 ring-1 ring-foreground/5">
@@ -296,8 +300,8 @@ function StatusMessage({ state }: { state: PreviewState }) {
       {state.status === "too-large" && (
         <>
           This file ({(state.size / 1024 / 1024).toFixed(1)} MB) is over the{" "}
-          {(state.limit / 1024 / 1024).toFixed(1)} MB preview limit. Download
-          it to view the full contents.
+          {(state.limit / 1024 / 1024).toFixed(1)} MB preview limit. Download it
+          to view the full contents.
         </>
       )}
     </div>
@@ -327,7 +331,7 @@ function StageButton({
       title={`${label} (${side === "left" ? "←" : "→"})`}
       disabled={disabled}
       onClick={onClick}
-      className={`absolute top-1/2 size-9 -translate-y-1/2 rounded-full bg-background/85 shadow-sm backdrop-blur-sm disabled:invisible ${side === "left" ? "left-3" : "right-3"}`}
+      className={`absolute top-1/2 size-9 -translate-y-1/2 rounded-full bg-raised/85 shadow-raised backdrop-blur-sm disabled:invisible ${side === "left" ? "left-3" : "right-3"}`}
     >
       {children}
     </Button>

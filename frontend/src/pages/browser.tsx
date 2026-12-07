@@ -14,6 +14,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import {
   ChevronDown,
   CornerLeftUp,
+  Database,
   Download,
   Folder,
   Eye,
@@ -133,6 +134,7 @@ import {
   useRegisterCommands,
   type PaletteCommand,
 } from "@/features/command/commands"
+import { recordRecentFolder } from "@/lib/recent-folders"
 
 // R1.1: these only mount while open, so their code (and heavy libraries such as the Markdown
 // renderer in the preview) loads the first time one is opened, not with the page.
@@ -270,6 +272,11 @@ export function BrowserPage() {
   useEffect(() => {
     scrollEl?.scrollTo({ top: 0 })
   }, [listScope, scrollEl])
+
+  // The Overview's "Jump back in" lists the folders opened most recently.
+  useEffect(() => {
+    if (bucket) recordRecentFolder(bucket, prefix)
+  }, [bucket, prefix])
 
   // "/" jumps to the filter, as in most file and code browsers.
   useEffect(() => {
@@ -431,10 +438,12 @@ export function BrowserPage() {
   const summary = useMemo(() => {
     if (!data) return null
     const files = data.entries.filter((e) => e.type === "file")
-    const parts = [
-      pluralize(data.entries.length - files.length, "folder"),
-      pluralize(files.length, "file"),
-    ]
+    const folders = data.entries.length - files.length
+    // Only what is there: "3 files · 1.8 KB" reads better than "0 folders · 3 files · 1.8 KB".
+    const parts: string[] = []
+    if (folders > 0) parts.push(pluralize(folders, "folder"))
+    if (files.length > 0) parts.push(pluralize(files.length, "file"))
+    if (parts.length === 0) parts.push("Empty")
     if (files.length > 0)
       parts.push(
         formatBytes(files.reduce((total, e) => total + (e.size ?? 0), 0))
@@ -815,12 +824,16 @@ export function BrowserPage() {
   const typeFilterLabel =
     TYPE_FILTERS.find((t) => t.value === typeFilter)?.label ?? ""
 
+  // Empty states sit in a compact frame at the top of the list rather than in the middle of a tall, blank pane.
+  const emptyFrame =
+    "mt-1 flex-none border border-foreground/15 bg-muted/20 py-12"
+
   let listing
   if (isLoading) {
     listing = <ListingSkeleton />
   } else if (error) {
     listing = (
-      <Empty>
+      <Empty className={emptyFrame}>
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <TriangleAlert />
@@ -837,7 +850,7 @@ export function BrowserPage() {
     )
   } else if (data && data.entries.length === 0) {
     listing = (
-      <Empty>
+      <Empty className={emptyFrame}>
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <FolderOpen />
@@ -847,17 +860,21 @@ export function BrowserPage() {
             Drag files or folders here, or upload them from your computer.
           </EmptyDescription>
         </EmptyHeader>
-        <EmptyContent>
+        <EmptyContent className="flex-row justify-center">
           <Button onClick={() => setUploadOpen(true)}>
             <Upload data-icon="inline-start" />
             Upload files
+          </Button>
+          <Button variant="outline" onClick={() => setNewFolderOpen(true)}>
+            <FolderPlus data-icon="inline-start" />
+            New folder
           </Button>
         </EmptyContent>
       </Empty>
     )
   } else if (filteredEntries.length === 0) {
     listing = (
-      <Empty>
+      <Empty className={emptyFrame}>
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <SearchX />
@@ -928,7 +945,15 @@ export function BrowserPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 md:p-6">
       <PageHeader
+        icon={
+          splat ? (
+            <Folder className="fill-foreground/[0.07] text-ink-2" />
+          ) : (
+            <Database className="text-ink-2" />
+          )
+        }
         title={folderName}
+        description={<span aria-live="polite">{summary ?? "Loading…"}</span>}
         actions={
           <>
             <Button variant="outline" onClick={() => setNewFolderOpen(true)}>
@@ -969,15 +994,9 @@ export function BrowserPage() {
         }
       />
 
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
-        <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-          <p
-            className="mr-auto min-w-0 truncate text-sm text-muted-foreground"
-            aria-live="polite"
-          >
-            {summary ?? "Loading…"}
-          </p>
-          <InputGroup className="w-full sm:w-56">
+      <div className="relative flex min-h-0 flex-1 flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <InputGroup className="w-full sm:w-72">
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
@@ -1024,27 +1043,30 @@ export function BrowserPage() {
             </SelectContent>
           </Select>
           <DateRangeFilter value={dateRange} onChange={setDateRange} />
-          <ToggleGroup
-            variant="outline"
-            spacing={0}
-            aria-label="Layout"
-            value={[view]}
-            onValueChange={(value) =>
-              value[0] && changeView(value[0] as ViewMode)
-            }
-          >
-            <ToggleGroupItem value="list" aria-label="List view">
-              <List />
-            </ToggleGroupItem>
-            <ToggleGroupItem value="grid" aria-label="Grid view">
-              <LayoutGrid />
-            </ToggleGroupItem>
-          </ToggleGroup>
-          <ViewOptionsPopover
-            options={viewOptions}
-            onChange={changeViewOptions}
-            listView={view === "list"}
-          />
+          {/* One group, so on a narrow screen the layout switch and View wrap together, to the right. */}
+          <div className="ml-auto flex items-center gap-2">
+            <ToggleGroup
+              variant="outline"
+              spacing={0}
+              aria-label="Layout"
+              value={[view]}
+              onValueChange={(value) =>
+                value[0] && changeView(value[0] as ViewMode)
+              }
+            >
+              <ToggleGroupItem value="list" aria-label="List view">
+                <List />
+              </ToggleGroupItem>
+              <ToggleGroupItem value="grid" aria-label="Grid view">
+                <LayoutGrid />
+              </ToggleGroupItem>
+            </ToggleGroup>
+            <ViewOptionsPopover
+              options={viewOptions}
+              onChange={changeViewOptions}
+              listView={view === "list"}
+            />
+          </div>
         </div>
         {/* The bulk bar floats over the rows only, so it never covers the page controls below them. */}
         <div className="relative flex min-h-0 flex-1 flex-col">
@@ -1053,7 +1075,7 @@ export function BrowserPage() {
             pickerRef={fileInputRef}
             folderPickerRef={folderInputRef}
             ref={setScrollEl}
-            className="flex min-h-0 flex-1 flex-col overflow-auto"
+            className="-mx-1 flex min-h-0 flex-1 flex-col overflow-auto rounded-xl px-1"
           >
             {listing}
           </DropZone>
@@ -1067,7 +1089,7 @@ export function BrowserPage() {
           />
         </div>
         {capped && filtersActive && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t bg-muted/40 px-3 py-2 text-sm">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted/50 px-3 py-2 text-sm">
             <p className="mr-auto text-muted-foreground">
               Filters cover the first {data?.entries.length.toLocaleString()}{" "}
               items loaded so far.
