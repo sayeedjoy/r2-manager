@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
+import { PageLoading } from "@/components/page-loading";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { DemoBanner } from "@/components/demo";
 import { AppSidebar } from "./app-sidebar";
@@ -18,7 +20,9 @@ export function AppShell() {
         <DemoBanner />
         <AppHeader />
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <Outlet />
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
         </div>
       </SidebarInset>
     </SidebarProvider>
