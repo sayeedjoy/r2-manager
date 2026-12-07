@@ -280,7 +280,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Verify: The plans are recorded.
   - Files: `PERF.md`, `scripts/perf/seed-audit.mjs`. Size: S. Depends on: T28.
 
-- [ ] **T30: Pooler-safe Postgres on Vercel (R6.3)**
+- [x] **T30: Pooler-safe Postgres on Vercel (R6.3)**
   - Acceptance: `prepare: false` when `VERCEL` is set. `docs/deploy-vercel.md` requires the pooled connection string.
   - Verify: Unit test of the client options, or by reading the code. The docs are updated.
   - Files: `server/src/db/client.ts`, `docs/deploy-vercel.md`. Size: XS. Depends on: T1.

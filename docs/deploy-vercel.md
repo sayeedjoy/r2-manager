@@ -56,11 +56,11 @@ List every origin people will use: your custom domain and, if you use it, `https
 
 ## 3. Create the database
 
-Vercel functions are short-lived, and many instances can run at once, so the app needs a **pooled** connection string. The pool size is 1 per function instance when `VERCEL` is set ([server/src/db/client.ts](../server/src/db/client.ts)).
+Vercel functions are short-lived, and many instances can run at once, so `DATABASE_URL` **must** be a pooled connection string. A direct connection runs out of slots once several instances are running. When `VERCEL` is set, each function instance opens one connection and doesn't use prepared statements, so any pooler mode works, transaction mode included ([server/src/db/client.ts](../server/src/db/client.ts)).
 
 **Neon (recommended).** In the Vercel project go to **Storage** → **Create Database** → **Neon**, or create a project at neon.tech. The Vercel integration fills in `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` for you. Otherwise, copy the connection string with **Connection pooling** turned on: its host contains `-pooler`.
 
-**Supabase.** Use the pooler's **session mode** connection string (port `5432` on the `pooler.supabase.com` host). Don't use transaction mode (port `6543`). It doesn't support prepared statements, and the app's Postgres driver uses them, so queries fail with `prepared statement "…" does not exist`.
+**Supabase.** Use the pooler's **transaction mode** connection string (port `6543` on the `pooler.supabase.com` host). It shares connections between instances best. Session mode (port `5432`) also works.
 
 **Pick a region close to R2 and your users**, and set the Vercel function region to match ([step 9](#9-serverless-limits-to-know-about)). Every API request makes several database round trips.
 
@@ -229,7 +229,7 @@ Function errors show up under the project's **Logs** tab (or Deployments → a d
 | Every `/api` request returns 500; logs show `Invalid server configuration:` and a list | A required variable is missing or invalid, and the list names it. Common cases: `APP_BASE_URL` isn't `https://`, `SESSION_SECRET` is shorter than 32 characters, or `AUTH_MODE` is unset. Redeploy after fixing it. |
 | A variable change has no effect | Variables apply only to new deployments. Redeploy. |
 | `relation "…" does not exist` | Migrations haven't run against this database ([step 6](#6-run-migrations)). |
-| `prepared statement "…" does not exist` | `DATABASE_URL` uses a transaction-mode pooler such as Supabase's port `6543`. Use Neon's pooled URL or Supabase's session-mode pooler ([step 3](#3-create-the-database)). |
+| `prepared statement "…" does not exist` | The app is running without `VERCEL` set, behind a transaction-mode pooler such as Supabase's port `6543`. On Vercel, `VERCEL` is set for you. Anywhere else, use a direct or session-mode connection string ([step 3](#3-create-the-database)). |
 | `too many connections` / `remaining connection slots are reserved` | `DATABASE_URL` is a direct connection. Switch to the pooled one. |
 | Uploads fail in the browser with a CORS error | The R2 bucket's CORS policy is missing, or doesn't list the exact origin you're on (custom domain vs `*.vercel.app`) or doesn't expose `ETag` ([step 2](#2-configure-cors-on-the-r2-bucket)). |
 | Large downloads or `stream` shares time out or cut off | They pass through the function. Use `redirect` delivery for large shares ([step 9](#9-serverless-limits-to-know-about)). |
