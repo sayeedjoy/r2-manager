@@ -95,6 +95,7 @@ import { useConfirm } from "@/components/confirm-dialog"
 import { api } from "@/lib/api"
 import { formatBytes, pluralize } from "@/lib/format"
 import { notifyError, notifyInfo } from "@/lib/notify"
+import { retryableImport } from "@/lib/retryable-import"
 import { LISTING_LOAD_STEP, useListing } from "@/hooks/use-listing"
 import { useUploadQueue } from "@/features/upload/upload-queue"
 import { DropZone } from "@/features/upload/drop-zone"
@@ -168,8 +169,12 @@ const MetadataDialog = lazy(() =>
 
 // R1.1: the table and grid (virtualization, drag and drop) are their own chunk. The import starts when this module
 // runs, so it downloads alongside the folder listing request and is usually ready before the listing is.
-const listingViewModule = import("@/features/files/listing-view")
-const ListingView = lazy(() => listingViewModule)
+// If that early download fails, it's ignored here and the first render downloads it again.
+const loadListingView = retryableImport(
+  () => import("@/features/files/listing-view")
+)
+loadListingView().catch(() => {})
+const ListingView = lazy(loadListingView)
 
 type ViewMode = "list" | "grid"
 const VIEW_STORAGE_KEY = "r2-manager:browser-view"
