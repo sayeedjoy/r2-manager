@@ -50,7 +50,7 @@ export function ShareDialog({ bucket, entry, onClose }: ShareDialogProps) {
   const [password, setPassword] = useState("");
   // ADMIN-02: the admin-configured share defaults prefill the form. Until the user edits a field it tracks them,
   // and if they can't be loaded it falls back to a week with no download limit.
-  const settingsQuery = useQuery({ queryKey: ["settings"], queryFn: api.getAppSettings, staleTime: 60_000 });
+  const settingsQuery = useQuery({ queryKey: ["settings"], queryFn: api.getAppSettings });
   const defaults = settingsQuery.data;
   const [expiryEdit, setExpiryHours] = useState<string | null>(null);
   const [maxDownloadsEdit, setMaxDownloads] = useState<string | null>(null);

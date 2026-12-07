@@ -42,8 +42,9 @@ export function FolderPicker({
   const [createBusy, setCreateBusy] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
 
+  // R5.5: same key and pages as the browser's listing, so opening the picker on a Folder already listed costs no request.
   const query = useInfiniteQuery({
-    queryKey: ["folder-picker", bucket, prefix],
+    queryKey: ["listing", bucket, prefix],
     queryFn: ({ pageParam }) =>
       api.listObjects({ bucket, prefix, cursor: pageParam, limit: 1000 }),
     initialPageParam: undefined as string | undefined,
@@ -103,9 +104,6 @@ export function FolderPicker({
     } finally {
       setCreateBusy(false)
     }
-    void queryClient.invalidateQueries({
-      queryKey: ["folder-picker", bucket, prefix],
-    })
     void queryClient.invalidateQueries({
       queryKey: ["listing", bucket, prefix],
     })

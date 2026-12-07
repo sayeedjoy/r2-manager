@@ -102,7 +102,6 @@ export function PreviewSheet({
           qc.fetchQuery({
             queryKey: ["settings"],
             queryFn: api.getAppSettings,
-            staleTime: 60_000,
           }),
           api.getMetadata(bucket, entry.key),
         ])

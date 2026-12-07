@@ -32,7 +32,7 @@ const STATUS: Record<QueuedUpload["status"], AttachmentUploadItem["status"]> = {
  */
 export function UploadDialog({ folderName, onUpload, onClose }: UploadDialogProps) {
   const { uploads } = useUploadQueue();
-  const settings = useQuery({ queryKey: ["settings"], queryFn: api.getAppSettings, staleTime: 60_000 });
+  const settings = useQuery({ queryKey: ["settings"], queryFn: api.getAppSettings });
   // Queue ids started from this dialog, with how each row should look.
   const [started, setStarted] = useState<Map<string, AttachmentUploadKind>>(() => new Map());
 

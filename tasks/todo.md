@@ -238,7 +238,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Verify (tests first): the handler returns before the email resolves, and both branches respond with the same shape. Then time `/password/forgot` for an existing and a missing email (difference within noise).
   - Files: `server/src/types.ts`, `server/src/app.ts`, `server/src/entry/{node,vercel}.ts`, `server/src/routes/v1/auth.ts` (and `account.ts`/`admin.ts` call sites). Size: M. Depends on: T1.
 
-- [ ] **T25: Query freshness defaults (R5.5)**
+- [x] **T25: Query freshness defaults (R5.5)**
   - Acceptance:
     - The listing stays fresh for 30 s with no refetch on window focus.
     - Buckets, settings and the current user stay fresh for 5 minutes.
