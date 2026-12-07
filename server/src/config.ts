@@ -31,14 +31,12 @@ const envSchema = z
     R2_ENDPOINT: z.string().url().optional(),
 
     AUTH_MODE: z.enum(AUTH_MODES, {
-      errorMap: () => ({
-        message: `must be one of ${AUTH_MODES.join(", ")} ("basic" was replaced by "password": email + password sign-in)`,
-      }),
+      error: `must be one of ${AUTH_MODES.join(", ")} ("basic" was replaced by "password": email + password sign-in)`,
     }),
     ACCESS_TEAM_DOMAIN: z.string().optional(),
     ACCESS_AUD: z.string().optional(),
-    // Signs share cookies and derives the key that encrypts TOTP secrets and the SMTP password at rest.
-    // Changing it disables everyone's 2FA secrets and the saved SMTP password, so treat it as permanent.
+    // Signs share cookies and derives the key that encrypts TOTP secrets and email credentials.
+    // Changing it makes the saved secrets unreadable, so treat it as permanent.
     SESSION_SECRET: z.string().min(32),
     // Optional: when set, first-run admin registration (/setup) also asks for this value.
     SETUP_TOKEN: z.string().min(16).optional(),

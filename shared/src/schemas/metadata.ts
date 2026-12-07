@@ -10,7 +10,7 @@ export const objectMetadataSchema = z.object({
   contentDisposition: z.string().optional(),
   cacheControl: z.string().optional(),
   contentLanguage: z.string().optional(),
-  customMetadata: z.record(z.string()).default({}),
+  customMetadata: z.record(z.string(), z.string()).default({}),
 });
 export type ObjectMetadata = z.infer<typeof objectMetadataSchema>;
 
@@ -22,6 +22,6 @@ export const updateMetadataSchema = z.object({
   contentDisposition: z.string().max(255).optional(),
   cacheControl: z.string().max(255).optional(),
   contentLanguage: z.string().max(64).optional(),
-  customMetadata: z.record(z.string().max(1024)).optional(),
+  customMetadata: z.record(z.string(), z.string().max(1024)).optional(),
 });
 export type UpdateMetadataRequest = z.infer<typeof updateMetadataSchema>;
