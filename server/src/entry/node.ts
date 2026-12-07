@@ -25,9 +25,9 @@ const apiApp = createApp({ config });
 
 // Dokploy: one process serves the built frontend and the API (project-structure.md).
 const app = new Hono<HonoEnv>();
+app.use("*", securityHeaders(config.env.NODE_ENV === "production"));
 // Container liveness probe (Docker HEALTHCHECK / Dokploy). Deliberately skips the DB and auth.
 app.get("/healthz", (c) => c.text("ok"));
-app.use("*", securityHeaders(config.env.NODE_ENV === "production"));
 app.use("*", compressResponses());
 app.route("/", apiApp);
 const setCacheControl = (path: string, c: { header: (name: string, value: string) => void }) =>

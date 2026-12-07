@@ -20,6 +20,7 @@ export const securityHeaders =
   (production = false): MiddlewareHandler<HonoEnv> =>
   async (c, next) => {
     await next();
+    c.header("X-Robots-Tag", "noindex, nofollow");
     c.header("X-Content-Type-Options", "nosniff");
     c.header("X-Frame-Options", "DENY");
     c.header("Referrer-Policy", "no-referrer");

@@ -96,6 +96,8 @@ describe("share gateway range requests (R5.3, SHARE-04)", () => {
     const { app, counts } = gateway();
     const first = await app.request("/s/tok", { headers: range(0) });
     expect(first.status).toBe(206);
+    expect(first.headers.get("content-security-policy")).toMatch(/^sandbox;/);
+    expect(first.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     const cookie = first.headers.get("set-cookie")!.split(";")[0]!;
     const ipCountAfterFirst = counts.get("share:unknown");
 

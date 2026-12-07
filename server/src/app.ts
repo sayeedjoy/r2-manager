@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { ZodError } from "zod";
 import { AppError, InvalidKeyError } from "@r2-manager/shared";
@@ -76,6 +77,16 @@ export function createApp(opts: CreateAppOptions) {
     cors({
       origin: opts.config.env.APP_BASE_URL,
       credentials: true,
+    }),
+  );
+  // Public sign-in and account recovery only accept small JSON payloads.
+  app.use(
+    "/api/v1/auth/*",
+    bodyLimit({
+      maxSize: 16 * 1024,
+      onError: () => {
+        throw new AppError("PAYLOAD_TOO_LARGE", "Authentication request exceeds 16 KiB");
+      },
     }),
   );
 
