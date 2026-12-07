@@ -18,12 +18,14 @@ export function DemoBanner() {
   return (
     <div
       role="status"
-      className="flex items-center justify-center gap-2 bg-red-600 px-4 py-2 text-center text-sm text-white dark:bg-red-700"
+      className="flex items-center justify-center gap-2 border-b-[0.5px] border-line bg-well px-4 py-1.5 text-center text-sm text-ink-2"
     >
-      <FlaskConical className="size-4 shrink-0" aria-hidden />
+      {/* DESIGN.md notice: a coloured dot leads, the lead words are ink and the rest ink-2. */}
+      <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-wait" />
+      <FlaskConical className="size-3.5 shrink-0 text-ink-3" aria-hidden />
       <p>
-        <span className="font-semibold">Read-only demo.</span>{" "}
-        <span className="text-white/90">
+        <span className="text-foreground">Read-only demo.</span>{" "}
+        <span>
           Browse the sample files and the admin pages. Uploads, edits, deletes
           and settings changes are turned off.
         </span>

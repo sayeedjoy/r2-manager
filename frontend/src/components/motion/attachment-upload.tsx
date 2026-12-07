@@ -250,7 +250,7 @@ function RowAction({
           onClick={onClick}
           whileTap={reduce ? undefined : { scale: 0.92 }}
           transition={SPRING_PRESS}
-          className="grid size-9 shrink-0 place-items-center rounded-xl text-destructive transition-colors outline-none hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring"
+          className="grid size-9 shrink-0 place-items-center rounded-xl text-destructive transition-colors outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
         >
           <RotateCcw className="size-4" />
         </motion.button>
@@ -266,7 +266,7 @@ function RowAction({
         onClick={onClick}
         whileTap={reduce ? undefined : { scale: 0.92 }}
         transition={SPRING_PRESS}
-        className="grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
       >
         <X className="size-4" />
       </motion.button>
@@ -327,7 +327,7 @@ function ImageThumbnail({
         }}
         whileTap={reduce ? undefined : { scale: 0.94 }}
         transition={SPRING_PRESS}
-        className="group/image relative size-9 shrink-0 overflow-hidden rounded-[10px] bg-muted ring-1 ring-border/70 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="group/image relative size-9 shrink-0 overflow-hidden rounded-[10px] bg-muted ring-1 ring-border/70 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
       >
         {/* biome-ignore lint/performance/noImgElement: Motion layout requires the image element and portable blob URLs. */}
         <motion.img
@@ -441,7 +441,7 @@ function ImagePreviewDialog({
                   exit={reduce ? undefined : { opacity: 0, scale: 0.8 }}
                   whileTap={reduce ? undefined : { scale: 0.92 }}
                   transition={SPRING_PRESS}
-                  className="absolute -top-3 -right-3 grid size-9 place-items-center rounded-full bg-background text-foreground shadow-xl ring-1 ring-border/70 transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                  className="absolute -top-3 -right-3 grid size-9 place-items-center rounded-full bg-background text-foreground shadow-xl ring-1 ring-border/70 transition-colors outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                 >
                   <X className="size-4" />
                 </motion.button>
@@ -629,7 +629,7 @@ function AttachmentRow({
               onClick={() => onAudioToggle?.(item)}
               whileTap={{ scale: 0.94 }}
               transition={SPRING_PRESS}
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
             >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
@@ -669,7 +669,7 @@ function AttachmentRow({
                 target="_blank"
                 rel="noreferrer noopener"
                 aria-label={`Open ${item.name}`}
-                className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
               >
                 <ExternalLink className="size-4" />
               </a>
@@ -974,7 +974,7 @@ export function AttachmentUpload({
           className={cn(
             "group relative isolate flex min-h-52 w-full flex-col items-center justify-center overflow-hidden rounded-[2rem] bg-muted/65 p-2 text-center outline-none",
             "transition-colors duration-200 hover:bg-muted/85",
-            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
             "data-[dragging=true]:bg-muted",
             "disabled:pointer-events-none disabled:opacity-55",
             classNames?.dropzone
@@ -999,7 +999,7 @@ export function AttachmentUpload({
           >
             <Upload className="size-[18px]" />
           </motion.span>
-          <span className="text-sm font-semibold tracking-[-0.01em] text-foreground">
+          <span className="text-sm tracking-[-0.01em] text-foreground">
             {maxReached ? "Attachment limit reached" : title}
           </span>
           <span className="mt-1 text-xs leading-5 text-muted-foreground">
@@ -1014,7 +1014,7 @@ export function AttachmentUpload({
           <section className="mt-8" aria-labelledby={`${inputId}-attachments`}>
             <h3
               id={`${inputId}-attachments`}
-              className="text-sm font-semibold text-foreground"
+              className="text-sm text-foreground"
             >
               {attachmentsLabel}
             </h3>

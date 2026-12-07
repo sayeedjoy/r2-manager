@@ -1,25 +1,26 @@
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "group/badge inline-flex h-[18px] w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full px-[7px] text-xs leading-[14px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
-        secondary:
-          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
-        destructive:
-          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
+        default: "bg-raised text-ink-2 shadow-raised",
+        secondary: "bg-well text-ink-2",
+        destructive: "bg-raised text-destructive shadow-raised",
         success:
-          "bg-success/10 text-success focus-visible:ring-success/20 dark:bg-success/20 dark:focus-visible:ring-success/40 [a]:hover:bg-success/20",
-        outline:
-          "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
-        ghost:
-          "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
-        link: "text-primary underline-offset-4 hover:underline",
+          "bg-green-tint text-green-ink shadow-[0_0_0_1px_color-mix(in_srgb,var(--green-ink)_14%,transparent)]",
+        outline: "text-ink-2 shadow-[0_0_0_1px_var(--border)]",
+        ghost: "text-ink-2 hover:bg-foreground/5",
+        link: "text-foreground underline decoration-edge underline-offset-3",
+        // The one blue chip, for something new or chosen.
+        brand:
+          "bg-brand-tint text-brand-ink shadow-[0_0_0_1px_color-mix(in_srgb,var(--brand-ink)_14%,transparent)]",
+        // A tiny tag after a label ("New", "Pro").
+        tag: "h-4 rounded-sm bg-brand-tint px-[5px] text-[10px] leading-4 tracking-normal text-brand-ink",
       },
     },
     defaultVariants: {

@@ -273,7 +273,7 @@ export function AdminAuditPage() {
                     <RelativeTime value={e.createdAt} />
                   </TableCell>
                   <TableCell>
-                    <code className="font-mono text-xs">{e.action}</code>
+                    <code className="text-xs">{e.action}</code>
                   </TableCell>
                   <TableCell className="hidden max-w-40 truncate sm:table-cell">
                     {e.actorId ? (
@@ -287,7 +287,7 @@ export function AdminAuditPage() {
                     )}
                   </TableCell>
                   <TableCell
-                    className="hidden max-w-72 truncate font-mono text-xs md:table-cell"
+                    className="hidden max-w-72 truncate text-xs md:table-cell"
                     title={e.target ?? undefined}
                   >
                     {e.target ?? (
@@ -515,7 +515,7 @@ function CopyableId({ value }: { value: string }) {
   return (
     <div className="flex items-center gap-1">
       <code
-        className="max-w-36 truncate font-mono text-xs text-muted-foreground"
+        className="max-w-36 truncate text-xs text-muted-foreground tabular-nums"
         title={value}
       >
         {value}

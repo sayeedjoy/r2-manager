@@ -179,7 +179,7 @@ export function AdminHealthPage() {
                     {info ? (ok ? info.ok : info.error) : status}
                   </CardDescription>
                   <CardAction>
-                    <Badge variant={ok ? "secondary" : "destructive"}>
+                    <Badge variant={ok ? "success" : "destructive"}>
                       {ok ? (
                         <CircleCheck data-icon="inline-start" />
                       ) : (
@@ -218,7 +218,7 @@ export function AdminHealthPage() {
                       <Database />
                     </ItemMedia>
                     <ItemContent>
-                      <ItemTitle className="font-mono">{bucket}</ItemTitle>
+                      <ItemTitle>{bucket}</ItemTitle>
                     </ItemContent>
                   </Item>
                 ))}

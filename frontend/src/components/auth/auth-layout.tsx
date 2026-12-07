@@ -24,7 +24,7 @@ export function AuthLayout({
 }: AuthLayoutProps) {
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted/40 p-4 md:p-8">
-      <div className="flex items-center gap-2 font-semibold">
+      <div className="flex items-center gap-2 text-[15px] tracking-[-0.02em]">
         <img src="/r2-manager-icon.svg" alt="" width={32} height={32} />
         R2 Manager
       </div>

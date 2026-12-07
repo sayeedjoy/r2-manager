@@ -314,9 +314,13 @@ function SmtpForm({ initial }: { initial: SmtpSettings }) {
             {form.provider !== "custom" && (
               <p className="text-sm text-muted-foreground">
                 Connects to{" "}
-                <span className="font-mono text-foreground">{form.host}</span>{" "}
+                <span className="text-foreground tabular-nums">
+                  {form.host}
+                </span>{" "}
                 on port{" "}
-                <span className="font-mono text-foreground">{form.port}</span>{" "}
+                <span className="text-foreground tabular-nums">
+                  {form.port}
+                </span>{" "}
                 with {form.secure ? "TLS" : "STARTTLS"}.
               </p>
             )}

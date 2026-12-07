@@ -7,7 +7,7 @@ export function TableCard({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th]:text-muted-foreground [&_th:first-child]:pl-4 [&_th:last-child]:pr-4",
+        "overflow-hidden rounded-xl bg-card shadow-hair [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th]:text-ink-3 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4",
         className
       )}
       {...props}

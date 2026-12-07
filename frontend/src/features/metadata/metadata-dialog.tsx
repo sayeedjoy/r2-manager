@@ -199,7 +199,7 @@ export function MetadataDialog({
                       placeholder={f.placeholder}
                       onChange={(e) => f.set(e.target.value)}
                       autoComplete="off"
-                      className="font-mono text-xs"
+                      className="text-xs"
                     />
                   </Field>
                 ))}
@@ -217,7 +217,7 @@ export function MetadataDialog({
                         aria-label="Key"
                         placeholder="key"
                         value={m.key}
-                        className="font-mono text-xs"
+                        className="text-xs"
                         onChange={(e) =>
                           setCustomMetadata((prev) =>
                             prev.map((row, j) =>
@@ -230,7 +230,7 @@ export function MetadataDialog({
                         aria-label="Value"
                         placeholder="value"
                         value={m.value}
-                        className="font-mono text-xs"
+                        className="text-xs"
                         onChange={(e) =>
                           setCustomMetadata((prev) =>
                             prev.map((row, j) =>

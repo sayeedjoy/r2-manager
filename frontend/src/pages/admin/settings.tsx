@@ -331,7 +331,7 @@ function SettingsForm({ initial }: { initial: AppSettings }) {
 
       {/* Only shown with unsaved changes, floating like the file browser's bulk bar. The save toast confirms. */}
       {dirty && (
-        <div className="sticky bottom-4 flex items-center gap-2 rounded-xl bg-popover p-2 pl-4 text-popover-foreground shadow-lg ring-1 ring-foreground/10 transition-[opacity,translate] duration-200 ease-out-strong starting:opacity-0 motion-safe:starting:translate-y-2">
+        <div className="sticky bottom-4 flex items-center gap-2 rounded-xl bg-popover p-2 pl-4 text-popover-foreground shadow-float transition-[opacity,translate] duration-200 ease-out-strong starting:opacity-0 motion-safe:starting:translate-y-2">
           <p className="mr-auto text-sm" aria-live="polite">
             You have unsaved changes.
           </p>

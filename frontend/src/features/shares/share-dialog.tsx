@@ -403,7 +403,7 @@ function CopyField({ value }: { value: string }) {
         value={value}
         aria-label="Share link"
         onFocus={(e) => e.currentTarget.select()}
-        className="font-mono text-xs"
+        className="text-xs"
       />
       <InputGroupAddon align="inline-end">
         <InputGroupButton type="button" onClick={copy} aria-label="Copy link">

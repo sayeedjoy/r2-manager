@@ -271,7 +271,7 @@ export function AdminUsersPage() {
                   <div className="flex flex-wrap items-center gap-1">
                     <Badge
                       variant={
-                        u.status === "active" ? "secondary" : "destructive"
+                        u.status === "active" ? "success" : "destructive"
                       }
                       className="capitalize"
                     >
@@ -440,7 +440,7 @@ function AccessSummary({ user }: { user: UserRecord }) {
         <Badge
           key={`${g.bucket}/${g.prefix}`}
           variant="outline"
-          className="font-mono font-normal"
+          className="font-normal"
         >
           {g.bucket}/{g.prefix}
         </Badge>
@@ -762,7 +762,7 @@ function GrantsDialog({
                   placeholder="Whole bucket"
                   value={g.prefix}
                   onChange={(e) => updateGrant(i, { prefix: e.target.value })}
-                  className="flex-1 font-mono"
+                  className="flex-1"
                 />
                 <Button
                   type="button"

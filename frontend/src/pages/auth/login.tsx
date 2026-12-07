@@ -126,11 +126,11 @@ function PasswordStep({
             <AlertDescription>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3">
                 <dt>Email</dt>
-                <dd className="font-mono break-all text-foreground select-all">
+                <dd className="break-all text-foreground select-all">
                   {demoLogin.email}
                 </dd>
                 <dt>Password</dt>
-                <dd className="font-mono break-all text-foreground select-all">
+                <dd className="break-all text-foreground select-all">
                   {demoLogin.password}
                 </dd>
               </dl>

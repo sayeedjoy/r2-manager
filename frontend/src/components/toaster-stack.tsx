@@ -82,11 +82,7 @@ export default function ToasterStack() {
       icons={{
         success: <Check className={`${iconClass} text-success`} />,
         info: <Info className={`${iconClass} text-primary`} />,
-        warning: (
-          <TriangleAlert
-            className={`${iconClass} text-amber-600 dark:text-amber-400`}
-          />
-        ),
+        warning: <TriangleAlert className={`${iconClass} text-wait`} />,
         error: <AlertCircle className={`${iconClass} text-destructive`} />,
         loading: (
           <LoaderCircle
@@ -96,11 +92,13 @@ export default function ToasterStack() {
       }}
       toastOptions={{
         classNames: {
+          // DESIGN.md toast: 12px corners, the float shadow instead of a border, 12px text, ink-2 body.
           toast:
-            "rounded-xl! border-border! bg-popover! text-popover-foreground! shadow-lg! font-sans!",
-          description: "text-muted-foreground!",
-          actionButton: "bg-primary! text-primary-foreground!",
-          closeButton: "bg-popover! border-border! text-muted-foreground!",
+            "rounded-2xl! border-transparent! bg-popover! text-sm! text-popover-foreground! shadow-float! font-sans!",
+          description: "text-ink-2!",
+          actionButton: "gloss-ink! rounded-lg! h-7! px-[11px]! text-sm!",
+          closeButton:
+            "bg-raised! border-transparent! text-ink-2! shadow-raised!",
         },
       }}
     />

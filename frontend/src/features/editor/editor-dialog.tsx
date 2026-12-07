@@ -149,7 +149,7 @@ export function EditorDialog({
         {!loading && !tooLarge && !error && (
           <>
             {conflict && (
-              <div className="rounded-md border border-destructive/50 bg-destructive/10 p-2 text-sm text-destructive">
+              <div className="rounded-lg bg-destructive/10 px-2.5 py-2 text-sm text-destructive">
                 This file changed since you opened it. Reload to see the latest
                 version before saving again.
               </div>
