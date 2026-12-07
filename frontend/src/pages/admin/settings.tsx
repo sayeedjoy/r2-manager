@@ -19,7 +19,7 @@ const MB = 1024 * 1024;
 
 type SizeKey = "maxUploadSizeBytes" | "maxBulkDownloadBytes" | "maxPreviewSizeBytes" | "maxEditorSizeBytes";
 type CountKey = "defaultShareExpiryHours" | "defaultShareMaxDownloads";
-type FormKey = SizeKey | CountKey;
+type FormKey = SizeKey | CountKey | "auditRetentionDays";
 type FormState = Record<FormKey, string>;
 
 interface FieldSpec {
@@ -56,6 +56,14 @@ const SECTIONS: { title: string; description: string; fields: FieldSpec[] }[] = 
       { key: "defaultShareMaxDownloads", label: "Download limit", description: "Leave blank for unlimited downloads.", unit: "downloads", optional: true },
     ],
   },
+  {
+    title: "Audit log",
+    description: "How long sign-ins, file changes and admin actions stay in the audit log.",
+    fields: [
+      // R6.1: the scheduled cleanup deletes events older than this.
+      { key: "auditRetentionDays", label: "Keep events for", description: "Older events are deleted. Enter 0 to keep them forever.", unit: "days" },
+    ],
+  },
 ];
 
 const SIZE_KEYS: SizeKey[] = ["maxUploadSizeBytes", "maxBulkDownloadBytes", "maxPreviewSizeBytes", "maxEditorSizeBytes"];
@@ -69,6 +77,7 @@ function toForm(s: AppSettings): FormState {
     maxEditorSizeBytes: mb(s.maxEditorSizeBytes),
     defaultShareExpiryHours: s.defaultShareExpiryHours ? String(s.defaultShareExpiryHours) : "",
     defaultShareMaxDownloads: s.defaultShareMaxDownloads ? String(s.defaultShareMaxDownloads) : "",
+    auditRetentionDays: String(s.auditRetentionDays),
   };
 }
 
@@ -80,6 +89,9 @@ function validate(form: FormState): Partial<Record<FormKey, string>> {
   }
   for (const key of ["defaultShareExpiryHours", "defaultShareMaxDownloads"] as const) {
     if (form[key].trim() && !/^[1-9]\d*$/.test(form[key].trim())) errors[key] = "Enter a whole number above zero, or leave it blank.";
+  }
+  if (!/^\d+$/.test(form.auditRetentionDays.trim()) || Number(form.auditRetentionDays) > 36500) {
+    errors.auditRetentionDays = "Enter a whole number of days, or 0 to keep events forever.";
   }
   return errors;
 }
@@ -139,6 +151,7 @@ function SettingsForm({ initial }: { initial: AppSettings }) {
         maxEditorSizeBytes: Math.round(Number(form.maxEditorSizeBytes) * MB),
         defaultShareExpiryHours: form.defaultShareExpiryHours.trim() ? Number(form.defaultShareExpiryHours) : null,
         defaultShareMaxDownloads: form.defaultShareMaxDownloads.trim() ? Number(form.defaultShareMaxDownloads) : null,
+        auditRetentionDays: Number(form.auditRetentionDays),
       });
       toast.add({ status: "success", title: "Settings saved" });
       await Promise.all([

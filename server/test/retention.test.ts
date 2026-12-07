@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getTableName, type SQL, type Table } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { Database } from "../src/db/client";
-import { pruneOldRecords } from "../src/jobs/retention";
+import { pruneAuditEvents, pruneOldRecords } from "../src/jobs/retention";
 
 const dialect = new PgDialect();
 
@@ -44,5 +44,23 @@ describe("pruneOldRecords", () => {
     // A pending upload is still in progress (or waiting for upload-cleanup to abort it in R2), so it is never pruned.
     expect(uploads.where).toMatch(/"status" in \(\$\d+, \$\d+, \$\d+\)/);
     expect(uploads.params).toEqual(["completed", "aborted", "expired"]);
+  });
+});
+
+// R6.1: audit events are kept for the admin's audit retention setting.
+describe("pruneAuditEvents", () => {
+  it("deletes nothing when retention is 0 (keep forever)", async () => {
+    const { db, deletes } = fakeDb({ audit_events: 50 });
+    expect(await pruneAuditEvents(db, 0)).toBe(0);
+    expect(deletes).toEqual([]);
+  });
+
+  it("deletes events older than the configured number of days", async () => {
+    const { db, deletes } = fakeDb({ audit_events: 50 });
+    expect(await pruneAuditEvents(db, 90)).toBe(50);
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0]!.table).toBe("audit_events");
+    expect(deletes[0]!.where).toMatch(/"created_at" < now\(\) - make_interval\(days => \$\d+\)/);
+    expect(deletes[0]!.params).toEqual([90]);
   });
 });

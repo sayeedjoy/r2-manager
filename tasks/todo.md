@@ -265,7 +265,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Verify (tests first): fake-db counts. Then run `/internal/cron` locally.
   - Files: `server/src/jobs/retention.ts`, `server/src/routes/v1/internal.ts`, `server/test/retention.test.ts`. Size: S. Depends on: T1.
 
-- [ ] **T28: Audit retention setting (R6.1)**
+- [x] **T28: Audit retention setting (R6.1)**
   - Acceptance:
     - The new admin setting **audit retention days** defaults to 365, with 0 meaning keep forever.
     - The cron prunes older `audit_events`.

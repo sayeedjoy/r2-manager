@@ -1,6 +1,6 @@
 import { and, inArray, lt, sql } from "drizzle-orm";
 import type { Database } from "../db/client";
-import { rateLimits, shareTransfers, uploadSessions } from "../db/schema";
+import { auditEvents, rateLimits, shareTransfers, uploadSessions } from "../db/schema";
 
 /**
  * R6.1: deletes rows that only grow with traffic and that nothing reads once they are old.
@@ -26,4 +26,13 @@ export async function pruneOldRecords(
       ),
     );
   return { rateLimits: rateLimitRows.count, shareTransfers: transferRows.count, uploadSessions: uploadRows.count };
+}
+
+/** R6.1: deletes audit events older than the admin's audit retention setting. 0 keeps them forever. */
+export async function pruneAuditEvents(db: Database, retentionDays: number): Promise<number> {
+  if (retentionDays <= 0) return 0;
+  const deleted = await db
+    .delete(auditEvents)
+    .where(lt(auditEvents.createdAt, sql`now() - make_interval(days => ${retentionDays})`));
+  return deleted.count;
 }

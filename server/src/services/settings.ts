@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   maxBulkDownloadBytes: MAX_IN_MEMORY_ZIP_BYTES,
   defaultShareExpiryHours: 24 * 7,
   defaultShareMaxDownloads: null,
+  auditRetentionDays: 365,
 };
 
 /** ADMIN-02: administrator-configurable limits, stored in Postgres with sane defaults. */

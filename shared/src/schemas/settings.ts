@@ -48,5 +48,7 @@ export const appSettingsSchema = z.object({
     .max(MAX_IN_MEMORY_ZIP_BYTES),
   defaultShareExpiryHours: z.number().int().positive().nullable(),
   defaultShareMaxDownloads: z.number().int().positive().nullable(),
+  /** R6.1: days of audit events the cron keeps. 0 keeps them forever. */
+  auditRetentionDays: z.number().int().min(0).max(36500),
 });
 export type AppSettings = z.infer<typeof appSettingsSchema>;
