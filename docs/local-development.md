@@ -54,7 +54,7 @@ The storage is SeaweedFS rather than MinIO because MinIO stopped publishing comm
    pnpm dev
    ```
 
-5. Optional: to try password reset emails and invites, set up SMTP under Admin > Email delivery (Gmail with an app password, or Brevo with an SMTP key) and use "Send test email".
+5. To try password reset emails and invites, configure Resend with an API key or a Gmail app password under **Admin → Email delivery** and click **Send test**.
 
 ## Day to day
 

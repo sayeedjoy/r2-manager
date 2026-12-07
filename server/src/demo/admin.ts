@@ -96,12 +96,13 @@ const USERS: UserRecord[] = [
 
 const SMTP: SmtpSettings = {
   enabled: true,
-  provider: "brevo",
-  host: "smtp-relay.brevo.com",
+  provider: "resend",
+  host: "",
   port: 587,
   secure: false,
-  username: "files@example.com",
-  passwordSet: true,
+  username: "",
+  passwordSet: false,
+  apiKeySet: true,
   fromEmail: "files@example.com",
   fromName: "R2 Manager",
   updatedAt: ago(30 * DAY),

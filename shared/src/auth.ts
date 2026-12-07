@@ -25,7 +25,7 @@ export const authStatusSchema = z.object({
   setupRequired: z.boolean(),
   /** SETUP_TOKEN is set, so first-run registration asks for it. */
   setupTokenRequired: z.boolean(),
-  /** SMTP is configured, so "Forgot password?" can actually send an email. */
+  /** Email delivery is configured, so "Forgot password?" can send an email. */
   passwordResetAvailable: z.boolean(),
   /** DEMO_MODE: a read-only showcase with no setup, password reset, account or admin screens. */
   demo: z.boolean().optional(),

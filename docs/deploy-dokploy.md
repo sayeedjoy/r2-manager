@@ -145,7 +145,7 @@ If the DNS record is proxied through Cloudflare (orange cloud), set Cloudflare S
    Database migrations run automatically on every start. Already-applied migrations are skipped.
 
 3. Open `https://files.example.com`. On first run the app shows a registration screen for the administrator. Enter the `SETUP_TOKEN` if you set one. Once an admin exists the screen closes for good. In `access` mode the Access email is used instead of a password.
-4. Go to **Admin → Email delivery** and configure SMTP, so password resets and invites work.
+4. Go to **Admin → Email delivery** and configure Resend with a sending API key, or configure an SMTP server, so password resets and invites work.
 
 ## 8. Schedule background jobs
 

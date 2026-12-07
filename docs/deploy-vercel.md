@@ -138,7 +138,7 @@ It prints `Migrations applied.` Migrations that have already run are skipped, so
 
 1. **Settings → Domains** → add `files.example.com` and create the DNS record Vercel shows you. Then update `APP_BASE_URL` and the R2 CORS origins to match, and redeploy.
 2. Open the site. On first run it shows a registration screen for the administrator. Enter the `SETUP_TOKEN` if you set one. Once an admin exists, the screen closes for good. In `access` mode the Access email is used instead of a password.
-3. Go to **Admin → Email delivery** and configure SMTP (port 465 or 587), so password resets and invites work.
+3. Go to **Admin → Email delivery** and configure Resend with a sending API key, or configure an SMTP server, so password resets and invites work.
 
 ## 8. Schedule background jobs
 

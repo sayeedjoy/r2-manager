@@ -304,7 +304,7 @@ Point your proxy at `127.0.0.1:8787`. `GET /healthz` returns 200 once the proces
 
 1. Open `https://files.example.com`. You'll see a **create administrator** screen.
 2. Enter your name, email, a password and the `SETUP_TOKEN` from your `.env`. After the first admin exists, this screen is gone for good.
-3. Go to **Admin → Email delivery** and add SMTP settings (Gmail with an app password, Brevo, Postmark, SES and so on). Click **Send test email**. Password resets and invites depend on it.
+3. Go to **Admin → Email delivery**, select **Resend**, and enter a key with **Sending access** and a sender address on a domain verified in Resend. Enable email, save, and click **Send test**. Gmail and other SMTP services are also supported. Existing Brevo settings appear under **Other SMTP** until you switch providers. [Resend API keys](https://resend.com/api-keys)
 4. Turn on **2FA** under your account, then invite teammates from **Admin → Users** and give them roles and grants.
 
 > [!WARNING]
@@ -314,7 +314,7 @@ Point your proxy at `127.0.0.1:8787`. `GET /healthz` returns 200 once the proces
 
 ## Configuration
 
-Every setting is an environment variable. The server validates them on start and **refuses to boot** with a clear list of what's wrong. Outgoing email is the one exception: you configure SMTP in the app (**Admin → Email delivery**), not in env.
+The server validates environment variables on start and **refuses to boot** with a clear list of what's wrong. Configure outgoing email in the app under **Admin → Email delivery**.
 
 | Variable                                    |      Required      | Description                                                                                                                                |
 | ------------------------------------------- | :----------------: | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -392,6 +392,10 @@ Leave out `--reset-2fa` to keep the account's authenticator. On Vercel, run `pnp
 The [Dokploy](docs/deploy-dokploy.md#11-troubleshooting) and [Vercel](docs/deploy-vercel.md#12-troubleshooting) guides have longer lists.
 
 ---
+
+## Search engine visibility
+
+The application serves `Disallow: /` in `/robots.txt` and sends `X-Robots-Tag: noindex, nofollow`. If a URL already appears in search results, crawlers need temporary permission to fetch it and see `noindex` before they can remove it. Access policies and share passwords control who can open private content. [Google Search Central](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
 
 ## Optional: Cloudflare Access
 

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { MailWarning, Send, TriangleAlert } from "lucide-react"
 import {
   SMTP_PRESETS,
+  resendApiKeySchema,
   type SmtpProvider,
   type SmtpSettings,
 } from "@r2-manager/shared"
@@ -47,13 +48,13 @@ import { notifyError } from "@/lib/notify"
 
 const PROVIDERS: { value: SmtpProvider; label: string }[] = [
   { value: "gmail", label: "Gmail" },
-  { value: "brevo", label: "Brevo" },
+  { value: "resend", label: "Resend" },
   { value: "custom", label: "Other SMTP" },
 ]
 
 /** Where each provider's credentials come from; the most common reason a first test fails. */
 const PROVIDER_HELP: Record<
-  SmtpProvider,
+  Exclude<SmtpProvider, "resend">,
   { username: string; password: string; note: string }
 > = {
   gmail: {
@@ -61,13 +62,6 @@ const PROVIDER_HELP: Record<
     password:
       "A 16-character app password, not your Google password. Create one under Google Account > Security > App passwords (needs 2-Step Verification).",
     note: "Gmail sends as the signed-in account, so use that address (or a verified alias) as the sender.",
-  },
-  brevo: {
-    username:
-      "Your SMTP login from Brevo > SMTP & API > SMTP (looks like 1a2b3c@smtp-brevo.com).",
-    password:
-      "An SMTP key generated on that same page, not your Brevo account password.",
-    note: "The sender address must be a sender or domain you've verified in Brevo.",
   },
   custom: {
     username: "Leave blank if your relay doesn't need authentication.",
@@ -84,12 +78,13 @@ interface FormState {
   secure: boolean
   username: string
   password: string
+  apiKey: string
   fromEmail: string
   fromName: string
 }
 
 function toForm(s: SmtpSettings): FormState {
-  return { ...s, port: String(s.port), password: "" }
+  return { ...s, port: String(s.port), password: "", apiKey: "" }
 }
 
 /** Outgoing email for password reset and invites. Configured here (stored in Postgres), not in env vars. */
@@ -137,30 +132,39 @@ function SmtpForm({ initial }: { initial: SmtpSettings }) {
     setForm((prev) => ({ ...prev, [key]: value }))
 
   const port = Number(form.port)
+  const resend = form.provider === "resend"
+  const apiKey = form.apiKey.trim()
   const errors = {
     host:
-      form.enabled && !form.host.trim()
+      !resend && form.enabled && !form.host.trim()
         ? "Enter the SMTP server's host name."
         : undefined,
     port:
-      !Number.isInteger(port) || port < 1 || port > 65535
+      !resend && (!Number.isInteger(port) || port < 1 || port > 65535)
         ? "Enter a port between 1 and 65535."
         : undefined,
     fromEmail:
       form.enabled && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.fromEmail.trim())
         ? "Enter a valid email address."
         : undefined,
+    apiKey:
+      resend && !resendApiKeySchema.safeParse(apiKey).success
+        ? "Enter a Resend API key beginning with re_."
+        : resend && form.enabled && !apiKey && !initial.apiKeySet
+          ? "Enter an API key to enable Resend."
+          : undefined,
   }
-  const help = PROVIDER_HELP[form.provider]
+  const help =
+    form.provider === "resend" ? undefined : PROVIDER_HELP[form.provider]
 
   function chooseProvider(provider: SmtpProvider) {
     setForm((prev) => ({
       ...prev,
       provider,
-      ...(provider !== "custom"
+      ...(provider === "gmail"
         ? {
-            ...SMTP_PRESETS[provider],
-            port: String(SMTP_PRESETS[provider].port),
+            ...SMTP_PRESETS.gmail,
+            port: String(SMTP_PRESETS.gmail.port),
           }
         : {}),
     }))
@@ -174,17 +178,24 @@ function SmtpForm({ initial }: { initial: SmtpSettings }) {
     }
     setBusy(true)
     try {
-      await api.updateSmtp({
+      const sender = {
         enabled: form.enabled,
-        provider: form.provider,
-        host: form.host.trim(),
-        port,
-        secure: form.secure,
-        username: form.username.trim(),
-        password: form.password || undefined,
         fromEmail: form.fromEmail.trim(),
         fromName: form.fromName.trim(),
-      })
+      }
+      await api.updateSmtp(
+        form.provider === "resend"
+          ? { ...sender, provider: "resend", apiKey: apiKey || undefined }
+          : {
+              ...sender,
+              provider: form.provider,
+              host: form.host.trim(),
+              port,
+              secure: form.secure,
+              username: form.username.trim(),
+              password: form.password || undefined,
+            }
+      )
       toast.add({ status: "success", title: "Email settings saved" })
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["admin", "smtp"] }),
@@ -202,9 +213,9 @@ function SmtpForm({ initial }: { initial: SmtpSettings }) {
     <form onSubmit={handleSubmit} noValidate>
       <Card>
         <CardHeader>
-          <CardTitle>SMTP server</CardTitle>
+          <CardTitle>Email provider</CardTitle>
           <CardDescription>
-            Gmail and Brevo fill in the server details for you.
+            Set up Resend with an API key, or connect an SMTP server.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -254,7 +265,10 @@ function SmtpForm({ initial }: { initial: SmtpSettings }) {
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
-              <FieldDescription>{help.note}</FieldDescription>
+              <FieldDescription>
+                {help?.note ??
+                  "Use a sender address on a domain verified in Resend."}
+              </FieldDescription>
             </Field>
 
             {form.provider === "custom" && (
@@ -272,7 +286,7 @@ function SmtpForm({ initial }: { initial: SmtpSettings }) {
                     aria-invalid={(showErrors && !!errors.host) || undefined}
                   />
                   {showErrors && errors.host && (
-                    <FieldDescription className="text-destructive">
+                    <FieldDescription className="text-danger-text">
                       {errors.host}
                     </FieldDescription>
                   )}
@@ -311,7 +325,7 @@ function SmtpForm({ initial }: { initial: SmtpSettings }) {
                 </Field>
               </div>
             )}
-            {form.provider !== "custom" && (
+            {form.provider === "gmail" && (
               <p className="text-sm text-muted-foreground">
                 Connects to{" "}
                 <span className="text-foreground tabular-nums">
@@ -325,33 +339,60 @@ function SmtpForm({ initial }: { initial: SmtpSettings }) {
               </p>
             )}
 
-            <div className="grid gap-6 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="smtp-username">Username</FieldLabel>
-                <Input
-                  id="smtp-username"
-                  value={form.username}
-                  onChange={(e) => set("username", e.target.value)}
-                  autoComplete="off"
-                />
-                <FieldDescription>{help.username}</FieldDescription>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="smtp-password">Password</FieldLabel>
+            {help ? (
+              <div className="grid gap-6 sm:grid-cols-2">
+                <Field>
+                  <FieldLabel htmlFor="smtp-username">Username</FieldLabel>
+                  <Input
+                    id="smtp-username"
+                    value={form.username}
+                    onChange={(e) => set("username", e.target.value)}
+                    autoComplete="off"
+                  />
+                  <FieldDescription>{help.username}</FieldDescription>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="smtp-password">Password</FieldLabel>
+                  <PasswordInput
+                    id="smtp-password"
+                    value={form.password}
+                    onChange={(e) => set("password", e.target.value)}
+                    placeholder={
+                      initial.passwordSet
+                        ? "Saved. Type to replace it"
+                        : undefined
+                    }
+                    autoComplete="new-password"
+                  />
+                  <FieldDescription>{help.password}</FieldDescription>
+                </Field>
+              </div>
+            ) : (
+              <Field
+                data-invalid={(showErrors && !!errors.apiKey) || undefined}
+              >
+                <FieldLabel htmlFor="resend-api-key">Resend API key</FieldLabel>
                 <PasswordInput
-                  id="smtp-password"
-                  value={form.password}
-                  onChange={(e) => set("password", e.target.value)}
+                  id="resend-api-key"
+                  value={form.apiKey}
+                  onChange={(e) => set("apiKey", e.target.value)}
                   placeholder={
-                    initial.passwordSet
-                      ? "Saved. Type to replace it"
-                      : undefined
+                    initial.apiKeySet ? "Saved. Type to replace it" : "re_..."
                   }
                   autoComplete="new-password"
+                  aria-invalid={(showErrors && !!errors.apiKey) || undefined}
                 />
-                <FieldDescription>{help.password}</FieldDescription>
+                {showErrors && errors.apiKey ? (
+                  <FieldDescription className="text-danger-text">
+                    {errors.apiKey}
+                  </FieldDescription>
+                ) : (
+                  <FieldDescription>
+                    Create a key with Sending access in Resend under API Keys.
+                  </FieldDescription>
+                )}
               </Field>
-            </div>
+            )}
 
             <FieldSeparator />
 
@@ -372,7 +413,7 @@ function SmtpForm({ initial }: { initial: SmtpSettings }) {
                   aria-invalid={(showErrors && !!errors.fromEmail) || undefined}
                 />
                 {showErrors && errors.fromEmail ? (
-                  <FieldDescription className="text-destructive">
+                  <FieldDescription className="text-danger-text">
                     {errors.fromEmail}
                   </FieldDescription>
                 ) : (
