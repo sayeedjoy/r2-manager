@@ -12,3 +12,5 @@ export * from "./schemas/metadata";
 export * from "./schemas/settings";
 export * from "./schemas/audit";
 export * from "./schemas/smtp";
+export * from "./bucket-appearance";
+export * from "./schemas/bucket";

@@ -6,6 +6,7 @@ import {
   adminSetPasswordRequestSchema,
   appSettingsSchema,
   auditQuerySchema,
+  bucketAppearanceSchema,
   normalizeFolderKey,
   sendTestEmailSchema,
   updateSmtpSettingsSchema,
@@ -18,6 +19,7 @@ import { requireCapability } from "../../services/authz";
 import { users, grants } from "../../db/schema";
 import type { Database } from "../../db/client";
 import { getSettings, updateSettings } from "../../services/settings";
+import { setBucketAppearance } from "../../services/bucket-appearance";
 import { listAuditEvents, recordAudit } from "../../services/audit";
 import {
   assertPasswordLogin,
@@ -258,12 +260,13 @@ app.put("/smtp", async (c) => {
     action: "admin.smtp.update",
     outcome: "success",
     correlationId: c.get("correlationId"),
-    // Never the password itself, only whether it changed.
+    // Record whether the credential changed without recording its value.
     details: {
       enabled: body.enabled,
-      provider: body.provider,
-      host: body.host,
-      passwordChanged: !!body.password,
+      provider: next.provider,
+      ...(body.provider === "resend"
+        ? { apiKeyChanged: !!body.apiKey }
+        : { host: body.host, passwordChanged: !!body.password }),
     },
   });
   return c.json(next);
@@ -304,6 +307,39 @@ app.put("/settings", async (c) => {
     correlationId: c.get("correlationId"),
   });
   return c.json(next);
+});
+
+/** FILE-01: an admin picks the icon and color a bucket shows with everywhere in the app. */
+app.put("/buckets/:bucket/appearance", async (c) => {
+  const bucket = c.req.param("bucket");
+  assertBucketConfigured(c.get("config"), bucket);
+  const body = bucketAppearanceSchema.parse(await c.req.json());
+  const db = c.get("db");
+  await setBucketAppearance(db, bucket, body);
+  await recordAudit(db, {
+    actorId: c.get("user").id,
+    action: "admin.bucket.appearance",
+    target: bucket,
+    outcome: "success",
+    correlationId: c.get("correlationId"),
+  });
+  return c.json(body);
+});
+
+/** Back to the default icon and color. */
+app.delete("/buckets/:bucket/appearance", async (c) => {
+  const bucket = c.req.param("bucket");
+  assertBucketConfigured(c.get("config"), bucket);
+  const db = c.get("db");
+  await setBucketAppearance(db, bucket, null);
+  await recordAudit(db, {
+    actorId: c.get("user").id,
+    action: "admin.bucket.appearance",
+    target: bucket,
+    outcome: "success",
+    correlationId: c.get("correlationId"),
+  });
+  return c.json({ ok: true });
 });
 
 /** ADMIN-01: audit trail, most recent first, paginated and filterable (?limit, ?offset, ?outcome, ?q). */

@@ -112,13 +112,22 @@ describe("DEMO_MODE app", () => {
     });
 
   it("publishes the demo account and keeps registration closed", async () => {
-    const status = await (await anonymousGet("/api/v1/auth/status")).json();
+    const response = await anonymousGet("/api/v1/auth/status");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    const status = await response.json();
     expect(status).toMatchObject({
       demo: true,
       setupRequired: false,
       passwordResetAvailable: false,
       demoLogin: DEMO_LOGIN,
     });
+  });
+
+  it("rejects authentication requests above the body limit", async () => {
+    const response = await post("/api/v1/auth/login", { ...DEMO_LOGIN, extra: "x".repeat(16384) });
+    expect(response.status).toBe(413);
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(await response.json()).toMatchObject({ error: { code: "PAYLOAD_TOO_LARGE" } });
   });
 
   it("asks for the demo sign-in before showing anything", async () => {
@@ -176,7 +185,7 @@ describe("DEMO_MODE app", () => {
   });
 
   it("browses and downloads the sample files without a database", async () => {
-    expect(await (await get("/api/v1/buckets")).json()).toEqual({ buckets: ["demo-bucket"] });
+    expect(await (await get("/api/v1/buckets")).json()).toEqual({ buckets: ["demo-bucket"], appearance: {} });
 
     const listing = await (await get("/api/v1/objects?bucket=demo-bucket&prefix=data/")).json();
     expect(listing.entries.map((e: { key: string }) => e.key)).toContain("data/sales-2026.csv");
@@ -238,7 +247,9 @@ describe("DEMO_MODE app", () => {
     expect(await (await get("/api/v1/admin/settings")).json()).toHaveProperty("maxUploadSizeBytes");
     expect(await (await get("/api/v1/admin/smtp")).json()).toMatchObject({
       enabled: true,
-      passwordSet: true,
+      provider: "resend",
+      passwordSet: false,
+      apiKeySet: true,
     });
     expect(await (await get("/api/v1/admin/health")).json()).toMatchObject({
       checks: { storage: "ok" },
