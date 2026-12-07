@@ -19,8 +19,10 @@ pnpm services:down
 pnpm dev                 # server on :8787 (tsx watch) + Vite on :5173; Vite proxies /api and /s/ to :8787
 pnpm build               # shared typecheck -> frontend build -> server tsc
 pnpm typecheck           # all packages
-pnpm lint                # only frontend has an eslint script
+pnpm lint                # workspace Oxlint correctness checks
+pnpm lint:frontend       # frontend ESLint, including React Hooks and Fast Refresh
 pnpm test                # server and frontend Vitest suites (run once)
+pnpm check               # Oxlint, TypeScript and both Vitest suites
 
 # single test file / single test
 pnpm --filter server exec vitest run test/keys.test.ts
@@ -32,7 +34,9 @@ pnpm db:generate         # after editing server/src/db/schema.ts -> writes serve
 pnpm db:migrate
 
 pnpm --filter server run create-admin <email> [name] [--reset-2fa]   # recovery only; first-run setup happens in the browser
-pnpm --filter frontend format                 # prettier (no semicolons, double quotes, tailwind class sorting)
+pnpm format                                    # Oxfmt workspace formatting
+pnpm format:check                              # check formatting without writing files
+pnpm --filter frontend format                  # Oxfmt on frontend TypeScript with Tailwind class sorting
 ```
 
 `server/src/config.ts` validates env with zod. The server **refuses to boot** unless `AUTH_MODE` (`password` | `access` | `both`) is set and its matching vars are filled in: Access needs `ACCESS_TEAM_DOMAIN`/`ACCESS_AUD`. `SESSION_SECRET` also keys the AES-GCM encryption of TOTP secrets and the SMTP password in Postgres. See `.env.example`.

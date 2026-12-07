@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "**/coverage/**",
+    "**/.pnpm-store/**",
+    "**/pnpm-lock.yaml",
+    "**/package-lock.json",
+    "**/yarn.lock",
+    "skills-lock.json",
+    "server/src/db/migrations/**"
+  ],
+  "overrides": [
+    {
+      "files": ["frontend/**/*.{ts,tsx}"],
+      "options": {
+        "printWidth": 80,
+        "semi": false,
+        "trailingComma": "es5",
+        "sortTailwindcss": {
+          "stylesheet": "./frontend/src/index.css",
+          "functions": ["cn", "cva"]
+        }
+      }
+    }
+  ]
+}

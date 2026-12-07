@@ -422,7 +422,11 @@ Open <http://localhost:5173> and register the admin account. See [docs/local-dev
 | `pnpm dev` | API (tsx watch) + frontend (Vite) with hot reload |
 | `pnpm build` | Typecheck `shared`, build the frontend, compile the server |
 | `pnpm test` | Server and frontend Vitest suites |
-| `pnpm typecheck` / `pnpm lint` | Type and lint checks |
+| `pnpm --filter frontend test:watch` / `pnpm --filter server test:watch` | Run a Vitest suite in watch mode |
+| `pnpm lint` / `pnpm typecheck` | Workspace Oxlint and TypeScript checks |
+| `pnpm lint:frontend` | Frontend ESLint rules, including React Hooks and Fast Refresh |
+| `pnpm format` / `pnpm format:check` | Write or check formatting with Oxfmt |
+| `pnpm check` | Run Oxlint, TypeScript, and both Vitest suites |
 | `pnpm db:generate` | Create a migration after editing `server/src/db/schema.ts` |
 | `pnpm db:migrate` | Apply migrations to `DATABASE_URL` |
 | `pnpm services:up` / `services:down` | Start/stop the dev Postgres + SeaweedFS |
@@ -453,7 +457,7 @@ r2-manager/
 Issues and pull requests are welcome. Before you open a PR:
 
 ```bash
-pnpm typecheck && pnpm lint && pnpm test
+pnpm check
 ```
 
 If you change the database schema, commit the generated migration from `pnpm db:generate` along with it.

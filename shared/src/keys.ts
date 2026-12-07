@@ -32,6 +32,7 @@ export function splitKey(key: string): string[] {
     if (segment.includes("\\")) {
       throw new InvalidKeyError("Key must not contain backslashes");
     }
+    // oxlint-disable-next-line eslint/no-control-regex -- Object keys must reject C0 control characters.
     if (/[\x00-\x1f]/.test(segment)) {
       throw new InvalidKeyError("Key must not contain control characters");
     }
