@@ -84,6 +84,15 @@ export interface ShareCheck {
   share?: typeof shares.$inferSelect;
 }
 
+/** The id of the share behind a link token, or null. A bare lookup: no revocation, expiry or password checks. */
+export async function findShareIdByToken(db: Database, token: string): Promise<string | null> {
+  const share = await db.query.shares.findFirst({
+    where: eq(shares.tokenHash, hashToken(token)),
+    columns: { id: true },
+  });
+  return share?.id ?? null;
+}
+
 /** SHARE-02: revocation, expiry, and password checks before any bytes are streamed. Does not consume a reservation. */
 export async function checkShareAccess(
   db: Database,

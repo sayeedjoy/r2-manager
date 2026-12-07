@@ -205,7 +205,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
 
 ## Phase 6: P1 (R5)
 
-- [ ] **T20: Load grants once per request (R5.1)**
+- [x] **T20: Load grants once per request (R5.1)**
   - Acceptance: `can` memoizes the user's grants per request. `/delete` and `/zip` with N keys run 1 grants query.
   - Verify (tests first): a fake db counts queries.
   - Files: `server/src/services/authz.ts`, `server/src/routes/v1/objects.ts`, `server/test/authz.test.ts`. Size: S. Depends on: T1.
@@ -223,7 +223,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Verify: Download a 500 MB selection. Browser memory stays flat, and the download shows progress immediately.
   - Files: `frontend/src/pages/browser.tsx`, `frontend/src/lib/api.ts`. Size: S. Depends on: T21.
 
-- [ ] **T23: Shared media plays and seeks without a 429 (R5.3)**
+- [x] **T23: Shared media plays and seeks without a 429 (R5.3)**
   - Acceptance:
     - The signed transfer cookie is checked before the rate limit. Follow-up range requests aren't counted.
     - The share dialog suggests redirect delivery for video and audio.

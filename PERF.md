@@ -40,3 +40,4 @@ Waiting on the `r2m-perf-test` bucket (T7).
 | Change | Before → After | Verdict | Why |
 |---|---|---|---|
 | T20: load grants once per request | Grants queries for a 50-key bulk delete or zip: **50 → 1** (counted in `server/test/authz.test.ts`) | kept | Query count is deterministic. Admins never read grants, before or after. |
+| T23: transfer cookie skips the share rate limit | Rate-limit writes for 60 follow-up ranges of one transfer: **60 → 0**, and no 429 while seeking (counted in `server/test/share-gateway.test.ts`) | kept | Requests without a valid cookie for the same share still hit the 30-per-minute limit. The share dialog now preselects redirect delivery for video and audio. First-load JS 221.71 → 221.84 kB. |

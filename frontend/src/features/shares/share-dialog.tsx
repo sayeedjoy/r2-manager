@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CircleCheck, Copy, Link2, Lock, Trash2, TriangleAlert } from "lucide-react";
 import type { ObjectEntry, Share } from "@r2-manager/shared";
-import { baseName } from "@r2-manager/shared";
+import { baseName, suggestedDeliveryMode } from "@r2-manager/shared";
 import {
   Dialog,
   DialogClose,
@@ -57,6 +57,9 @@ export function ShareDialog({ bucket, entry, onClose }: ShareDialogProps) {
   const expiryHours = expiryEdit ?? (defaults ? String(defaults.defaultShareExpiryHours ?? "") : "168");
   const maxDownloads = maxDownloadsEdit ?? (defaults ? String(defaults.defaultShareMaxDownloads ?? "") : "");
   const [inlinePreview, setInlinePreview] = useState(false);
+  // R5.3 / SHARE-04: video and audio start on redirect delivery, so a visitor's player seeks against storage directly.
+  const isMedia = suggestedDeliveryMode(entry.key, entry.contentType) === "redirect";
+  const [directDelivery, setDirectDelivery] = useState(isMedia);
   const [url, setUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +79,7 @@ export function ShareDialog({ bucket, entry, onClose }: ShareDialogProps) {
         expiresAt: expiryHours ? new Date(Date.now() + Number(expiryHours) * 3600 * 1000).toISOString() : undefined,
         maxDownloads: maxDownloads ? Number(maxDownloads) : undefined,
         inlinePreview,
+        deliveryMode: directDelivery ? "redirect" : "stream",
       });
       setUrl(result.url);
       qc.invalidateQueries({ queryKey: ["shares", bucket, entry.key] });
@@ -182,6 +186,17 @@ export function ShareDialog({ bucket, entry, onClose }: ShareDialogProps) {
                 <FieldContent>
                   <FieldLabel htmlFor="share-inline">Allow inline preview</FieldLabel>
                   <FieldDescription>Open the file in the browser instead of forcing a download.</FieldDescription>
+                </FieldContent>
+              </Field>
+              <Field orientation="horizontal">
+                <Checkbox id="share-direct" checked={directDelivery} onCheckedChange={(v) => setDirectDelivery(!!v)} />
+                <FieldContent>
+                  <FieldLabel htmlFor="share-direct">Deliver straight from storage</FieldLabel>
+                  <FieldDescription>
+                    {isMedia
+                      ? "Recommended for video and audio, so playback and seeking stay fast."
+                      : "Visitors get a short-lived storage link instead of downloading through this app."}
+                  </FieldDescription>
                 </FieldContent>
               </Field>
             </FieldGroup>

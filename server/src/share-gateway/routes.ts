@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { generateSignedCookie, getSignedCookie } from "hono/cookie";
 import { baseName } from "@r2-manager/shared";
 import type { HonoEnv } from "../types";
-import { checkShareAccess, reserveDownload } from "../services/shares";
+import { checkShareAccess, findShareIdByToken, reserveDownload } from "../services/shares";
 import { checkRateLimit, isRateLimited } from "../middleware/rate-limit";
 import { renderPasswordPage, renderErrorPage } from "./password-page";
 import {
@@ -41,21 +41,23 @@ async function rangeFromHeader(
   };
 }
 
+/** The share a signed transfer cookie belongs to, or null if the cookie is malformed or expired. */
+function transferShareId(value: string | undefined | false): string | null {
+  if (!value) return null;
+  const parts = value.split(":");
+  if (parts.length !== 3) return null;
+  const [cookieShareId, transferId, expiresRaw] = parts;
+  const expiresAt = Number(expiresRaw);
+  return cookieShareId && transferId && Number.isSafeInteger(expiresAt) && expiresAt > Date.now()
+    ? cookieShareId
+    : null;
+}
+
 function parseTransfer(
   value: string | undefined | false,
   shareId: string,
 ): boolean {
-  if (!value) return false;
-  const parts = value.split(":");
-  if (parts.length !== 3) return false;
-  const [cookieShareId, transferId, expiresRaw] = parts;
-  const expiresAt = Number(expiresRaw);
-  return (
-    cookieShareId === shareId &&
-    !!transferId &&
-    Number.isSafeInteger(expiresAt) &&
-    expiresAt > Date.now()
-  );
+  return transferShareId(value) === shareId;
 }
 
 async function handleShareRequest(
@@ -71,15 +73,30 @@ async function handleShareRequest(
     c.req.header("x-forwarded-for"),
     config.env.TRUST_PROXY_HOPS,
   );
-  const rl = await checkRateLimit(db, `share:${ip}`, {
-    max: 30,
-    windowSeconds: 60,
-  });
-  if (!rl.allowed)
-    return c.html(
-      renderErrorPage("Too many attempts. Please try again later."),
-      429,
-    );
+  const range = await rangeFromHeader(c.req.header("range"));
+  // Only a range request can continue a transfer, so only then is the cookie worth reading.
+  const signedTransfer = range
+    ? await getSignedCookie(c, config.env.SESSION_SECRET, TRANSFER_COOKIE)
+    : undefined;
+
+  // R5.3: a video player fetches many ranges while it plays and seeks. Ranges that continue a transfer
+  // this visitor already opened (proven by the signed cookie, for this same share) don't count against
+  // the rate limit, so playback never stalls on a 429. A password attempt always counts.
+  const continuesTransfer =
+    password === undefined &&
+    !!signedTransfer &&
+    (await findShareIdByToken(db, token)) === transferShareId(signedTransfer);
+  if (!continuesTransfer) {
+    const rl = await checkRateLimit(db, `share:${ip}`, {
+      max: 30,
+      windowSeconds: 60,
+    });
+    if (!rl.allowed)
+      return c.html(
+        renderErrorPage("Too many attempts. Please try again later."),
+        429,
+      );
+  }
 
   if (
     password !== undefined &&
@@ -94,12 +111,8 @@ async function handleShareRequest(
     );
   }
 
-  const range = await rangeFromHeader(c.req.header("range"));
   const check = await checkShareAccess(db, token, password);
   const checkedShare = check.share;
-  const signedTransfer = checkedShare
-    ? await getSignedCookie(c, config.env.SESSION_SECRET, TRANSFER_COOKIE)
-    : undefined;
   const continuingRange =
     !!range && !!checkedShare && parseTransfer(signedTransfer, checkedShare.id);
   if (!check.ok) {
