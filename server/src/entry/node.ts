@@ -8,6 +8,7 @@ import { loadConfig } from "../config";
 import { closeDb } from "../db/client";
 import type { HonoEnv } from "../types";
 import { securityHeaders } from "../middleware/security-headers";
+import { compressResponses, staticCacheControl } from "../middleware/static-delivery";
 
 // Load the repo-root .env regardless of the process's cwd (pnpm runs this
 // script with cwd set to server/, so a bare "dotenv/config" would silently
@@ -27,9 +28,12 @@ const app = new Hono<HonoEnv>();
 // Container liveness probe (Docker HEALTHCHECK / Dokploy). Deliberately skips the DB and auth.
 app.get("/healthz", (c) => c.text("ok"));
 app.use("*", securityHeaders(config.env.NODE_ENV === "production"));
+app.use("*", compressResponses());
 app.route("/", apiApp);
-app.use("/*", serveStatic({ root: "../frontend/dist" }));
-app.get("*", serveStatic({ path: "../frontend/dist/index.html" }));
+const setCacheControl = (path: string, c: { header: (name: string, value: string) => void }) =>
+  c.header("Cache-Control", staticCacheControl(path));
+app.use("/*", serveStatic({ root: "../frontend/dist", onFound: setCacheControl }));
+app.get("*", serveStatic({ path: "../frontend/dist/index.html", onFound: setCacheControl }));
 
 const server = serve({ fetch: app.fetch, port: config.env.PORT }, (info) => {
   console.log(`r2-manager listening on http://localhost:${info.port}`);
