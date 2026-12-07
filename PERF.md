@@ -34,3 +34,9 @@ Verified with `curl` against the Node entry in demo mode:
 ## Uploads, Folder operations, delivery
 
 Waiting on the `r2m-perf-test` bucket (T7).
+
+## P1
+
+| Change | Before → After | Verdict | Why |
+|---|---|---|---|
+| T20: load grants once per request | Grants queries for a 50-key bulk delete or zip: **50 → 1** (counted in `server/test/authz.test.ts`) | kept | Query count is deterministic. Admins never read grants, before or after. |
