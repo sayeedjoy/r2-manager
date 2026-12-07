@@ -38,20 +38,29 @@ async function rangeFromHeader(
   };
 }
 
-/** The share a signed transfer cookie belongs to, or null if the cookie is malformed or expired. */
-function transferShareId(value: string | undefined | false): string | null {
+/**
+ * R5.3: the most ranges one transfer may fetch in a minute without counting against the visitor's own limit.
+ * Far more than a player needs to play and seek (a few per second), but a stolen or replayed cookie can't be used
+ * to pull a file through the app without limit.
+ */
+export const TRANSFER_RANGES_PER_MINUTE = 600;
+
+/** The share and transfer a signed transfer cookie names, or null if the cookie is malformed or expired. */
+function readTransfer(
+  value: string | undefined | false,
+): { shareId: string; transferId: string } | null {
   if (!value) return null;
   const parts = value.split(":");
   if (parts.length !== 3) return null;
-  const [cookieShareId, transferId, expiresRaw] = parts;
+  const [shareId, transferId, expiresRaw] = parts;
   const expiresAt = Number(expiresRaw);
-  return cookieShareId && transferId && Number.isSafeInteger(expiresAt) && expiresAt > Date.now()
-    ? cookieShareId
+  return shareId && transferId && Number.isSafeInteger(expiresAt) && expiresAt > Date.now()
+    ? { shareId, transferId }
     : null;
 }
 
 function parseTransfer(value: string | undefined | false, shareId: string): boolean {
-  return transferShareId(value) === shareId;
+  return readTransfer(value)?.shareId === shareId;
 }
 
 async function handleShareRequest(c: any, token: string, password: string | undefined) {
@@ -67,20 +76,20 @@ async function handleShareRequest(c: any, token: string, password: string | unde
     : undefined;
 
   // R5.3: a video player fetches many ranges while it plays and seeks. Ranges that continue a transfer
-  // this visitor already opened (proven by the signed cookie, for this same share) don't count against
-  // the rate limit, so playback never stalls on a 429. A password attempt always counts.
+  // this visitor already opened (proven by the signed cookie, for this same share) count against that
+  // transfer's own, much larger limit instead of the visitor's, so playback never stalls on a 429.
+  // A password attempt always counts against the visitor.
+  const transfer = password === undefined ? readTransfer(signedTransfer) : null;
   const continuesTransfer =
-    password === undefined &&
-    !!signedTransfer &&
-    (await findShareIdByToken(db, token)) === transferShareId(signedTransfer);
-  if (!continuesTransfer) {
-    const rl = await checkRateLimit(db, `share:${ip}`, {
-      max: 30,
-      windowSeconds: 60,
-    });
-    if (!rl.allowed)
-      return c.html(renderErrorPage("Too many attempts. Please try again later."), 429);
-  }
+    !!transfer && (await findShareIdByToken(db, token)) === transfer.shareId;
+  const rl = continuesTransfer
+    ? await checkRateLimit(db, `share-transfer:${transfer.transferId}`, {
+        max: TRANSFER_RANGES_PER_MINUTE,
+        windowSeconds: 60,
+      })
+    : await checkRateLimit(db, `share:${ip}`, { max: 30, windowSeconds: 60 });
+  if (!rl.allowed)
+    return c.html(renderErrorPage("Too many attempts. Please try again later."), 429);
 
   if (
     password !== undefined &&
