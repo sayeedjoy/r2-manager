@@ -4,13 +4,13 @@ import { AppShell } from "@/components/layout/app-shell"
 import { RequireAuth } from "@/components/auth/require-auth"
 import { HiddenInDemo } from "@/components/demo"
 import { PageLoading } from "@/components/page-loading"
-import { HomePage } from "@/pages/home"
+import { OverviewPage } from "@/pages/overview"
 import { BrowserPage } from "@/pages/browser"
 import { NotFoundPage } from "@/pages/not-found"
 import { UploadQueuePanel } from "@/features/upload/upload-queue-panel"
 
 // R1.1: everything off the main browsing path loads on demand, so the first visit only
-// downloads the file browser. The home and browser pages stay in the main bundle.
+// downloads the file browser. The overview and browser pages stay in the main bundle.
 const AccountPage = lazy(() =>
   import("@/pages/account").then((m) => ({ default: m.AccountPage }))
 )
@@ -68,7 +68,7 @@ export function App() {
               </RequireAuth>
             }
           >
-            <Route index element={<HomePage />} />
+            <Route index element={<OverviewPage />} />
             <Route path="/b/:bucket/*" element={<BrowserPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />

@@ -19,13 +19,15 @@ import { CommandButton } from "@/features/command/command-launcher"
 import { MOD_KEY } from "@/features/command/commands"
 import { NAV_SECTIONS } from "./nav"
 
-/** The top bar of every page: sidebar toggle, then where you are. */
+/** The top bar of every page: where you are (plus the sidebar button on phones). */
 export function AppHeader() {
   const crumbs = useHeaderBreadcrumbs()
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
+    <header className="flex h-12 shrink-0 items-center gap-2 border-b-[0.5px] border-line px-3 md:px-5">
       <Tooltip>
-        <TooltipTrigger render={<SidebarTrigger className="-ml-1" />} />
+        <TooltipTrigger
+          render={<SidebarTrigger className="-ml-1 md:hidden" />}
+        />
         <TooltipContent side="bottom">
           Toggle sidebar
           <KbdGroup>
@@ -38,9 +40,9 @@ export function AppHeader() {
         <>
           <Separator
             orientation="vertical"
-            className="mr-1 data-vertical:h-4 data-vertical:self-auto"
+            className="mr-1 md:hidden data-vertical:h-4 data-vertical:self-auto"
           />
-          <div className="min-w-0 flex-1">{crumbs}</div>
+          <div className="min-w-0 flex-1 md:-ml-1.5">{crumbs}</div>
         </>
       )}
       <div className="ml-auto shrink-0">
@@ -65,13 +67,25 @@ function useHeaderBreadcrumbs() {
     )
   }
 
+  if (pathname === "/") {
+    return (
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbPage>Overview</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    )
+  }
+
   for (const section of NAV_SECTIONS) {
     const item = section.items.find((i) => i.to === pathname)
     if (!item) continue
     return (
       <Breadcrumb>
         <BreadcrumbList>
-          <BreadcrumbItem className="hidden sm:inline-flex">
+          <BreadcrumbItem className="hidden px-1.5 sm:inline-flex">
             {section.label}
           </BreadcrumbItem>
           <BreadcrumbSeparator className="hidden sm:block" />
