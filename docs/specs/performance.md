@@ -144,7 +144,7 @@ Commits are one line, `type: what changed (SRS-ID)`. A `perf:` commit also carri
 - R5.1 A request loads the user's grants at most once, however many keys it checks (AUTH-04).
 - R5.2 The bulk zip is built as a stream with `client-zip`, fetching 4 files at a time and storing files without recompressing them. It is requested by a form submit, so the browser saves it straight to disk. The maximum is 2 GiB, and the admin setting can lower it, for example on Vercel (XFER-06).
 - R5.3 On **Share links**, range requests that carry a valid transfer cookie for the same **Transfer** count against that transfer's own limit (600 a minute) instead of the visitor's 30 a minute. The share dialog suggests the redirect **Delivery mode** for video and audio (SHARE-04).
-- R5.4 Email is sent after the response. In forgot-password, everything done for an existing account (token, email, audit) also happens after the response, so both cases take the same time. Failures are logged.
+- R5.4 Email is sent after the response. In forgot-password, everything done for an existing account (token, email, audit) also happens after the response, so both cases take the same time. Failures are logged. The exception is an admin sending an invite or reset: that waits for the email, so the admin sees a failure (changed after review).
 - R5.5 Query freshness:
   - the listing stays fresh for 30 s and doesn't refetch on window focus
   - buckets, settings and the current user stay fresh for 5 minutes

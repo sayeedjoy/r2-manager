@@ -201,10 +201,9 @@ app.post("/users/:id/send-reset", async (c) => {
           url,
           INVITE_TOKEN_HOURS,
         );
-  // R5.4: sent after the response. A failure is logged with the correlation id; the admin can send it again.
-  c.var.runAfterResponse(purpose === "reset" ? "password reset email" : "invite email", () =>
-    sendMail(db, config, mail),
-  );
+  // Waited for, unlike R5.4's other emails: the admin needs to know if it didn't go out, and there's no
+  // account-existence timing to hide on an admin-only route. A failure answers with an error and records no success.
+  await sendMail(db, config, mail);
   await recordAudit(db, {
     actorId: c.get("user").id,
     action: purpose === "reset" ? "admin.user.password.send-reset" : "admin.user.invite",

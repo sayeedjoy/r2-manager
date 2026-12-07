@@ -240,7 +240,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
   - Acceptance:
     - A `runAfterResponse` helper is on `c.var`. Node uses an unawaited promise with `.catch`, and Vercel uses `waitUntil`.
     - forgot-password does its existing-account work (token, email, audit) after the response.
-    - Password-changed and invite emails are sent after the response.
+    - Password-changed emails are sent after the response. Invite and admin reset emails are waited for, so the admin sees a failure (changed after review).
   - Verify (tests first): the handler returns before the email resolves, and both branches respond with the same shape. Then time `/password/forgot` for an existing and a missing email (difference within noise).
   - Files: `server/src/types.ts`, `server/src/app.ts`, `server/src/entry/{node,vercel}.ts`, `server/src/routes/v1/auth.ts` (and `account.ts`/`admin.ts` call sites). Size: M. Depends on: T1.
 
