@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { HardDrive } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface AuthLayoutProps {
@@ -15,9 +14,7 @@ export function AuthLayout({ title, description, children, footer }: AuthLayoutP
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted/40 p-4 md:p-8">
       <div className="flex items-center gap-2 font-semibold">
-        <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-          <HardDrive className="size-4" />
-        </div>
+        <img src="/r2-manager-icon.svg" alt="" width={32} height={32} />
         R2 Manager
       </div>
       <Card className="w-full max-w-sm">

@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="frontend/public/r2-manager-logo.webp" alt="R2 Manager" width="300" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/r2-manager-lockup-white.svg" />
+    <img src="brand/logo/r2-manager-lockup.svg" alt="R2 Manager" width="260" />
+  </picture>
 </p>
 
 <h3 align="center">A self-hosted file manager for your Cloudflare R2 buckets</h3>

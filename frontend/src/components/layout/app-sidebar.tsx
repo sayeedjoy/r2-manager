@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Database, HardDrive } from "lucide-react";
+import { Database } from "lucide-react";
 import { roleHasCapability, usesPasswordLogin } from "@r2-manager/shared";
 import {
   Sidebar,
@@ -32,9 +32,7 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" tooltip="R2 Manager" render={<Link to="/" />}>
-              <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <HardDrive />
-              </div>
+              <img className="shrink-0" src="/r2-manager-icon.svg" alt="" width={32} height={32} />
               <div className="grid flex-1 text-left leading-tight">
                 <span className="truncate font-semibold">R2 Manager</span>
                 <span className="truncate text-xs text-muted-foreground">Cloudflare R2</span>
