@@ -260,7 +260,7 @@ Every task finishes with `pnpm check` green and one commit. `perf:` tasks also r
 
 ## Phase 7: P2 and wrap-up (R6)
 
-- [ ] **T27: Prune rate limits, share transfers and upload sessions (R6.1)**
+- [x] **T27: Prune rate limits, share transfers and upload sessions (R6.1)**
   - Acceptance: The cron deletes `rate_limits` rows more than 1 day past their window, `share_transfers` older than 30 days, and finished, aborted or expired `upload_sessions` older than 7 days. It returns the counts.
   - Verify (tests first): fake-db counts. Then run `/internal/cron` locally.
   - Files: `server/src/jobs/retention.ts`, `server/src/routes/v1/internal.ts`, `server/test/retention.test.ts`. Size: S. Depends on: T1.
