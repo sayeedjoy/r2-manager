@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -60,12 +60,10 @@ import { notifyError, notifyInfo } from "@/lib/notify";
 import { LISTING_LOAD_STEP, useListing } from "@/hooks/use-listing";
 import { useUploadQueue } from "@/features/upload/upload-queue";
 import { DropZone } from "@/features/upload/drop-zone";
-import { UploadDialog } from "@/features/upload/upload-dialog";
 import { filesFromDataTransfer, type DroppedFile } from "@/features/upload/file-system-entries";
 import { FileTable, type FileAction } from "@/features/files/file-table";
 import { FileGrid } from "@/features/files/file-grid";
 import { BulkActionsBar } from "@/features/files/bulk-actions-bar";
-import { MoveCopyDialog } from "@/features/files/move-copy-dialog";
 import { useFileClipboard, type FileClipboard } from "@/features/files/file-clipboard";
 import { transferEntries } from "@/features/files/transfer";
 import { FolderCards } from "@/features/files/folder-cards";
@@ -76,10 +74,15 @@ import { DateRangeFilter } from "@/features/files/date-range-filter";
 import { ListingPagination } from "@/features/files/listing-pagination";
 import { inDateRange, isDateRangeActive, paginate, PAGE_SIZES, type DateRange } from "@/features/files/listing-filters";
 import { cn } from "@/lib/utils";
-import { ShareDialog } from "@/features/shares/share-dialog";
-import { PreviewSheet } from "@/features/preview/preview-sheet";
-import { EditorDialog } from "@/features/editor/editor-dialog";
-import { MetadataDialog } from "@/features/metadata/metadata-dialog";
+
+// R1.1: these only mount while open, so their code (and heavy libraries such as the Markdown
+// renderer in the preview) loads the first time one is opened, not with the page.
+const UploadDialog = lazy(() => import("@/features/upload/upload-dialog").then((m) => ({ default: m.UploadDialog })));
+const MoveCopyDialog = lazy(() => import("@/features/files/move-copy-dialog").then((m) => ({ default: m.MoveCopyDialog })));
+const ShareDialog = lazy(() => import("@/features/shares/share-dialog").then((m) => ({ default: m.ShareDialog })));
+const PreviewSheet = lazy(() => import("@/features/preview/preview-sheet").then((m) => ({ default: m.PreviewSheet })));
+const EditorDialog = lazy(() => import("@/features/editor/editor-dialog").then((m) => ({ default: m.EditorDialog })));
+const MetadataDialog = lazy(() => import("@/features/metadata/metadata-dialog").then((m) => ({ default: m.MetadataDialog })));
 
 type ViewMode = "list" | "grid";
 const VIEW_STORAGE_KEY = "r2-manager:browser-view";
@@ -830,6 +833,8 @@ export function BrowserPage() {
         </DialogContent>
       </Dialog>
 
+      {/* No fallback: a dialog just appears once its code has loaded, a moment after the first open. */}
+      <Suspense fallback={null}>
       {uploadOpen && (
         <UploadDialog
           folderName={folderName}
@@ -892,6 +897,7 @@ export function BrowserPage() {
           }}
         />
       )}
+      </Suspense>
     </div>
   );
 }

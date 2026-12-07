@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { format, isSameDay, isSameYear } from "date-fns";
 import { CalendarRange, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { Calendar } from "@/components/ui/calendar";
+import { PageLoading } from "@/components/page-loading";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -17,6 +17,9 @@ interface DateRangeFilterProps {
 
 // R2 stamps objects when they're written, and R2 itself dates from 2022, so earlier years only pad the dropdown.
 const FIRST_MONTH = new Date(2020, 0, 1);
+
+// R1.1: the date picker library is large and only needed once the popover opens.
+const Calendar = lazy(() => import("@/components/ui/calendar").then((m) => ({ default: m.Calendar })));
 
 function matchingPreset(range: DateRange): DatePreset | undefined {
   const { from, to } = range;
@@ -98,17 +101,20 @@ export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
           </ToggleGroup>
           <Separator orientation="vertical" className="hidden sm:block" />
           <Separator className="sm:hidden" />
-          <Calendar
-            mode="range"
-            selected={value.from || value.to ? { from: value.from, to: value.to } : undefined}
-            onSelect={(range) => onChange({ from: range?.from, to: range?.to })}
-            month={month}
-            onMonthChange={setMonth}
-            captionLayout="dropdown"
-            startMonth={FIRST_MONTH}
-            endMonth={new Date()}
-            disabled={{ after: new Date() }}
-          />
+          {/* The fallback holds roughly the calendar's footprint, so the popover doesn't jump when it arrives. */}
+          <Suspense fallback={<PageLoading className="min-h-[18rem] min-w-[16.5rem]" />}>
+            <Calendar
+              mode="range"
+              selected={value.from || value.to ? { from: value.from, to: value.to } : undefined}
+              onSelect={(range) => onChange({ from: range?.from, to: range?.to })}
+              month={month}
+              onMonthChange={setMonth}
+              captionLayout="dropdown"
+              startMonth={FIRST_MONTH}
+              endMonth={new Date()}
+              disabled={{ after: new Date() }}
+            />
+          </Suspense>
         </div>
         <Separator />
         <div className="flex items-center justify-between gap-3 p-2 pl-3">

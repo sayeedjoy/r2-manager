@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useEffect, type ReactNode } from "react";
-import { AnimatedToastStack, useAnimatedToastStack, type ToastInput } from "@/components/motion/animated-toast-stack";
+import { lazy, Suspense, type ReactNode } from "react";
+// Type-only: the stack itself loads on demand (see toaster-stack.tsx), so its animation library stays out of the first load.
+import type { ToastInput } from "@/components/motion/animated-toast-stack";
 
 type ToastMessage = string | { title: ReactNode; description?: ReactNode };
 
@@ -10,15 +11,26 @@ interface ToastBridge {
   dismissToast: (id: string) => void;
 }
 
-const DEFAULT_DURATION = 5000;
+export const DEFAULT_TOAST_DURATION = 5000;
+const DEFAULT_DURATION = DEFAULT_TOAST_DURATION;
 
-// The stack keeps its toasts in React state inside <Toaster>. Calls made before it mounts wait here.
+// The stack keeps its toasts in React state inside <Toaster>. Calls made before it mounts (or before
+// its code has loaded) wait here.
 let bridge: ToastBridge | null = null;
 const pending: ((b: ToastBridge) => void)[] = [];
 
 function run(op: (b: ToastBridge) => void) {
   if (bridge) op(bridge);
   else pending.push(op);
+}
+
+/** Called by the mounted stack: drains the queued calls, and returns the cleanup for when it unmounts. */
+export function registerToastBridge(next: ToastBridge): () => void {
+  bridge = next;
+  pending.splice(0).forEach((op) => op(next));
+  return () => {
+    if (bridge === next) bridge = null;
+  };
 }
 
 function toInput(message: ToastMessage): Pick<ToastInput, "title" | "description"> {
@@ -65,25 +77,13 @@ export const toast = {
   },
 };
 
-/** Renders the toast stack bottom-right, above the upload panel when it's open (see upload-queue-panel.tsx). */
+const ToasterStack = lazy(() => import("@/components/toaster-stack"));
+
+/** Mounts the toast stack. Nothing is shown while its code loads; toasts raised meanwhile appear once it has. */
 export function Toaster() {
-  const { toasts, showToast, updateToast, dismissToast } = useAnimatedToastStack({ defaultDuration: DEFAULT_DURATION, limit: 5 });
-
-  useEffect(() => {
-    bridge = { showToast, updateToast, dismissToast };
-    pending.splice(0).forEach((op) => op(bridge!));
-    return () => {
-      bridge = null;
-    };
-  }, [showToast, updateToast, dismissToast]);
-
   return (
-    <AnimatedToastStack
-      toasts={toasts}
-      onDismiss={dismissToast}
-      position="bottom-right"
-      fixed
-      className="bottom-[calc(--spacing(4)+var(--upload-panel-offset,0px))]"
-    />
+    <Suspense fallback={null}>
+      <ToasterStack />
+    </Suspense>
   );
 }
