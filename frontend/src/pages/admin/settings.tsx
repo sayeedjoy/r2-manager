@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useState, type FormEvent, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
 import type { AppSettings } from "@r2-manager/shared"
@@ -19,13 +19,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
-import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
@@ -35,157 +28,128 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/toaster"
 import { PageHeader } from "@/components/layout/page-header"
+import { MimeTypeInput } from "@/features/settings/mime-type-input"
+import {
+  MB,
+  isSizeKey,
+  toForm,
+  toPayload,
+  validateSettings,
+  type SettingsForm,
+  type TextKey,
+} from "@/features/settings/settings-form"
 import { api } from "@/lib/api"
 import { formatBytes } from "@/lib/format"
 import { notifyError } from "@/lib/notify"
 
-const MB = 1024 * 1024
+type Row =
+  | {
+      kind: "number"
+      key: TextKey
+      label: string
+      description: string
+      unit: string
+      /** Blank means "no limit" for share defaults; size limits are always required. */
+      optional?: boolean
+    }
+  | {
+      kind: "types"
+      key: "allowedUploadTypes"
+      label: string
+      description: ReactNode
+    }
 
-type SizeKey =
-  | "maxUploadSizeBytes"
-  | "maxBulkDownloadBytes"
-  | "maxPreviewSizeBytes"
-  | "maxEditorSizeBytes"
-type CountKey = "defaultShareExpiryHours" | "defaultShareMaxDownloads"
-type FormKey = SizeKey | CountKey | "auditRetentionDays"
-type FormState = Record<FormKey, string>
-
-interface FieldSpec {
-  key: FormKey
-  label: string
-  description: string
-  unit: string
-  /** Blank means "no limit" for share defaults; size limits are always required. */
-  optional?: boolean
-}
-
-const SECTIONS: { title: string; description: string; fields: FieldSpec[] }[] =
-  [
-    {
-      title: "Transfers",
-      description: "Caps on what goes in and out in one go.",
-      fields: [
-        {
-          key: "maxUploadSizeBytes",
-          label: "Max upload size",
-          description: "Largest single file anyone can upload.",
-          unit: "MB",
-        },
-        {
-          key: "maxBulkDownloadBytes",
-          label: "Max bulk download",
-          description: "Largest total a multi-file zip download may reach.",
-          unit: "MB",
-        },
-      ],
-    },
-    {
-      title: "Preview and editing",
-      description: "Files above these sizes fall back to a download.",
-      fields: [
-        {
-          key: "maxPreviewSizeBytes",
-          label: "Max preview size",
-          description: "Largest file shown in the preview panel.",
-          unit: "MB",
-        },
-        {
-          key: "maxEditorSizeBytes",
-          label: "Max editor size",
-          description: "Largest text file the in-browser editor opens.",
-          unit: "MB",
-        },
-      ],
-    },
-    {
-      title: "Share link defaults",
-      description:
-        "Prefilled when someone creates a share link. They can still change them per link.",
-      fields: [
-        {
-          key: "defaultShareExpiryHours",
-          label: "Expires after",
-          description: "Leave blank for links that don't expire.",
-          unit: "hours",
-          optional: true,
-        },
-        {
-          key: "defaultShareMaxDownloads",
-          label: "Download limit",
-          description: "Leave blank for unlimited downloads.",
-          unit: "downloads",
-          optional: true,
-        },
-      ],
-    },
-    {
-      title: "Audit log",
-      description:
-        "How long sign-ins, file changes and admin actions stay in the audit log.",
-      fields: [
-        // R6.1: the scheduled cleanup deletes events older than this.
-        {
-          key: "auditRetentionDays",
-          label: "Keep events for",
-          description:
-            "Older events are deleted. Enter 0 to keep them forever.",
-          unit: "days",
-        },
-      ],
-    },
-  ]
-
-const SIZE_KEYS: SizeKey[] = [
-  "maxUploadSizeBytes",
-  "maxBulkDownloadBytes",
-  "maxPreviewSizeBytes",
-  "maxEditorSizeBytes",
+const SECTIONS: { title: string; description: string; rows: Row[] }[] = [
+  {
+    title: "Uploads and downloads",
+    description: "Caps on what goes in and out in one go.",
+    rows: [
+      {
+        kind: "number",
+        key: "maxUploadSizeBytes",
+        label: "Max upload size",
+        description: "Largest single file anyone can upload.",
+        unit: "MB",
+      },
+      {
+        kind: "types",
+        key: "allowedUploadTypes",
+        label: "Allowed file types",
+        description: (
+          <>
+            Uploads must match one of these MIME types exactly. Leave the list
+            empty to allow any type.
+          </>
+        ),
+      },
+      {
+        kind: "number",
+        key: "maxBulkDownloadBytes",
+        label: "Max zip download",
+        description: "Largest total for a multi-file zip download.",
+        unit: "MB",
+      },
+    ],
+  },
+  {
+    title: "Preview and editing",
+    description: "Files above these sizes fall back to a download.",
+    rows: [
+      {
+        kind: "number",
+        key: "maxPreviewSizeBytes",
+        label: "Max preview size",
+        description: "Largest file shown in the preview panel.",
+        unit: "MB",
+      },
+      {
+        kind: "number",
+        key: "maxEditorSizeBytes",
+        label: "Max editor size",
+        description: "Largest text file the in-browser editor opens.",
+        unit: "MB",
+      },
+    ],
+  },
+  {
+    title: "Share link defaults",
+    description:
+      "Prefilled when someone creates a share link. They can still change them per link.",
+    rows: [
+      {
+        kind: "number",
+        key: "defaultShareExpiryHours",
+        label: "Expires after",
+        description: "Leave blank for links that don't expire.",
+        unit: "hours",
+        optional: true,
+      },
+      {
+        kind: "number",
+        key: "defaultShareMaxDownloads",
+        label: "Download limit",
+        description: "Leave blank for unlimited downloads.",
+        unit: "downloads",
+        optional: true,
+      },
+    ],
+  },
+  {
+    title: "Audit log",
+    description:
+      "How long sign-ins, file changes and admin actions stay in the audit log.",
+    rows: [
+      // R6.1: the scheduled cleanup deletes events older than this.
+      {
+        kind: "number",
+        key: "auditRetentionDays",
+        label: "Keep events for",
+        description: "Older events are deleted. Enter 0 to keep them forever.",
+        unit: "days",
+      },
+    ],
+  },
 ]
-
-function toForm(s: AppSettings): FormState {
-  const mb = (bytes: number) => String(Number((bytes / MB).toFixed(2)))
-  return {
-    maxUploadSizeBytes: mb(s.maxUploadSizeBytes),
-    maxBulkDownloadBytes: mb(s.maxBulkDownloadBytes),
-    maxPreviewSizeBytes: mb(s.maxPreviewSizeBytes),
-    maxEditorSizeBytes: mb(s.maxEditorSizeBytes),
-    defaultShareExpiryHours: s.defaultShareExpiryHours
-      ? String(s.defaultShareExpiryHours)
-      : "",
-    defaultShareMaxDownloads: s.defaultShareMaxDownloads
-      ? String(s.defaultShareMaxDownloads)
-      : "",
-    auditRetentionDays: String(s.auditRetentionDays),
-  }
-}
-
-function validate(form: FormState): Partial<Record<FormKey, string>> {
-  const errors: Partial<Record<FormKey, string>> = {}
-  for (const key of SIZE_KEYS) {
-    const value = Number(form[key])
-    if (
-      !form[key].trim() ||
-      !Number.isFinite(value) ||
-      Math.round(value * MB) < 1
-    )
-      errors[key] = "Enter a size above zero."
-  }
-  for (const key of [
-    "defaultShareExpiryHours",
-    "defaultShareMaxDownloads",
-  ] as const) {
-    if (form[key].trim() && !/^[1-9]\d*$/.test(form[key].trim()))
-      errors[key] = "Enter a whole number above zero, or leave it blank."
-  }
-  if (
-    !/^\d+$/.test(form.auditRetentionDays.trim()) ||
-    Number(form.auditRetentionDays) > 36500
-  ) {
-    errors.auditRetentionDays =
-      "Enter a whole number of days, or 0 to keep events forever."
-  }
-  return errors
-}
 
 /** ADMIN-02: administrator-configurable limits. */
 export function AdminSettingsPage() {
@@ -200,10 +164,7 @@ export function AdminSettingsPage() {
         title="Settings"
         description="Limits that apply to everyone. Changes take effect on the next request."
       />
-      {isLoading &&
-        Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-44 rounded-xl" />
-        ))}
+      {isLoading && <SettingsSkeleton />}
       {error && (
         <Empty className="border">
           <EmptyHeader>
@@ -221,50 +182,85 @@ export function AdminSettingsPage() {
         </Empty>
       )}
       {/* Keyed on the fetch time, so the form starts from the saved values again after every save or refetch. */}
-      {data && <SettingsForm key={dataUpdatedAt} initial={data} />}
+      {data && <SettingsFormView key={dataUpdatedAt} initial={data} />}
     </div>
   )
 }
 
-function SettingsForm({ initial }: { initial: AppSettings }) {
+function SettingsSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" aria-busy="true">
+      {[3, 2, 2].map((rows, i) => (
+        <div key={i} className="flex flex-col gap-5 rounded-2xl border p-6">
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-3.5 w-64" />
+          </div>
+          {Array.from({ length: rows }, (_, j) => (
+            <div key={j} className="flex items-center justify-between gap-8">
+              <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-3.5 w-32" />
+                <Skeleton className="h-3 w-56" />
+              </div>
+              <Skeleton className="h-8 w-44 rounded-full" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function sameForm(a: SettingsForm, b: SettingsForm, key: keyof SettingsForm) {
+  const x = a[key]
+  const y = b[key]
+  return Array.isArray(x) && Array.isArray(y)
+    ? x.length === y.length && x.every((v, i) => v === y[i])
+    : x === y
+}
+
+function SettingsFormView({ initial }: { initial: AppSettings }) {
   const qc = useQueryClient()
   const [saved] = useState(() => toForm(initial))
   const [form, setForm] = useState(saved)
   const [showErrors, setShowErrors] = useState(false)
   const [busy, setBusy] = useState(false)
+  // Text left in the type list's input that isn't a valid type; saving would silently drop it.
+  const [typesDraftInvalid, setTypesDraftInvalid] = useState(false)
+  // Bumped by Discard, so the type input forgets its draft too.
+  const [resetCount, setResetCount] = useState(0)
 
-  const errors = validate(form)
-  const dirty = (Object.keys(form) as FormKey[]).some(
-    (k) => form[k] !== saved[k]
-  )
+  const errors = validateSettings(form)
+  const changed = (Object.keys(form) as (keyof SettingsForm)[]).filter(
+    (k) => !sameForm(form, saved, k)
+  ).length
+
+  function update<K extends keyof SettingsForm>(
+    key: K,
+    value: SettingsForm[K]
+  ) {
+    setForm((prev) => ({ ...prev, [key]: value }))
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (Object.keys(errors).length > 0) {
+    if (Object.keys(errors).length > 0 || typesDraftInvalid) {
       setShowErrors(true)
+      // Take the admin to the first problem, which may be off screen above the save bar.
+      const first = SECTIONS.flatMap((s) => s.rows).find(
+        (r) =>
+          errors[r.key] || (r.key === "allowedUploadTypes" && typesDraftInvalid)
+      )
+      if (first) document.getElementById(first.key)?.focus()
       return
     }
     setBusy(true)
     try {
-      await api.updateSettings({
-        maxUploadSizeBytes: Math.round(Number(form.maxUploadSizeBytes) * MB),
-        maxBulkDownloadBytes: Math.round(
-          Number(form.maxBulkDownloadBytes) * MB
-        ),
-        maxPreviewSizeBytes: Math.round(Number(form.maxPreviewSizeBytes) * MB),
-        maxEditorSizeBytes: Math.round(Number(form.maxEditorSizeBytes) * MB),
-        defaultShareExpiryHours: form.defaultShareExpiryHours.trim()
-          ? Number(form.defaultShareExpiryHours)
-          : null,
-        defaultShareMaxDownloads: form.defaultShareMaxDownloads.trim()
-          ? Number(form.defaultShareMaxDownloads)
-          : null,
-        auditRetentionDays: Number(form.auditRetentionDays),
-      })
+      await api.updateSettings(toPayload(form))
       toast.add({ status: "success", title: "Settings saved" })
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["admin", "settings"] }),
-        // The read-only copy other screens use (the share dialog's defaults).
+        // The read-only copy other screens use (the share dialog's defaults, the upload dialog's accept list).
         qc.invalidateQueries({ queryKey: ["settings"] }),
       ])
     } catch (err) {
@@ -283,57 +279,93 @@ function SettingsForm({ initial }: { initial: AppSettings }) {
             <CardDescription>{section.description}</CardDescription>
           </CardHeader>
           <CardContent>
-            <FieldGroup className="grid gap-6 sm:grid-cols-2">
-              {section.fields.map((f) => {
-                const error = showErrors ? errors[f.key] : undefined
-                const isSize = SIZE_KEYS.includes(f.key as SizeKey)
-                const bytes = Math.round(Number(form[f.key]) * MB)
+            <div className="flex flex-col divide-y divide-border">
+              {section.rows.map((row) => {
+                const error = showErrors ? errors[row.key] : undefined
+                const descriptionId = `${row.key}-description`
+                const errorId = `${row.key}-error`
+                const describedBy = error
+                  ? `${errorId} ${descriptionId}`
+                  : descriptionId
+                const isChanged = !sameForm(form, saved, row.key)
+
+                if (row.kind === "types")
+                  return (
+                    <SettingRow
+                      key={row.key}
+                      htmlFor={row.key}
+                      label={row.label}
+                      changed={isChanged}
+                      description={row.description}
+                      descriptionId={descriptionId}
+                      error={error}
+                      errorId={errorId}
+                      stacked
+                    >
+                      <MimeTypeInput
+                        key={resetCount}
+                        id={row.key}
+                        value={form.allowedUploadTypes}
+                        onChange={(next) => update("allowedUploadTypes", next)}
+                        onDraftInvalid={setTypesDraftInvalid}
+                        describedBy={describedBy}
+                        invalid={!!error}
+                      />
+                    </SettingRow>
+                  )
+
+                const value = form[row.key]
+                const isSize = isSizeKey(row.key)
+                const bytes = Math.round(Number(value) * MB)
                 return (
-                  <Field key={f.key} data-invalid={!!error || undefined}>
-                    <FieldLabel htmlFor={f.key}>{f.label}</FieldLabel>
+                  <SettingRow
+                    key={row.key}
+                    htmlFor={row.key}
+                    label={row.label}
+                    changed={isChanged}
+                    description={row.description}
+                    descriptionId={descriptionId}
+                    error={error}
+                    errorId={errorId}
+                    // Echo big values back in the largest sensible unit, e.g. "5120 MB" reads as "5.0 GB".
+                    hint={
+                      isSize && !error && bytes >= 1024 * MB
+                        ? `= ${formatBytes(bytes)}`
+                        : undefined
+                    }
+                  >
                     <InputGroup>
                       <InputGroupInput
-                        id={f.key}
+                        id={row.key}
                         inputMode={isSize ? "decimal" : "numeric"}
-                        value={form[f.key]}
-                        placeholder={f.optional ? "No limit" : undefined}
+                        value={value}
+                        placeholder={row.optional ? "No limit" : undefined}
                         aria-invalid={!!error || undefined}
-                        onChange={(e) =>
-                          setForm((prev) => ({
-                            ...prev,
-                            [f.key]: e.target.value,
-                          }))
-                        }
-                        className="tabular-nums"
+                        aria-describedby={describedBy}
+                        onChange={(e) => update(row.key, e.target.value)}
+                        className="text-right tabular-nums"
                       />
                       <InputGroupAddon align="inline-end">
-                        <InputGroupText>{f.unit}</InputGroupText>
+                        <InputGroupText className="min-w-[4.5ch]">
+                          {row.unit}
+                        </InputGroupText>
                       </InputGroupAddon>
                     </InputGroup>
-                    {error ? (
-                      <FieldError>{error}</FieldError>
-                    ) : (
-                      <FieldDescription>
-                        {f.description}
-                        {/* Echo big values back in the largest sensible unit, e.g. "5120 MB" reads as "5.0 GB". */}
-                        {isSize &&
-                          bytes >= 1024 * MB &&
-                          ` Currently ${formatBytes(bytes)}.`}
-                      </FieldDescription>
-                    )}
-                  </Field>
+                  </SettingRow>
                 )
               })}
-            </FieldGroup>
+            </div>
           </CardContent>
         </Card>
       ))}
 
       {/* Only shown with unsaved changes, floating like the file browser's bulk bar. The save toast confirms. */}
-      {dirty && (
-        <div className="sticky bottom-4 flex items-center gap-2 rounded-xl bg-popover p-2 pl-4 text-popover-foreground shadow-float transition-[opacity,translate] duration-200 ease-out-strong starting:opacity-0 motion-safe:starting:translate-y-2">
+      {changed > 0 && (
+        <div className="sticky bottom-4 flex items-center gap-2 rounded-full bg-popover p-1.5 pl-5 text-popover-foreground shadow-float transition-[opacity,translate] duration-200 ease-out-strong starting:opacity-0 motion-safe:starting:translate-y-2">
           <p className="mr-auto text-sm" aria-live="polite">
-            You have unsaved changes.
+            {/* "2 changes" on phones, so the bar stays one line beside its buttons. */}
+            {changed} <span className="max-sm:hidden">unsaved</span>{" "}
+            {changed === 1 ? "change" : "changes"}
           </p>
           <Button
             type="button"
@@ -342,9 +374,11 @@ function SettingsForm({ initial }: { initial: AppSettings }) {
             onClick={() => {
               setForm(saved)
               setShowErrors(false)
+              setTypesDraftInvalid(false)
+              setResetCount((n) => n + 1)
             }}
           >
-            Reset
+            Discard
           </Button>
           <Button type="submit" disabled={busy}>
             {busy && <Spinner data-icon="inline-start" />}
@@ -353,5 +387,86 @@ function SettingsForm({ initial }: { initial: AppSettings }) {
         </div>
       )}
     </form>
+  )
+}
+
+/**
+ * One setting: its name and help on the left, the control on the right (stacked on narrow screens,
+ * and always for wide controls like the type list).
+ */
+function SettingRow({
+  htmlFor,
+  label,
+  changed,
+  description,
+  descriptionId,
+  error,
+  errorId,
+  hint,
+  stacked,
+  children,
+}: {
+  htmlFor: string
+  label: string
+  changed: boolean
+  description: ReactNode
+  descriptionId: string
+  error?: string
+  errorId: string
+  hint?: string
+  stacked?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div
+      role="group"
+      aria-labelledby={`${htmlFor}-label`}
+      data-invalid={!!error || undefined}
+      className={
+        stacked
+          ? "flex flex-col gap-3 py-5 first:pt-0 last:pb-0"
+          : "grid gap-3 py-5 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_13rem] sm:items-start sm:gap-8"
+      }
+    >
+      <div className="flex min-w-0 flex-col gap-1">
+        <label
+          id={`${htmlFor}-label`}
+          htmlFor={htmlFor}
+          className="flex items-center gap-2 text-sm font-medium"
+        >
+          {label}
+          {changed && (
+            <>
+              <span
+                aria-hidden
+                title="Changed"
+                className="size-1.5 rounded-full bg-foreground"
+              />
+              <span className="sr-only">(changed)</span>
+            </>
+          )}
+        </label>
+        <p
+          id={descriptionId}
+          className="text-sm text-pretty text-muted-foreground"
+        >
+          {description}
+        </p>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        {children}
+        {error ? (
+          <p id={errorId} className="text-sm text-danger-text">
+            {error}
+          </p>
+        ) : (
+          hint && (
+            <p className="px-3 text-right text-xs text-muted-foreground tabular-nums">
+              {hint}
+            </p>
+          )
+        )}
+      </div>
+    </div>
   )
 }
