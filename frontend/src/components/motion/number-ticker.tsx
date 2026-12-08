@@ -1,49 +1,49 @@
-"use client";
+"use client"
 // beui.dev/components/motion/number/ticker
 
-import { motion, useInView, useReducedMotion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { EASE_OUT, EASE_OUT_CSS } from "@/lib/ease";
-import { useLocale } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { motion, useInView, useReducedMotion } from "motion/react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { EASE_OUT, EASE_OUT_CSS } from "@/lib/ease"
+import { useLocale } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
 
 export interface NumberTickerProps {
   /** Number to show. Digits roll to it when it changes. */
-  value: number;
+  value: number
   /** Digits to pad to (left). */
-  pad?: number;
+  pad?: number
   /**
    * Fraction digits to keep. The value is rounded to this many places before
    * `format` runs (default 0, whole numbers).
    */
-  decimals?: number;
+  decimals?: number
   /** Per-digit roll duration in seconds. */
-  duration?: number;
+  duration?: number
   /** Stagger between digits. */
-  stagger?: number;
+  stagger?: number
   /** Render only after the element enters the viewport. */
-  startOnView?: boolean;
+  startOnView?: boolean
   /** Static text before the number, such as "$". */
-  prefix?: string;
+  prefix?: string
   /** Static text after the number, such as "%". */
-  suffix?: string;
+  suffix?: string
   /** Add a small blur during digit rolls. */
-  blur?: boolean;
+  blur?: boolean
   /** Classes merged onto the root element. */
-  className?: string;
+  className?: string
   /** Classes merged onto each rolling digit. */
-  digitClassName?: string;
+  digitClassName?: string
   /**
    * Insert locale group separators. `true` uses the `LocaleProvider` locale
    * (or the runtime default without one); a BCP 47 tag such as `"de-DE"` pins it.
    */
-  locale?: boolean | string;
+  locale?: boolean | string
   /** Custom formatter. Client-only - server components must use `locale` instead. */
-  format?: (value: number) => string;
+  format?: (value: number) => string
 }
 
-const DIGIT_HEIGHT_EM = 1.1;
-const DIGITS = Array.from({ length: 10 }, (_, n) => n);
+const DIGIT_HEIGHT_EM = 1.1
+const DIGITS = Array.from({ length: 10 }, (_, n) => n)
 
 export function NumberTicker({
   value,
@@ -60,49 +60,52 @@ export function NumberTicker({
   locale,
   format,
 }: NumberTickerProps) {
-  const containerRef = useRef<HTMLSpanElement>(null);
-  const inView = useInView(containerRef, { once: true, amount: 0.6 });
-  const [armed, setArmed] = useState(!startOnView);
-  const { locale: contextLocale } = useLocale();
+  const containerRef = useRef<HTMLSpanElement>(null)
+  const inView = useInView(containerRef, { once: true, amount: 0.6 })
+  const [armed, setArmed] = useState(!startOnView)
+  const { locale: contextLocale } = useLocale()
 
   useEffect(() => {
-    if (startOnView && inView) setArmed(true);
-  }, [startOnView, inView]);
+    if (startOnView && inView) setArmed(true)
+  }, [startOnView, inView])
 
   const text = useMemo(() => {
-    const places = Math.max(0, Math.floor(decimals));
-    const factor = 10 ** places;
-    const rounded = Math.round(value * factor) / factor;
+    const places = Math.max(0, Math.floor(decimals))
+    const factor = 10 ** places
+    const rounded = Math.round(value * factor) / factor
     const formatted = format
       ? format(rounded)
       : locale
-        ? rounded.toLocaleString(typeof locale === "string" ? locale : contextLocale, {
-            minimumFractionDigits: places,
-            maximumFractionDigits: places,
-          })
-        : rounded.toFixed(places);
-    return pad ? formatted.padStart(pad, "0") : formatted;
-  }, [value, pad, decimals, format, locale, contextLocale]);
+        ? rounded.toLocaleString(
+            typeof locale === "string" ? locale : contextLocale,
+            {
+              minimumFractionDigits: places,
+              maximumFractionDigits: places,
+            }
+          )
+        : rounded.toFixed(places)
+    return pad ? formatted.padStart(pad, "0") : formatted
+  }, [value, pad, decimals, format, locale, contextLocale])
   const glyphs = useMemo(() => {
-    const chars = text.split("");
+    const chars = text.split("")
     // Key by place value (position from the right): a changing digit keeps its
     // identity and rolls to the new value instead of remounting and replaying
     // from 0. Growing numbers add glyphs on the left without re-keying the
     // ones, tens, hundreds already on screen.
-    return chars.map((char, i) => ({ char, id: `g-${chars.length - 1 - i}` }));
-  }, [text]);
-  const readableText = `${prefix ?? ""}${text}${suffix ?? ""}`;
+    return chars.map((char, i) => ({ char, id: `g-${chars.length - 1 - i}` }))
+  }, [text])
+  const readableText = `${prefix ?? ""}${text}${suffix ?? ""}`
 
   // Stagger is an entrance flourish. Once the reveal has played, value
   // changes roll every digit immediately - a per-digit delay on live updates
   // reads as lag.
-  const [entered, setEntered] = useState(false);
+  const [entered, setEntered] = useState(false)
   useEffect(() => {
-    if (!armed || entered) return;
-    const total = (duration + glyphs.length * stagger) * 1000;
-    const t = window.setTimeout(() => setEntered(true), total);
-    return () => window.clearTimeout(t);
-  }, [armed, entered, duration, stagger, glyphs.length]);
+    if (!armed || entered) return
+    const total = (duration + glyphs.length * stagger) * 1000
+    const t = window.setTimeout(() => setEntered(true), total)
+    return () => window.clearTimeout(t)
+  }, [armed, entered, duration, stagger, glyphs.length])
 
   return (
     <span
@@ -113,15 +116,15 @@ export function NumberTicker({
       <span aria-hidden="true" className="inline-flex items-baseline">
         {prefix ? <span>{prefix}</span> : null}
         {glyphs.map(({ char, id }, i) => {
-          const isDigit = /\d/.test(char);
+          const isDigit = /\d/.test(char)
           if (!isDigit) {
             return (
               <span key={id} className="inline-block">
                 {char}
               </span>
-            );
+            )
           }
-          const digit = Number(char);
+          const digit = Number(char)
           return (
             <Digit
               key={id}
@@ -131,12 +134,12 @@ export function NumberTicker({
               blur={blur}
               className={digitClassName}
             />
-          );
+          )
         })}
         {suffix ? <span>{suffix}</span> : null}
       </span>
     </span>
-  );
+  )
 }
 
 function Digit({
@@ -146,21 +149,21 @@ function Digit({
   blur,
   className,
 }: {
-  digit: number;
-  delay: number;
-  duration: number;
-  blur: boolean;
-  className?: string;
+  digit: number
+  delay: number
+  duration: number
+  blur: boolean
+  className?: string
 }) {
-  const reduce = useReducedMotion();
-  const columnRef = useRef<HTMLSpanElement>(null);
+  const reduce = useReducedMotion()
+  const columnRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     if (reduce || !blur || !columnRef.current || !Number.isFinite(digit)) {
-      return;
+      return
     }
 
-    const node = columnRef.current;
+    const node = columnRef.current
     // Native WAAPI rather than motion's animate(), to keep that engine out of
     // the app's entry chunk (R1.2).
     const controls = node.animate?.(
@@ -170,14 +173,14 @@ function Digit({
         delay: delay * 1000,
         easing: EASE_OUT_CSS,
         fill: "backwards",
-      },
-    );
+      }
+    )
 
     return () => {
-      controls?.cancel();
-      node.style.filter = "blur(0px)";
-    };
-  }, [blur, delay, digit, duration, reduce]);
+      controls?.cancel()
+      node.style.filter = "blur(0px)"
+    }
+  }, [blur, delay, digit, duration, reduce])
 
   return (
     // The invisible in-flow digit gives the slot a real text baseline so it
@@ -186,7 +189,7 @@ function Digit({
     <span
       className={cn(
         "relative inline-block text-center [clip-path:inset(0)]",
-        className,
+        className
       )}
       style={{
         height: `${DIGIT_HEIGHT_EM}em`,
@@ -200,9 +203,7 @@ function Digit({
         initial={{ y: 0 }}
         animate={{ y: `-${digit * DIGIT_HEIGHT_EM}em` }}
         transition={
-          reduce
-            ? { duration: 0 }
-            : { duration, delay, ease: EASE_OUT }
+          reduce ? { duration: 0 } : { duration, delay, ease: EASE_OUT }
         }
         className="absolute inset-x-0 top-0 flex flex-col items-center will-change-[transform,filter]"
       >
@@ -216,5 +217,5 @@ function Digit({
         ))}
       </motion.span>
     </span>
-  );
+  )
 }

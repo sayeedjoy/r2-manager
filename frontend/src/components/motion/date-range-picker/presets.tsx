@@ -1,18 +1,18 @@
-"use client";
+"use client"
 
-import type { ComponentPropsWithoutRef } from "react";
-import { cn } from "@/lib/utils";
-import { useDateRangePickerContext } from "./context";
-import { DateRangePickerPreset } from "./preset";
+import type { ComponentPropsWithoutRef } from "react"
+import { cn } from "@/lib/utils"
+import { useDateRangePickerContext } from "./context"
+import { DateRangePickerPreset } from "./preset"
 
-export type DateRangePickerPresetsProps = ComponentPropsWithoutRef<"div">;
+export type DateRangePickerPresetsProps = ComponentPropsWithoutRef<"div">
 export function DateRangePickerPresets({
   children,
   className,
   ...props
 }: DateRangePickerPresetsProps) {
-  const ctx = useDateRangePickerContext("DateRangePickerPresets");
-  if (children === undefined && ctx.presets.length === 0) return null;
+  const ctx = useDateRangePickerContext("DateRangePickerPresets")
+  if (children === undefined && ctx.presets.length === 0) return null
   return (
     <div
       {...props}
@@ -30,5 +30,5 @@ export function DateRangePickerPresets({
           ))
         : children}
     </div>
-  );
+  )
 }

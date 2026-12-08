@@ -1,4 +1,4 @@
-"use client";
+"use client"
 // beui.dev/components/blocks/otp-input
 
 import {
@@ -6,11 +6,11 @@ import {
   animate,
   motion,
   useReducedMotion,
-} from "motion/react";
-import { useEffect, useId, useRef, useState } from "react";
-import { EASE_OUT, SPRING_PRESS } from "@/lib/ease";
-import { useMessages } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+} from "motion/react"
+import { useEffect, useId, useRef, useState } from "react"
+import { EASE_OUT, SPRING_PRESS } from "@/lib/ease"
+import { useMessages } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
 
 /** English defaults. Override per instance with `labels`, or app-wide with `LocaleProvider`. */
 export const otpInputMessages = {
@@ -23,47 +23,47 @@ export const otpInputMessages = {
   filled: "Filled",
   empty: "Empty",
   verified: "Verified",
-};
+}
 
-export type OTPInputMessages = typeof otpInputMessages;
+export type OTPInputMessages = typeof otpInputMessages
 
-export type OTPStatus = "idle" | "error" | "success";
+export type OTPStatus = "idle" | "error" | "success"
 
 export interface OTPInputProps {
   /** Number of slots. Default 6. */
-  length?: number;
+  length?: number
   /** The entered digits, for controlled use. */
-  value?: string;
+  value?: string
   /** The initial digits when uncontrolled. Default: "" */
-  defaultValue?: string;
+  defaultValue?: string
   /** Called with the entered digits whenever a slot changes. */
-  onChange?: (value: string) => void;
+  onChange?: (value: string) => void
   /** Fires once every slot is filled. */
-  onComplete?: (value: string) => void;
+  onComplete?: (value: string) => void
   /** Optional label rendered above the slots. */
-  label?: string;
+  label?: string
   /** Helper text shown below the slots while idle. */
-  hint?: string;
+  hint?: string
   /** Message shown below the slots when status is "success". */
-  successMessage?: string;
+  successMessage?: string
   /** Message shown below the slots when status is "error". */
-  errorMessage?: string;
+  errorMessage?: string
   /** External validation feedback. "error" shakes, "success" draws a check. */
-  status?: OTPStatus;
+  status?: OTPStatus
   /** Render dots instead of the typed digits. */
-  mask?: boolean;
+  mask?: boolean
   /** Block typing and dim the slots. Default: false */
-  disabled?: boolean;
+  disabled?: boolean
   /** Focus the input on mount. Default: false */
-  autoFocus?: boolean;
+  autoFocus?: boolean
   /** Accessible label for the underlying input. */
-  "aria-label"?: string;
+  "aria-label"?: string
   /** Override any built-in string. */
-  labels?: Partial<OTPInputMessages>;
+  labels?: Partial<OTPInputMessages>
   /** Classes merged onto the root element. */
-  className?: string;
+  className?: string
   /** Id for the underlying input, for an outer <label htmlFor>. Generated when omitted. */
-  id?: string;
+  id?: string
 }
 
 export function OTPInput({
@@ -85,132 +85,130 @@ export function OTPInput({
   className,
   id,
 }: OTPInputProps) {
-  const t = useMessages("otpInput", otpInputMessages, labels);
-  const ariaLabel = ariaLabelProp ?? t("label");
-  const uid = useId();
-  const inputId = id ?? `${uid}-input`;
-  const reduce = useReducedMotion();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const slotsRef = useRef<HTMLDivElement>(null);
+  const t = useMessages("otpInput", otpInputMessages, labels)
+  const ariaLabel = ariaLabelProp ?? t("label")
+  const uid = useId()
+  const inputId = id ?? `${uid}-input`
+  const reduce = useReducedMotion()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const slotsRef = useRef<HTMLDivElement>(null)
 
-  const controlled = controlledValue !== undefined;
+  const controlled = controlledValue !== undefined
 
   // Source of truth is a fixed-length array, so a cleared middle slot stays an
   // in-place hole instead of collapsing the digits after it to the left.
   const [slots, setSlots] = useState<string[]>(() =>
-    toSlots(controlled ? controlledValue : defaultValue, length),
-  );
-  const [focused, setFocused] = useState(false);
-  const [active, setActive] = useState(0);
+    toSlots(controlled ? controlledValue : defaultValue, length)
+  )
+  const [focused, setFocused] = useState(false)
+  const [active, setActive] = useState(0)
   // The native input holds no value, so screen readers cannot echo what was
   // typed. This polite region speaks each change instead; the alternating
   // trailing space makes a repeated phrase count as new text.
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useState("")
   const announce = (text: string) =>
-    setAnnouncement((previous) =>
-      previous === text ? `${text}\u00a0` : text,
-    );
+    setAnnouncement((previous) => (previous === text ? `${text}\u00a0` : text))
   const spokenSlot = (char: string) =>
-    char ? (mask ? t("filled") : char) : t("empty");
+    char ? (mask ? t("filled") : char) : t("empty")
 
-  const joined = slots.join("");
-  const joinedRef = useRef(joined);
+  const joined = slots.join("")
+  const joinedRef = useRef(joined)
 
   useEffect(() => {
-    joinedRef.current = joined;
-  }, [joined]);
+    joinedRef.current = joined
+  }, [joined])
 
   // Pull in external value changes; skip when the parent is just echoing our own
   // onChange, so internal holes survive the controlled round-trip.
   useEffect(() => {
-    if (!controlled) return;
-    const incoming = sanitize(controlledValue, length);
-    if (incoming !== joinedRef.current) setSlots(toSlots(incoming, length));
-  }, [controlled, controlledValue, length]);
+    if (!controlled) return
+    const incoming = sanitize(controlledValue, length)
+    if (incoming !== joinedRef.current) setSlots(toSlots(incoming, length))
+  }, [controlled, controlledValue, length])
 
   const commit = (next: string[]) => {
-    const wasComplete = slots.every((c) => c !== "");
-    const changed = next.flatMap((c, i) => (c !== slots[i] ? [i] : []));
+    const wasComplete = slots.every((c) => c !== "")
+    const changed = next.flatMap((c, i) => (c !== slots[i] ? [i] : []))
     const progress = t("progress", {
       entered: next.filter(Boolean).length,
       total: length,
-    });
+    })
     if (changed.length === 1) {
-      const char = next[changed[0]];
+      const char = next[changed[0]]
       announce(
         char
           ? t("entered", { digit: mask ? t("maskedDigit") : char, progress })
-          : t("deleted", { progress }),
-      );
+          : t("deleted", { progress })
+      )
     } else if (changed.length > 1) {
-      announce(progress);
+      announce(progress)
     }
-    setSlots(next);
-    const str = next.join("");
-    onChange?.(str);
+    setSlots(next)
+    const str = next.join("")
+    onChange?.(str)
     // Fire only on the empty→full transition, not on every edit of a full code.
-    if (!wasComplete && next.every((c) => c !== "")) onComplete?.(str);
-  };
+    if (!wasComplete && next.every((c) => c !== "")) onComplete?.(str)
+  }
 
   const clearSlot = (idx: number) => {
-    const next = [...slots];
-    next[idx] = "";
-    commit(next);
-  };
+    const next = [...slots]
+    next[idx] = ""
+    commit(next)
+  }
 
   const slotFromClientX = (clientX: number) => {
-    const els = slotsRef.current?.children;
-    if (!els) return 0;
+    const els = slotsRef.current?.children
+    if (!els) return 0
     for (let i = 0; i < els.length; i++) {
-      if (clientX < els[i].getBoundingClientRect().right) return i;
+      if (clientX < els[i].getBoundingClientRect().right) return i
     }
-    return length - 1;
-  };
+    return length - 1
+  }
 
   // Single insertion path: one digit overwrites the active slot and advances; a
   // multi-digit chunk (paste / SMS autofill) fills forward from the active slot.
   const insert = (raw: string, from = active) => {
-    const digits = raw.replace(/\D/g, "");
-    if (!digits) return;
-    const next = [...slots];
-    let i = from;
+    const digits = raw.replace(/\D/g, "")
+    if (!digits) return
+    const next = [...slots]
+    let i = from
     for (const ch of digits) {
-      if (i >= length) break;
-      next[i] = ch;
-      i++;
+      if (i >= length) break
+      next[i] = ch
+      i++
     }
-    commit(next);
-    setActive(Math.min(i, length - 1));
-  };
+    commit(next)
+    setActive(Math.min(i, length - 1))
+  }
 
   // The keyboard is the single source of truth: preventDefault on keydown
   // reliably blocks native insertion (unlike beforeinput in React), so the hidden
   // input never accumulates a competing string and slot holes survive.
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (disabled || e.metaKey || e.ctrlKey || e.altKey) return;
-    const k = e.key;
+    if (disabled || e.metaKey || e.ctrlKey || e.altKey) return
+    const k = e.key
     if (/^[0-9]$/.test(k)) {
-      e.preventDefault();
-      insert(k);
+      e.preventDefault()
+      insert(k)
     } else if (k === "Backspace") {
-      e.preventDefault();
+      e.preventDefault()
       // A filled slot clears in place; an empty slot steps back and clears there.
       if (slots[active]) {
-        clearSlot(active);
+        clearSlot(active)
       } else if (active > 0) {
-        clearSlot(active - 1);
-        setActive((current) => Math.max(current - 1, 0));
+        clearSlot(active - 1)
+        setActive((current) => Math.max(current - 1, 0))
       }
     } else if (k === "Delete") {
-      e.preventDefault();
-      clearSlot(active);
+      e.preventDefault()
+      clearSlot(active)
     } else if (
       k === "ArrowLeft" ||
       k === "ArrowRight" ||
       k === "Home" ||
       k === "End"
     ) {
-      e.preventDefault();
+      e.preventDefault()
       const to =
         k === "ArrowLeft"
           ? Math.max(active - 1, 0)
@@ -218,52 +216,52 @@ export function OTPInput({
             ? Math.min(active + 1, length - 1)
             : k === "Home"
               ? 0
-              : length - 1;
-      setActive(to);
+              : length - 1
+      setActive(to)
       announce(
         t("position", {
           slot: spokenSlot(slots[to] ?? ""),
           position: to + 1,
           total: length,
-        }),
-      );
+        })
+      )
     }
-  };
+  }
 
   const onPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    if (disabled) return;
+    if (disabled) return
     // preventDefault suppresses the duplicate onChange, keeping that path autofill-only.
-    e.preventDefault();
-    insert(e.clipboardData.getData("text"), active);
-  };
+    e.preventDefault()
+    insert(e.clipboardData.getData("text"), active)
+  }
 
   // Autofill path: SMS one-time-code arrives as a whole value in one shot.
   // Keystrokes go through onKeyDown and paste through onPaste, so only autofill
   // reaches here - spread it across the slots from the start.
   const onChangeNative = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const digits = sanitize(e.target.value, length);
-    if (!digits) return;
-    commit(toSlots(digits, length));
-    setActive(Math.min(digits.length, length - 1));
-  };
+    const digits = sanitize(e.target.value, length)
+    if (!digits) return
+    commit(toSlots(digits, length))
+    setActive(Math.min(digits.length, length - 1))
+  }
 
   // Error shake - imperative so it replays on every transition into "error".
   useEffect(() => {
-    if (status !== "error" || reduce || !slotsRef.current) return;
+    if (status !== "error" || reduce || !slotsRef.current) return
     animate(
       slotsRef.current,
       { x: [0, -5, 5, -3, 3, -1, 0] },
-      { duration: 0.45, ease: EASE_OUT },
-    );
-  }, [status, reduce]);
+      { duration: 0.45, ease: EASE_OUT }
+    )
+  }, [status, reduce])
 
-  const showSuccess = status === "success";
-  const activeIndex = focused ? active : -1;
+  const showSuccess = status === "success"
+  const activeIndex = focused ? active : -1
   const message = showSuccess
     ? successMessage
     : status === "error"
       ? errorMessage
-      : hint;
+      : hint
 
   return (
     <div className={cn("inline-flex flex-col gap-2", className)}>
@@ -278,14 +276,14 @@ export function OTPInput({
       <fieldset
         className="relative m-0 inline-flex w-max border-0 p-0"
         onMouseDown={(e) => {
-          if (disabled) return;
+          if (disabled) return
           // Suppress the native click-caret; we drive the active slot ourselves.
-          e.preventDefault();
+          e.preventDefault()
           // Clamp to the first empty slot so a click can't jump ahead of progress.
-          const firstEmpty = slots.indexOf("");
-          const cap = firstEmpty === -1 ? length - 1 : firstEmpty;
-          setActive(Math.min(slotFromClientX(e.clientX), cap));
-          inputRef.current?.focus();
+          const firstEmpty = slots.indexOf("")
+          const cap = firstEmpty === -1 ? length - 1 : firstEmpty
+          setActive(Math.min(slotFromClientX(e.clientX), cap))
+          inputRef.current?.focus()
         }}
       >
         <input
@@ -313,8 +311,8 @@ export function OTPInput({
 
         <div ref={slotsRef} className="flex items-center gap-2">
           {Array.from({ length }, (_, i) => {
-            const char = slots[i] ?? "";
-            const isActive = i === activeIndex;
+            const char = slots[i] ?? ""
+            const isActive = i === activeIndex
             return (
               <div
                 // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length slot grid, never reordered.
@@ -331,8 +329,11 @@ export function OTPInput({
                         ? "border-border-strong text-foreground"
                         : "border-border text-muted-foreground",
                   // Active slot reads stronger; twMerge lets this win the border.
-                  isActive && !showSuccess && status !== "error" && "border-foreground",
-                  disabled && "opacity-50",
+                  isActive &&
+                    !showSuccess &&
+                    status !== "error" &&
+                    "border-foreground",
+                  disabled && "opacity-50"
                 )}
               >
                 {/* Blinking caret marks the active slot - centered when empty,
@@ -344,11 +345,15 @@ export function OTPInput({
                     transition={
                       reduce
                         ? undefined
-                        : { duration: 1, repeat: Number.POSITIVE_INFINITY, ease: "linear" }
+                        : {
+                            duration: 1,
+                            repeat: Number.POSITIVE_INFINITY,
+                            ease: "linear",
+                          }
                     }
                     className={cn(
                       "pointer-events-none absolute top-1/2 h-6 w-px -translate-y-1/2 bg-foreground",
-                      char ? "right-3" : "left-1/2 -translate-x-1/2",
+                      char ? "right-3" : "left-1/2 -translate-x-1/2"
                     )}
                   />
                 ) : null}
@@ -386,7 +391,7 @@ export function OTPInput({
                   ) : null}
                 </AnimatePresence>
               </div>
-            );
+            )
           })}
         </div>
 
@@ -396,12 +401,8 @@ export function OTPInput({
               initial={reduce ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
               animate={reduce ? { opacity: 1 } : { scale: 1, opacity: 1 }}
               exit={reduce ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
-              transition={
-                reduce
-                  ? { duration: 0 }
-                  : SPRING_PRESS
-              }
-              className="pointer-events-none absolute -right-7 top-1/2 -translate-y-1/2 text-emerald-500"
+              transition={reduce ? { duration: 0 } : SPRING_PRESS}
+              className="pointer-events-none absolute top-1/2 -right-7 -translate-y-1/2 text-emerald-500"
               aria-hidden
             >
               <svg
@@ -444,21 +445,21 @@ export function OTPInput({
               ? "text-emerald-500"
               : status === "error"
                 ? "text-destructive"
-                : "text-muted-foreground",
+                : "text-muted-foreground"
           )}
         >
           {message}
         </p>
       ) : null}
     </div>
-  );
+  )
 }
 
 function sanitize(raw: string, length: number) {
-  return raw.replace(/\D/g, "").slice(0, length);
+  return raw.replace(/\D/g, "").slice(0, length)
 }
 
 function toSlots(raw: string, length: number) {
-  const digits = sanitize(raw, length);
-  return Array.from({ length }, (_, i) => digits[i] ?? "");
+  const digits = sanitize(raw, length)
+  return Array.from({ length }, (_, i) => digits[i] ?? "")
 }

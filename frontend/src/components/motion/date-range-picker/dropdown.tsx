@@ -1,20 +1,22 @@
-"use client";
+"use client"
 
-import { cn } from "@/lib/utils";
-import { DateRangePickerCalendar } from "./calendar";
-import { DateRangePickerContent } from "./content";
-import { DateRangePicker } from "./root";
-import { DateRangePickerTrigger } from "./trigger";
-import type { DateRangePickerProps } from "./types";
+import { cn } from "@/lib/utils"
+import { DateRangePickerCalendar } from "./calendar"
+import { DateRangePickerContent } from "./content"
+import { DateRangePicker } from "./root"
+import { DateRangePickerTrigger } from "./trigger"
+import type { DateRangePickerProps } from "./types"
 
-export interface DateRangePickerDropdownProps
-  extends Omit<DateRangePickerProps, "children"> {
+export interface DateRangePickerDropdownProps extends Omit<
+  DateRangePickerProps,
+  "children"
+> {
   /** Trigger text while no range is picked. Default: "Select dates" */
-  placeholder?: string;
+  placeholder?: string
   /** Classes merged onto the trigger button. */
-  triggerClassName?: string;
+  triggerClassName?: string
   /** Classes merged onto the calendar. */
-  calendarClassName?: string;
+  calendarClassName?: string
 }
 /** Convenience composition of the root, trigger, content and calendar. */
 export function DateRangePickerDropdown({
@@ -37,5 +39,5 @@ export function DateRangePickerDropdown({
         />
       </DateRangePickerContent>
     </DateRangePicker>
-  );
+  )
 }

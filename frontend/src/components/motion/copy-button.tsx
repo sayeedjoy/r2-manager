@@ -1,51 +1,53 @@
-"use client";
+"use client"
 // beui.dev/micro-interactions/copy-button
 
-import { Copy } from "lucide-react";
+import { Copy } from "lucide-react"
 import {
   AnimatePresence,
   type HTMLMotionProps,
   motion,
   useReducedMotion,
-} from "motion/react";
-import { useEffect, useRef, useState } from "react";
-import { TextMorph } from "@/components/motion/text-morph";
-import { EASE_OUT, SPRING_PRESS, SPRING_SWAP } from "@/lib/ease";
-import { useMessages } from "@/lib/i18n";
-import { useSound } from "@/lib/sound";
-import { copySound } from "@/lib/sounds/copy";
-import { cn } from "@/lib/utils";
+} from "motion/react"
+import { useEffect, useRef, useState } from "react"
+import { TextMorph } from "@/components/motion/text-morph"
+import { EASE_OUT, SPRING_PRESS, SPRING_SWAP } from "@/lib/ease"
+import { useMessages } from "@/lib/i18n"
+import { useSound } from "@/lib/sound"
+import { copySound } from "@/lib/sounds/copy"
+import { cn } from "@/lib/utils"
 
 export const copyButtonMessages = {
   copy: "Copy",
   copied: "Copied",
-};
-
-export type CopyButtonMessages = typeof copyButtonMessages;
-
-export interface CopyButtonProps
-  extends Omit<HTMLMotionProps<"button">, "children" | "value" | "onCopy"> {
-  /** Text to copy, or a function that returns it at click time. */
-  value: string | (() => string);
-  /** Called with the copied text after it reaches the clipboard. */
-  onCopy?: (value: string) => void;
-  /** Called when the clipboard refuses the text (insecure origin, denied permission). */
-  onCopyError?: (error: unknown) => void;
-  /** How long the copied state holds, in milliseconds. */
-  timeout?: number;
-  /** Show "Copy" / "Copied" next to the icon. */
-  showLabel?: boolean;
-  /** Override any built-in string, e.g. for translation. */
-  labels?: Partial<CopyButtonMessages>;
-  /** Play two quick ticks once the text is copied. Off by default; a `SoundProvider` can mute it app-wide. */
-  sound?: boolean;
 }
 
-const EXIT = { duration: 0.12, ease: EASE_OUT } as const;
+export type CopyButtonMessages = typeof copyButtonMessages
+
+export interface CopyButtonProps extends Omit<
+  HTMLMotionProps<"button">,
+  "children" | "value" | "onCopy"
+> {
+  /** Text to copy, or a function that returns it at click time. */
+  value: string | (() => string)
+  /** Called with the copied text after it reaches the clipboard. */
+  onCopy?: (value: string) => void
+  /** Called when the clipboard refuses the text (insecure origin, denied permission). */
+  onCopyError?: (error: unknown) => void
+  /** How long the copied state holds, in milliseconds. */
+  timeout?: number
+  /** Show "Copy" / "Copied" next to the icon. */
+  showLabel?: boolean
+  /** Override any built-in string, e.g. for translation. */
+  labels?: Partial<CopyButtonMessages>
+  /** Play two quick ticks once the text is copied. Off by default; a `SoundProvider` can mute it app-wide. */
+  sound?: boolean
+}
+
+const EXIT = { duration: 0.12, ease: EASE_OUT } as const
 // Faces fade in fast so the swap never shows an empty slot.
-const FADE_IN = { duration: 0.12, ease: EASE_OUT } as const;
+const FADE_IN = { duration: 0.12, ease: EASE_OUT } as const
 // The check's stroke draws a beat after it starts to appear.
-const DRAW = { duration: 0.28, ease: EASE_OUT, delay: 0.06 } as const;
+const DRAW = { duration: 0.28, ease: EASE_OUT, delay: 0.06 } as const
 
 // In from a little smaller and blurred, out the same way, so the change
 // reads as one gesture in both directions.
@@ -62,7 +64,7 @@ const ICON_VARIANTS = {
     filter: reduce ? "blur(0px)" : "blur(4px)",
     transition: EXIT,
   }),
-};
+}
 
 /**
  * Copies text and confirms it: the button tints, the copy icon blurs away
@@ -81,13 +83,13 @@ export function CopyButton({
   onClick,
   ...rest
 }: CopyButtonProps) {
-  const t = useMessages("CopyButton", copyButtonMessages, labels);
-  const reduce = Boolean(useReducedMotion());
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const play = useSound(copySound, { enabled: sound });
+  const t = useMessages("CopyButton", copyButtonMessages, labels)
+  const reduce = Boolean(useReducedMotion())
+  const [copied, setCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const play = useSound(copySound, { enabled: sound })
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => clearTimeout(timer.current), [])
 
   return (
     <>
@@ -97,33 +99,36 @@ export function CopyButton({
         whileTap={reduce ? undefined : { scale: 0.95 }}
         transition={SPRING_PRESS}
         onClick={async (event) => {
-          onClick?.(event);
-          if (event.defaultPrevented) return;
-          const text = typeof value === "function" ? value() : value;
+          onClick?.(event)
+          if (event.defaultPrevented) return
+          const text = typeof value === "function" ? value() : value
           try {
-            await navigator.clipboard.writeText(text);
+            await navigator.clipboard.writeText(text)
           } catch (error) {
-            onCopyError?.(error);
-            return;
+            onCopyError?.(error)
+            return
           }
-          play();
-          setCopied(true);
-          onCopy?.(text);
-          clearTimeout(timer.current);
-          timer.current = setTimeout(() => setCopied(false), timeout);
+          play()
+          setCopied(true)
+          onCopy?.(text)
+          clearTimeout(timer.current)
+          timer.current = setTimeout(() => setCopied(false), timeout)
         }}
         className={cn(
           "inline-flex h-8 items-center rounded-full border px-2 text-sm font-medium transition-colors duration-200",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+          "focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
           "disabled:pointer-events-none disabled:opacity-50",
           copied
             ? "border-primary/30 bg-primary/10 text-primary"
             : "border-border text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-          className,
+          className
         )}
         {...rest}
       >
-        <span aria-hidden="true" className="relative inline-flex size-4 shrink-0 items-center justify-center">
+        <span
+          aria-hidden="true"
+          className="relative inline-flex size-4 shrink-0 items-center justify-center"
+        >
           <AnimatePresence initial={false} custom={reduce}>
             <motion.span
               key={copied ? "check" : "copy"}
@@ -171,5 +176,5 @@ export function CopyButton({
         {copied ? t("copied") : ""}
       </span>
     </>
-  );
+  )
 }

@@ -1,10 +1,15 @@
-"use client";
+"use client"
 
-import { ArrowDownToLine, ArrowUpToLine, MoreVertical, Trash2 } from "lucide-react";
-import { useEffect } from "react";
-import { createPortal } from "react-dom";
-import type { TableTranslate } from "./messages";
-import { TableMenu } from "./table-menu";
+import {
+  ArrowDownToLine,
+  ArrowUpToLine,
+  MoreVertical,
+  Trash2,
+} from "lucide-react"
+import { useEffect } from "react"
+import { createPortal } from "react-dom"
+import type { TableTranslate } from "./messages"
+import { TableMenu } from "./table-menu"
 
 /** The row handle, portaled so it can sit on the row's left border without the
  * scroll container clipping it. Straddles the border to bridge hover. */
@@ -18,22 +23,22 @@ export function RowHandle({
   onLeave,
   t,
 }: {
-  rowEl: HTMLTableRowElement | null;
-  id: string;
-  index: number;
-  onInsertRow?: (index: number, position: "before" | "after") => void;
-  onDeleteRow?: (rowId: string, index: number) => void;
-  onEnter: () => void;
-  onLeave: () => void;
-  t: TableTranslate;
+  rowEl: HTMLTableRowElement | null
+  id: string
+  index: number
+  onInsertRow?: (index: number, position: "before" | "after") => void
+  onDeleteRow?: (rowId: string, index: number) => void
+  onEnter: () => void
+  onLeave: () => void
+  t: TableTranslate
 }) {
   useEffect(() => {
-    window.addEventListener("scroll", onLeave, true);
-    return () => window.removeEventListener("scroll", onLeave, true);
-  }, [onLeave]);
+    window.addEventListener("scroll", onLeave, true)
+    return () => window.removeEventListener("scroll", onLeave, true)
+  }, [onLeave])
 
-  if (!rowEl || typeof document === "undefined") return null;
-  const rect = rowEl.getBoundingClientRect();
+  if (!rowEl || typeof document === "undefined") return null
+  const rect = rowEl.getBoundingClientRect()
 
   return createPortal(
     <div
@@ -79,6 +84,6 @@ export function RowHandle({
         ]}
       />
     </div>,
-    document.body,
-  );
+    document.body
+  )
 }

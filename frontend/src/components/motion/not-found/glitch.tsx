@@ -1,19 +1,19 @@
-"use client";
+"use client"
 // beui.dev/components/blocks/not-found/glitch
 
-import { useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useReducedMotion } from "motion/react"
+import { useEffect, useState } from "react"
 import {
   NOT_FOUND_DEFAULTS,
   NotFoundActions,
   type NotFoundProps,
   NotFoundStage,
   useNotFoundMessages,
-} from "./shared";
+} from "./shared"
 
-const GLYPHS = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&@$?/\\";
-const SCRAMBLE_MS = 700;
-const TICK_MS = 45;
+const GLYPHS = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&@$?/\\"
+const SCRAMBLE_MS = 700
+const TICK_MS = 45
 
 /**
  * Renders the code, scrambling each character on mount before it settles.
@@ -21,45 +21,45 @@ const TICK_MS = 45;
  * client-side enhancement and reduced-motion users see the code immediately.
  */
 function Scramble({ text }: { text: string }) {
-  const reduce = useReducedMotion();
-  const [display, setDisplay] = useState(text);
+  const reduce = useReducedMotion()
+  const [display, setDisplay] = useState(text)
 
   useEffect(() => {
     if (reduce) {
-      setDisplay(text);
-      return;
+      setDisplay(text)
+      return
     }
-    const chars = text.split("");
-    const start = performance.now();
-    let raf = 0;
-    let last = 0;
+    const chars = text.split("")
+    const start = performance.now()
+    let raf = 0
+    let last = 0
 
     const loop = (now: number) => {
       if (now - last >= TICK_MS) {
-        last = now;
-        const progress = Math.min((now - start) / SCRAMBLE_MS, 1);
-        const settled = Math.floor(progress * chars.length);
+        last = now
+        const progress = Math.min((now - start) / SCRAMBLE_MS, 1)
+        const settled = Math.floor(progress * chars.length)
         setDisplay(
           chars
             .map((ch, i) =>
               i < settled || ch === " "
                 ? ch
-                : GLYPHS[Math.floor(Math.random() * GLYPHS.length)],
+                : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]
             )
-            .join(""),
-        );
+            .join("")
+        )
       }
       if (now - start < SCRAMBLE_MS) {
-        raf = requestAnimationFrame(loop);
+        raf = requestAnimationFrame(loop)
       } else {
-        setDisplay(text);
+        setDisplay(text)
       }
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [text, reduce]);
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [text, reduce])
 
-  return <span className="tabular-nums">{display}</span>;
+  return <span className="tabular-nums">{display}</span>
 }
 
 export function NotFoundGlitch({
@@ -75,10 +75,10 @@ export function NotFoundGlitch({
   hideBrowse,
   onNavigate,
 }: NotFoundProps) {
-  const t = useNotFoundMessages(labels);
+  const t = useNotFoundMessages(labels)
   return (
     <NotFoundStage className={className}>
-      <div className="group relative select-none font-mono font-semibold leading-none tracking-tighter text-foreground [font-size:clamp(5rem,18vw,11rem)]">
+      <div className="group relative font-mono [font-size:clamp(5rem,18vw,11rem)] leading-none font-semibold tracking-tighter text-foreground select-none">
         {/* Chromatic ghost layers, nudged apart on hover. */}
         <span
           aria-hidden
@@ -98,8 +98,12 @@ export function NotFoundGlitch({
       </div>
 
       <div className="flex flex-col items-center gap-2">
-        <p className="text-lg font-medium text-foreground">{title ?? t("title")}</p>
-        <p className="max-w-sm text-sm text-muted-foreground">{description ?? t("description")}</p>
+        <p className="text-lg font-medium text-foreground">
+          {title ?? t("title")}
+        </p>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          {description ?? t("description")}
+        </p>
       </div>
 
       <NotFoundActions
@@ -112,5 +116,5 @@ export function NotFoundGlitch({
         onNavigate={onNavigate}
       />
     </NotFoundStage>
-  );
+  )
 }

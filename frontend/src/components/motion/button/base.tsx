@@ -1,4 +1,4 @@
-"use client";
+"use client"
 // beui.dev/components/motion/button/base
 
 import {
@@ -6,7 +6,7 @@ import {
   type HTMLMotionProps,
   motion,
   useReducedMotion,
-} from "motion/react";
+} from "motion/react"
 import {
   forwardRef,
   type MouseEvent,
@@ -15,33 +15,35 @@ import {
   useCallback,
   useRef,
   useState,
-} from "react";
-import { EASE_OUT, SPRING_PRESS } from "@/lib/ease";
-import { useSound } from "@/lib/sound";
-import { lazySound } from "@/lib/sounds/lazy";
+} from "react"
+import { EASE_OUT, SPRING_PRESS } from "@/lib/ease"
+import { useSound } from "@/lib/sound"
+import { lazySound } from "@/lib/sounds/lazy"
 
 // Loaded on first play: the app keeps sounds off, and the engine stays out of the entry chunk (R1.2).
-const pressSound = lazySound("Press", () => import("@/lib/sounds/press").then((m) => m.pressSound));
-import { cn } from "@/lib/utils";
+const pressSound = lazySound("Press", () =>
+  import("@/lib/sounds/press").then((m) => m.pressSound)
+)
+import { cn } from "@/lib/utils"
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "outline";
-export type ButtonSize = "sm" | "md" | "lg" | "icon";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "outline"
+export type ButtonSize = "sm" | "md" | "lg" | "icon"
 
 export interface ButtonProps extends Omit<
   HTMLMotionProps<"button">,
   "children"
 > {
   /** Visual style: filled, card, ghost or outline. Default: "primary" */
-  variant?: ButtonVariant;
+  variant?: ButtonVariant
   /** Height and padding; "icon" is a square icon-only button. Default: "md" */
-  size?: ButtonSize;
+  size?: ButtonSize
   /** Scale while pressed. Default 0.97: subtle, so the press reads as feedback, not a squash. */
-  pressScale?: number;
+  pressScale?: number
   /** Spawn a Material-style ripple from the press point. Off by default. */
-  ripple?: boolean;
+  ripple?: boolean
   /** Play a soft press sound. Off by default; a `SoundProvider` can mute it app-wide. */
-  sound?: boolean;
-  children?: ReactNode;
+  sound?: boolean
+  children?: ReactNode
 }
 
 export interface ButtonLinkProps extends Omit<
@@ -49,15 +51,15 @@ export interface ButtonLinkProps extends Omit<
   "children"
 > {
   /** Visual style: filled, card, ghost or outline. Default: "primary" */
-  variant?: ButtonVariant;
+  variant?: ButtonVariant
   /** Height and padding; "icon" is a square icon-only link. Default: "md" */
-  size?: ButtonSize;
+  size?: ButtonSize
   /** Scale while pressed. Default 0.97. */
-  pressScale?: number;
-  children?: ReactNode;
+  pressScale?: number
+  children?: ReactNode
 }
 
-type Ripple = { id: number; x: number; y: number; size: number };
+type Ripple = { id: number; x: number; y: number; size: number }
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-primary/90",
@@ -65,14 +67,14 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   ghost: "text-muted-foreground hover:text-foreground hover:bg-muted/60",
   outline:
     "border border-border bg-transparent text-foreground hover:bg-muted/60",
-};
+}
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
   sm: "h-8 px-3 text-xs gap-1.5 rounded-full",
   md: "h-10 px-5 text-sm gap-2 rounded-full",
   lg: "h-12 px-6 text-base gap-2 rounded-full",
   icon: "h-8 w-8 rounded-full",
-};
+}
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   function Button(
@@ -88,29 +90,29 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       onClick,
       ...rest
     },
-    ref,
+    ref
   ) {
-    const reduce = useReducedMotion();
-    const [ripples, setRipples] = useState<Ripple[]>([]);
-    const nextId = useRef(0);
-    const play = useSound(pressSound, { enabled: sound });
+    const reduce = useReducedMotion()
+    const [ripples, setRipples] = useState<Ripple[]>([])
+    const nextId = useRef(0)
+    const play = useSound(pressSound, { enabled: sound })
 
     const handleClick = useCallback(
       (event: MouseEvent<HTMLButtonElement>) => {
         // `detail` is 0 for a click the keyboard made; a pointer press already sounded.
-        if (event.detail === 0) play();
-        onClick?.(event);
+        if (event.detail === 0) play()
+        onClick?.(event)
       },
-      [play, onClick],
-    );
+      [play, onClick]
+    )
 
     const handlePointerDown = useCallback(
       (event: PointerEvent<HTMLButtonElement>) => {
-        play();
+        play()
         if (ripple && !reduce) {
-          const rect = event.currentTarget.getBoundingClientRect();
-          const size = Math.max(rect.width, rect.height) * 2;
-          const id = nextId.current++;
+          const rect = event.currentTarget.getBoundingClientRect()
+          const size = Math.max(rect.width, rect.height) * 2
+          const id = nextId.current++
           setRipples((prev) => [
             ...prev,
             {
@@ -119,12 +121,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
               y: event.clientY - rect.top,
               size,
             },
-          ]);
+          ])
         }
-        onPointerDown?.(event);
+        onPointerDown?.(event)
       },
-      [ripple, reduce, onPointerDown, play],
-    );
+      [ripple, reduce, onPointerDown, play]
+    )
 
     return (
       // Hover changes colour only: a hover scale blurs the label, and buttons
@@ -143,7 +145,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           ripple && "relative overflow-hidden",
           VARIANT_CLASS[variant],
           SIZE_CLASS[size],
-          className,
+          className
         )}
         {...rest}
       >
@@ -176,9 +178,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ) : null}
         {children}
       </motion.button>
-    );
-  },
-);
+    )
+  }
+)
 
 export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(
   function ButtonLink(
@@ -190,9 +192,9 @@ export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(
       children,
       ...rest
     },
-    ref,
+    ref
   ) {
-    const reduce = useReducedMotion();
+    const reduce = useReducedMotion()
 
     return (
       <motion.a
@@ -204,12 +206,12 @@ export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(
           "transition-colors",
           VARIANT_CLASS[variant],
           SIZE_CLASS[size],
-          className,
+          className
         )}
         {...rest}
       >
         {children}
       </motion.a>
-    );
-  },
-);
+    )
+  }
+)

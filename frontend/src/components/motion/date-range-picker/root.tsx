@@ -1,11 +1,11 @@
-"use client";
+"use client"
 
-import { MorphPopover } from "@/components/motion/popover-morph";
-import { cn } from "@/lib/utils";
-import { DateRangePickerCalendar } from "./calendar";
-import { DateRangePickerContext } from "./context";
-import type { DateRangePickerProps } from "./types";
-import { useDateRangePickerController } from "./use-date-range-picker";
+import { MorphPopover } from "@/components/motion/popover-morph"
+import { cn } from "@/lib/utils"
+import { DateRangePickerCalendar } from "./calendar"
+import { DateRangePickerContext } from "./context"
+import type { DateRangePickerProps } from "./types"
+import { useDateRangePickerController } from "./use-date-range-picker"
 
 /** Range state and popover root. Without children, renders the inline calendar. */
 export function DateRangePicker({
@@ -13,7 +13,7 @@ export function DateRangePicker({
   className,
   ...props
 }: DateRangePickerProps) {
-  const ctx = useDateRangePickerController(props);
+  const ctx = useDateRangePickerController(props)
   return (
     <DateRangePickerContext.Provider value={ctx}>
       <MorphPopover
@@ -33,5 +33,5 @@ export function DateRangePicker({
         )}
       </MorphPopover>
     </DateRangePickerContext.Provider>
-  );
+  )
 }

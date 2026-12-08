@@ -5,7 +5,7 @@ const singleDateMessages = {
   singleSelected: "{date} selected.",
   singleClearLabel: "Clear date",
   singleCleared: "Date cleared.",
-};
+}
 
 /** English defaults. Override per instance with `labels`, or app-wide with `LocaleProvider`. */
 export const dateRangePickerMessages = {
@@ -40,10 +40,10 @@ export const dateRangePickerMessages = {
   cleared: "Date range cleared.",
   presetSelected: "{name} selected.",
   ...singleDateMessages,
-};
+}
 
 export type DateRangePickerMessages = Omit<
   typeof dateRangePickerMessages,
   keyof typeof singleDateMessages
 > &
-  Partial<typeof singleDateMessages>;
+  Partial<typeof singleDateMessages>

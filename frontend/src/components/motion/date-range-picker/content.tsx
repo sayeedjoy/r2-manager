@@ -1,25 +1,25 @@
-"use client";
+"use client"
 
-import { useLayoutEffect } from "react";
+import { useLayoutEffect } from "react"
 import {
   MorphPopoverContent,
   type MorphPopoverContentProps,
-} from "@/components/motion/popover-morph";
-import { cn } from "@/lib/utils";
-import { useDateRangePickerContext } from "./context";
+} from "@/components/motion/popover-morph"
+import { cn } from "@/lib/utils"
+import { useDateRangePickerContext } from "./context"
 
 export interface DateRangePickerContentProps extends MorphPopoverContentProps {
   /** Move focus to the active calendar date when opened. Default true. */
-  autoFocus?: boolean;
+  autoFocus?: boolean
 }
 
 function focusCalendarDate(content: HTMLDivElement | null) {
   const grid = Array.from(
-    content?.querySelectorAll<HTMLElement>('[role="grid"]') ?? [],
-  ).find((element) => !element.closest("[inert]"));
+    content?.querySelectorAll<HTMLElement>('[role="grid"]') ?? []
+  ).find((element) => !element.closest("[inert]"))
   const target =
-    grid?.querySelector<HTMLElement>('button[tabindex="0"]') ?? grid;
-  target?.focus({ preventScroll: true });
+    grid?.querySelector<HTMLElement>('button[tabindex="0"]') ?? grid
+  target?.focus({ preventScroll: true })
 }
 
 export function DateRangePickerContent({
@@ -29,12 +29,12 @@ export function DateRangePickerContent({
   onOpenAutoFocus,
   ...props
 }: DateRangePickerContentProps) {
-  const ctx = useDateRangePickerContext("DateRangePickerContent");
+  const ctx = useDateRangePickerContext("DateRangePickerContent")
   useLayoutEffect(() => {
     // A rapid reopen can revive the exiting surface before it unmounts.
     // That surface already ran its positioned callback, so focus it here too.
-    if (ctx.open && autoFocus) focusCalendarDate(ctx.content.current);
-  }, [ctx.open, ctx.content, autoFocus]);
+    if (ctx.open && autoFocus) focusCalendarDate(ctx.content.current)
+  }, [ctx.open, ctx.content, autoFocus])
   return (
     <MorphPopoverContent
       align="start"
@@ -44,15 +44,15 @@ export function DateRangePickerContent({
         // On phones, fade the full calendar in so the clip cannot hide controls
         // or cut their tap targets while the panel is visible.
         "w-80 max-w-[calc(100vw-1.5rem)] max-sm:[clip-path:none]!",
-        className,
+        className
       )}
       onOpenAutoFocus={(content) => {
-        ctx.content.current = content;
-        if (autoFocus) focusCalendarDate(content);
-        onOpenAutoFocus?.(content);
+        ctx.content.current = content
+        if (autoFocus) focusCalendarDate(content)
+        onOpenAutoFocus?.(content)
       }}
     >
       {children}
     </MorphPopoverContent>
-  );
+  )
 }

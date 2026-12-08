@@ -1,37 +1,43 @@
-"use client";
+"use client"
 
-import { useIsPresent } from "motion/react";
-import { type CSSProperties, type ReactNode, type Ref, useCallback, useState } from "react";
-import { type TooltipSide, useTooltipPosition } from "./use-position";
+import { useIsPresent } from "motion/react"
+import {
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useState,
+} from "react"
+import { type TooltipSide, useTooltipPosition } from "./use-position"
 
-type PositionProps = Parameters<typeof useTooltipPosition>[0];
+type PositionProps = Parameters<typeof useTooltipPosition>[0]
 
 /** Readiness lives with the mounted overlay, not a trigger ref's attach/detach cycle. */
 export function TooltipPositioner({
   children,
   ...position
 }: Omit<PositionProps, "open" | "onPosition"> & {
-  children: (ready: boolean, present: boolean, side: TooltipSide) => ReactNode;
+  children: (ready: boolean, present: boolean, side: TooltipSide) => ReactNode
 }) {
-  const present = useIsPresent();
-  const [ready, setReady] = useState(false);
-  const [side, setSide] = useState<TooltipSide>(position.side);
+  const present = useIsPresent()
+  const [ready, setReady] = useState(false)
+  const [side, setSide] = useState<TooltipSide>(position.side)
   const onPosition = useCallback((placed: TooltipSide) => {
-    setReady(true);
-    setSide(placed);
-  }, []);
-  useTooltipPosition({ ...position, open: present, onPosition });
+    setReady(true)
+    setSide(placed)
+  }, [])
+  useTooltipPosition({ ...position, open: present, onPosition })
   return (
     <span
       ref={position.floatingRef}
       inert={!present}
       aria-hidden={!present || undefined}
-      className="pointer-events-none fixed left-0 top-0 z-[9999] w-max"
+      className="pointer-events-none fixed top-0 left-0 z-[9999] w-max"
       style={{ visibility: "hidden", maxWidth: "calc(100vw - 16px)" }}
     >
       {children(ready, present, side)}
     </span>
-  );
+  )
 }
 
 // Each arrow is a 12px box whose base sits on the surface's inner border edge,
@@ -41,10 +47,16 @@ const ARROW: Record<TooltipSide, { path: string; style: CSSProperties }> = {
   bottom: { path: "M0 6L6 0L12 6", style: { bottom: "calc(100% - 6px)" } },
   left: { path: "M6 0L12 6L6 12", style: { left: "calc(100% - 6px)" } },
   right: { path: "M6 0L0 6L6 12", style: { right: "calc(100% - 6px)" } },
-};
+}
 
-export function TooltipArrow({ side, ref }: { side: TooltipSide; ref: Ref<SVGSVGElement> }) {
-  const { path, style } = ARROW[side];
+export function TooltipArrow({
+  side,
+  ref,
+}: {
+  side: TooltipSide
+  ref: Ref<SVGSVGElement>
+}) {
+  const { path, style } = ARROW[side]
   return (
     <svg
       ref={ref}
@@ -56,7 +68,11 @@ export function TooltipArrow({ side, ref }: { side: TooltipSide; ref: Ref<SVGSVG
       style={style}
     >
       {/* Redrawn to fit the surface's edge once placed (see arrowShape). */}
-      <path data-arrow-fill="" d={`${path}Z`} style={{ fill: "var(--tooltip-arrow-fill, transparent)" }} />
+      <path
+        data-arrow-fill=""
+        d={`${path}Z`}
+        style={{ fill: "var(--tooltip-arrow-fill, transparent)" }}
+      />
       <path
         data-arrow-stroke=""
         d={path}
@@ -65,5 +81,5 @@ export function TooltipArrow({ side, ref }: { side: TooltipSide; ref: Ref<SVGSVG
         style={{ stroke: "var(--tooltip-arrow-stroke, transparent)" }}
       />
     </svg>
-  );
+  )
 }

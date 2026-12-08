@@ -1,53 +1,53 @@
-"use client";
+"use client"
 // beui.dev/components/motion/button/stateful
 
-import { Check, Loader2, X } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react"
 import {
   AnimatePresence,
   motion,
   useReducedMotion,
   type Variants,
-} from "motion/react";
+} from "motion/react"
 import {
   forwardRef,
   type ReactNode,
   useLayoutEffect,
   useRef,
   useState,
-} from "react";
-import { EASE_OUT, SPRING_SWAP } from "@/lib/ease";
-import { useMessages } from "@/lib/i18n";
-import { Button, type ButtonProps } from "./base";
+} from "react"
+import { EASE_OUT, SPRING_SWAP } from "@/lib/ease"
+import { useMessages } from "@/lib/i18n"
+import { Button, type ButtonProps } from "./base"
 
-export type ButtonState = "idle" | "loading" | "success" | "error";
+export type ButtonState = "idle" | "loading" | "success" | "error"
 
 /** English defaults. Override per instance with `labels`, or app-wide with `LocaleProvider`. */
 export const statefulButtonMessages = {
   loading: "Loading",
   success: "Done",
   error: "Try again",
-};
+}
 
-export type StatefulButtonMessages = typeof statefulButtonMessages;
+export type StatefulButtonMessages = typeof statefulButtonMessages
 
 export interface StatefulButtonProps extends Omit<ButtonProps, "children"> {
   /** Which state to show. Loading also disables the button. Default: "idle" */
-  state?: ButtonState;
-  children: ReactNode;
+  state?: ButtonState
+  children: ReactNode
   /** Text shown while loading. Default: "Loading" */
-  loadingText?: ReactNode;
+  loadingText?: ReactNode
   /** Text shown on success. Default: "Done" */
-  successText?: ReactNode;
+  successText?: ReactNode
   /** Text shown on error. Default: "Try again" */
-  errorText?: ReactNode;
+  errorText?: ReactNode
   /** Trailing icon shown only while idle. */
-  icon?: ReactNode;
+  icon?: ReactNode
   /** Override any built-in string. */
-  labels?: Partial<StatefulButtonMessages>;
+  labels?: Partial<StatefulButtonMessages>
 }
 
-const CASCADE_STAGGER = 0.025;
-const ROLL_BLUR = "blur(6px)";
+const CASCADE_STAGGER = 0.025
+const ROLL_BLUR = "blur(6px)"
 
 const CASCADE_LETTER_VARIANTS: Variants = {
   initial: { opacity: 0, y: "105%", filter: ROLL_BLUR },
@@ -63,7 +63,7 @@ const CASCADE_LETTER_VARIANTS: Variants = {
     filter: ROLL_BLUR,
     transition: { duration: 0.16, ease: EASE_OUT, delay: delay * 0.5 },
   }),
-};
+}
 
 const ICON_VARIANTS: Variants = {
   // Width collapses too, so the icon adds/removes its own space smoothly
@@ -83,10 +83,10 @@ const ICON_VARIANTS: Variants = {
     filter: ROLL_BLUR,
     transition: { duration: 0.16, ease: EASE_OUT },
   },
-};
+}
 
 function IconSlot({ keyId, children }: { keyId: string; children: ReactNode }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotion()
   return (
     <motion.span
       key={keyId}
@@ -99,37 +99,31 @@ function IconSlot({ keyId, children }: { keyId: string; children: ReactNode }) {
     >
       {children}
     </motion.span>
-  );
+  )
 }
 
-function TextSlot({
-  value,
-  children,
-}: {
-  value: string;
-  children: ReactNode;
-}) {
-  const reduce = useReducedMotion();
-  const measureRef = useRef<HTMLSpanElement>(null);
-  const [width, setWidth] = useState<number>();
-  const label = typeof children === "string" ? children : null;
-  const cascade = label !== null && !reduce;
+function TextSlot({ value, children }: { value: string; children: ReactNode }) {
+  const reduce = useReducedMotion()
+  const measureRef = useRef<HTMLSpanElement>(null)
+  const [width, setWidth] = useState<number>()
+  const label = typeof children === "string" ? children : null
+  const cascade = label !== null && !reduce
 
   // Measure strings with the same per-letter layout as the cascade. Measuring
   // the whole string preserves kerning, which can make it narrower than the
   // inline-block letters and clip the final glyph during the width animation.
   useLayoutEffect(() => {
-    const nextWidth = measureRef.current?.offsetWidth;
-    if (!nextWidth) return;
-    setWidth((current) => (current === nextWidth ? current : nextWidth));
-  });
+    const nextWidth = measureRef.current?.offsetWidth
+    if (!nextWidth) return
+    setWidth((current) => (current === nextWidth ? current : nextWidth))
+  })
 
   return (
     <motion.span
       initial={false}
       animate={{ width }}
       transition={reduce ? { duration: 0 } : SPRING_SWAP}
-      className="relative inline-block overflow-hidden whitespace-nowrap align-bottom"
+      className="relative inline-block overflow-hidden align-bottom whitespace-nowrap"
     >
       <span
         ref={measureRef}
@@ -159,7 +153,7 @@ function TextSlot({
               initial="initial"
               animate="animate"
               exit="exit"
-              className="absolute left-0 top-0 inline-block whitespace-pre"
+              className="absolute top-0 left-0 inline-block whitespace-pre"
             >
               {label.split("").map((char, index) => (
                 <motion.span
@@ -184,21 +178,34 @@ function TextSlot({
         <AnimatePresence initial={false}>
           <motion.span
             key={`text-${value}`}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14, filter: ROLL_BLUR }}
-            animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -14, filter: ROLL_BLUR }}
+            initial={
+              reduce ? { opacity: 0 } : { opacity: 0, y: 14, filter: ROLL_BLUR }
+            }
+            animate={
+              reduce
+                ? { opacity: 1 }
+                : { opacity: 1, y: 0, filter: "blur(0px)" }
+            }
+            exit={
+              reduce
+                ? { opacity: 0 }
+                : { opacity: 0, y: -14, filter: ROLL_BLUR }
+            }
             transition={reduce ? { duration: 0.15 } : SPRING_SWAP}
-            className="absolute left-0 top-0 inline-block will-change-[opacity,filter,transform]"
+            className="absolute top-0 left-0 inline-block will-change-[opacity,filter,transform]"
           >
             {children}
           </motion.span>
         </AnimatePresence>
       )}
     </motion.span>
-  );
+  )
 }
 
-export const StatefulButton = forwardRef<HTMLButtonElement, StatefulButtonProps>(function StatefulButton(
+export const StatefulButton = forwardRef<
+  HTMLButtonElement,
+  StatefulButtonProps
+>(function StatefulButton(
   {
     state = "idle",
     children,
@@ -210,23 +217,28 @@ export const StatefulButton = forwardRef<HTMLButtonElement, StatefulButtonProps>
     disabled,
     ...rest
   },
-  ref,
+  ref
 ) {
-  const t = useMessages("statefulButton", statefulButtonMessages, labels);
-  const isBusy = state === "loading";
+  const t = useMessages("statefulButton", statefulButtonMessages, labels)
+  const isBusy = state === "loading"
   const stateText =
     state === "loading"
       ? (loadingText ?? t("loading"))
       : state === "success"
         ? (successText ?? t("success"))
         : state === "error"
-        ? (errorText ?? t("error"))
-        : children;
+          ? (errorText ?? t("error"))
+          : children
   const textKey =
-    typeof stateText === "string" ? `${state}-${stateText}` : state;
+    typeof stateText === "string" ? `${state}-${stateText}` : state
 
   return (
-    <Button ref={ref} disabled={disabled || isBusy} aria-busy={isBusy} {...rest}>
+    <Button
+      ref={ref}
+      disabled={disabled || isBusy}
+      aria-busy={isBusy}
+      {...rest}
+    >
       <span
         aria-live="polite"
         className="relative inline-flex items-center justify-center overflow-hidden"
@@ -258,5 +270,5 @@ export const StatefulButton = forwardRef<HTMLButtonElement, StatefulButtonProps>
         </AnimatePresence>
       </span>
     </Button>
-  );
-});
+  )
+})

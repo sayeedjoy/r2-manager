@@ -1,33 +1,33 @@
-"use client";
+"use client"
 
-import { ArrowRight } from "lucide-react";
-import type { ComponentPropsWithoutRef } from "react";
-import { cn } from "@/lib/utils";
-import { useDateRangePickerContext } from "./context";
-import { parse } from "./date-utils";
+import { ArrowRight } from "lucide-react"
+import type { ComponentPropsWithoutRef } from "react"
+import { cn } from "@/lib/utils"
+import { useDateRangePickerContext } from "./context"
+import { parse } from "./date-utils"
 
 export type DateRangePickerSummaryProps = Omit<
   ComponentPropsWithoutRef<"div">,
   "children"
->;
+>
 export function DateRangePickerSummary({
   className,
   ...props
 }: DateRangePickerSummaryProps) {
   const { value, shortFormat, single, t } = useDateRangePickerContext(
-    "DateRangePickerSummary",
-  );
+    "DateRangePickerSummary"
+  )
   return (
     <div
       {...props}
       className={cn(
         "mb-2.5 grid items-center gap-2 rounded-2xl border border-border bg-muted/30 px-3.5 py-2",
         !single && "grid-cols-[1fr_auto_1fr]",
-        className,
+        className
       )}
     >
       <div className="min-w-0">
-        <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+        <p className="mb-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
           {t(single ? "singleSummaryLabel" : "startDate")}
         </p>
         <p className="text-sm font-medium tabular-nums">
@@ -42,13 +42,13 @@ export function DateRangePickerSummary({
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            <p className="mb-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               {t("endDate")}
             </p>
             <p
               className={cn(
                 "text-sm font-medium tabular-nums",
-                !value?.to && "text-muted-foreground",
+                !value?.to && "text-muted-foreground"
               )}
             >
               {value?.to
@@ -59,5 +59,5 @@ export function DateRangePickerSummary({
         </>
       )}
     </div>
-  );
+  )
 }

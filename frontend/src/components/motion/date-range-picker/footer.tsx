@@ -1,12 +1,12 @@
-"use client";
+"use client"
 
-import type { ComponentPropsWithoutRef } from "react";
-import { cn } from "@/lib/utils";
-import { DateRangePickerClear } from "./clear";
-import { DateRangePickerPresets } from "./presets";
-import { DateRangePickerSelection } from "./selection";
+import type { ComponentPropsWithoutRef } from "react"
+import { cn } from "@/lib/utils"
+import { DateRangePickerClear } from "./clear"
+import { DateRangePickerPresets } from "./presets"
+import { DateRangePickerSelection } from "./selection"
 
-export type DateRangePickerFooterProps = ComponentPropsWithoutRef<"div">;
+export type DateRangePickerFooterProps = ComponentPropsWithoutRef<"div">
 export function DateRangePickerFooter({
   children,
   className,
@@ -29,5 +29,5 @@ export function DateRangePickerFooter({
         children
       )}
     </div>
-  );
+  )
 }

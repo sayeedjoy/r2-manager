@@ -1,19 +1,19 @@
-"use client";
+"use client"
 
-import type { ComponentPropsWithoutRef } from "react";
-import { cn } from "@/lib/utils";
-import { useDateRangePickerContext } from "./context";
+import type { ComponentPropsWithoutRef } from "react"
+import { cn } from "@/lib/utils"
+import { useDateRangePickerContext } from "./context"
 
-export type DateRangePickerSelectionProps = ComponentPropsWithoutRef<"p">;
+export type DateRangePickerSelectionProps = ComponentPropsWithoutRef<"p">
 export function DateRangePickerSelection({
   children,
   className,
   ...props
 }: DateRangePickerSelectionProps) {
   const { value, dayCount, single, t } = useDateRangePickerContext(
-    "DateRangePickerSelection",
-  );
-  if (single && children == null) return null;
+    "DateRangePickerSelection"
+  )
+  if (single && children == null) return null
   return (
     <p {...props} className={cn("text-xs text-muted-foreground", className)}>
       {children ??
@@ -25,5 +25,5 @@ export function DateRangePickerSelection({
             ? t("chooseEndDate")
             : t("chooseStartDate"))}
     </p>
-  );
+  )
 }

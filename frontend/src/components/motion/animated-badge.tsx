@@ -1,4 +1,4 @@
-"use client";
+"use client"
 // beui.dev/components/motion/animated-badge
 
 import {
@@ -9,17 +9,17 @@ import {
   LoaderCircle,
   X,
   type LucideIcon,
-} from "lucide-react";
+} from "lucide-react"
 import {
   AnimatePresence,
   motion,
   useReducedMotion,
   type HTMLMotionProps,
   type Variants,
-} from "motion/react";
-import type { ReactNode } from "react";
-import { EASE_IN_OUT, EASE_OUT, SPRING_LAYOUT, SPRING_SWAP } from "@/lib/ease";
-import { cn } from "@/lib/utils";
+} from "motion/react"
+import type { ReactNode } from "react"
+import { EASE_IN_OUT, EASE_OUT, SPRING_LAYOUT, SPRING_SWAP } from "@/lib/ease"
+import { cn } from "@/lib/utils"
 
 export type AnimatedBadgeStatus =
   | "neutral"
@@ -27,47 +27,49 @@ export type AnimatedBadgeStatus =
   | "success"
   | "warning"
   | "danger"
-  | "loading";
+  | "loading"
 
-export type AnimatedBadgeSize = "sm" | "md";
+export type AnimatedBadgeSize = "sm" | "md"
 
 export interface AnimatedBadgeProps extends Omit<
   HTMLMotionProps<"span">,
   "children"
 > {
   /** Sets the color and default icon; changing it rolls the icon. Default: "neutral" */
-  status?: AnimatedBadgeStatus;
+  status?: AnimatedBadgeStatus
   /** Badge height, padding and text size. Default: "md" */
-  size?: AnimatedBadgeSize;
-  children?: ReactNode;
+  size?: AnimatedBadgeSize
+  children?: ReactNode
   /** Custom icon in place of the status icon. */
-  icon?: ReactNode;
+  icon?: ReactNode
   /** Show the icon before the label. Default: true */
-  showIcon?: boolean;
+  showIcon?: boolean
   /** Breathe the background to show ongoing work. Default: true while status is "loading" */
-  pulse?: boolean;
+  pulse?: boolean
   /** Key that triggers the label roll when it changes. Default: the text label, else the status. */
-  contentKey?: string | number;
+  contentKey?: string | number
 }
 
 const STATUS_CLASS: Record<AnimatedBadgeStatus, string> = {
   neutral: "border-border bg-card text-muted-foreground",
   info: "border-primary/30 bg-muted text-primary",
-  success: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  warning: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  success:
+    "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  warning:
+    "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
   danger: "border-destructive/30 bg-destructive/10 text-destructive",
   loading: "border-primary/30 bg-muted text-primary",
-};
+}
 
 const SIZE_CLASS: Record<AnimatedBadgeSize, string> = {
   sm: "h-6 gap-1.5 px-2 text-[11px]",
   md: "h-8 gap-2 px-3 text-xs",
-};
+}
 
 const ICON_CLASS: Record<AnimatedBadgeSize, string> = {
   sm: "h-3 w-3",
   md: "h-3.5 w-3.5",
-};
+}
 
 const ICONS: Record<AnimatedBadgeStatus, LucideIcon> = {
   neutral: Circle,
@@ -76,14 +78,14 @@ const ICONS: Record<AnimatedBadgeStatus, LucideIcon> = {
   warning: AlertTriangle,
   danger: X,
   loading: LoaderCircle,
-};
+}
 
 // Status swaps roll like the action swap primitives: the leaving glyphs
 // slide up and out while the next ones slide in from below. Both fade from
 // fully transparent through a light blur, so the label never reads as a
 // solid smudge sitting on top of the badge, and the exit outruns the entry.
-const ROLL_EXIT_TRANSITION = { duration: 0.14, ease: EASE_OUT } as const;
-const ROLL_BLUR = "blur(3px)";
+const ROLL_EXIT_TRANSITION = { duration: 0.14, ease: EASE_OUT } as const
+const ROLL_BLUR = "blur(3px)"
 
 const ICON_ROLL_VARIANTS: Variants = {
   initial: { opacity: 0, y: 12, filter: ROLL_BLUR },
@@ -99,7 +101,7 @@ const ICON_ROLL_VARIANTS: Variants = {
     filter: ROLL_BLUR,
     transition: ROLL_EXIT_TRANSITION,
   },
-};
+}
 
 const TEXT_ROLL_VARIANTS: Variants = {
   initial: { opacity: 0, y: "90%", filter: ROLL_BLUR },
@@ -115,12 +117,12 @@ const TEXT_ROLL_VARIANTS: Variants = {
     filter: ROLL_BLUR,
     transition: ROLL_EXIT_TRANSITION,
   },
-};
+}
 
 // Reduced motion swaps in place: the next content lands at rest and the
 // leaving content hides on its first frame instead of overlapping it.
-const REST = { opacity: 1, y: 0, filter: "blur(0px)" } as const;
-const REST_EXIT = { opacity: 0, transition: { duration: 0 } } as const;
+const REST = { opacity: 1, y: 0, filter: "blur(0px)" } as const
+const REST_EXIT = { opacity: 0, transition: { duration: 0 } } as const
 
 export function AnimatedBadge({
   status = "neutral",
@@ -134,19 +136,20 @@ export function AnimatedBadge({
   style,
   ...rest
 }: AnimatedBadgeProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotion()
   // Reduced motion skips the layout projection altogether: a zero-duration
   // layout animation still paints one transformed frame.
-  const slotLayout = reduce ? false : ("position" as const);
-  const Icon = ICONS[status];
+  const slotLayout = reduce ? false : ("position" as const)
+  const Icon = ICONS[status]
   // `0` is a real label; booleans and "" from conditional callers are not and
   // must not reserve the gap and an empty slot.
-  const hasLabel = children != null && typeof children !== "boolean" && children !== "";
+  const hasLabel =
+    children != null && typeof children !== "boolean" && children !== ""
   const resolvedContentKey =
     contentKey ??
     (typeof children === "string" || typeof children === "number"
       ? children
-      : status);
+      : status)
 
   return (
     <motion.span
@@ -154,11 +157,11 @@ export function AnimatedBadge({
       transition={SPRING_LAYOUT}
       style={style}
       className={cn(
-        "relative inline-flex shrink-0 items-center overflow-hidden whitespace-nowrap rounded-full border font-medium tabular-nums",
+        "relative inline-flex shrink-0 items-center overflow-hidden rounded-full border font-medium whitespace-nowrap tabular-nums",
         "transition-colors duration-300",
         STATUS_CLASS[status],
         SIZE_CLASS[size],
-        className,
+        className
       )}
       {...rest}
     >
@@ -233,5 +236,5 @@ export function AnimatedBadge({
         </motion.span>
       ) : null}
     </motion.span>
-  );
+  )
 }

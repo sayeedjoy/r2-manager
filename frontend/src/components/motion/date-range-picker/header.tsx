@@ -1,19 +1,19 @@
-"use client";
+"use client"
 
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import type { ComponentPropsWithoutRef } from "react";
-import { Tooltip } from "@/components/motion/tooltip";
-import { cn } from "@/lib/utils";
-import { useDateRangePickerContext } from "./context";
-import { parse } from "./date-utils";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react"
+import type { ComponentPropsWithoutRef } from "react"
+import { Tooltip } from "@/components/motion/tooltip"
+import { cn } from "@/lib/utils"
+import { useDateRangePickerContext } from "./context"
+import { parse } from "./date-utils"
 
 const iconClass =
-  "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30";
+  "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30"
 
 export type DateRangePickerHeaderProps = Omit<
   ComponentPropsWithoutRef<"div">,
   "children"
->;
+>
 export function DateRangePickerHeader({
   className,
   ...props
@@ -34,11 +34,21 @@ export function DateRangePickerHeader({
     nextDisabled,
     page,
     t,
-  } = useDateRangePickerContext("DateRangePickerHeader");
+  } = useDateRangePickerContext("DateRangePickerHeader")
   const previousLabel = t(
-    view === "years" ? "previousYears" : view === "months" ? "previousYear" : "previousMonth",
-  );
-  const nextLabel = t(view === "years" ? "nextYears" : view === "months" ? "nextYear" : "nextMonth");
+    view === "years"
+      ? "previousYears"
+      : view === "months"
+        ? "previousYear"
+        : "previousMonth"
+  )
+  const nextLabel = t(
+    view === "years"
+      ? "nextYears"
+      : view === "months"
+        ? "nextYear"
+        : "nextMonth"
+  )
   return (
     <div
       {...props}
@@ -54,8 +64,8 @@ export function DateRangePickerHeader({
           disabled={disabled}
           onClick={() => openChoices("months")}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40",
-            view === "years" && "hidden",
+            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40",
+            view === "years" && "hidden"
           )}
         >
           {monthNameFormat.format(parse(month))}
@@ -64,7 +74,7 @@ export function DateRangePickerHeader({
             aria-hidden="true"
             className={cn(
               "text-muted-foreground",
-              view === "months" && "rotate-180",
+              view === "months" && "rotate-180"
             )}
           />
         </button>
@@ -76,7 +86,7 @@ export function DateRangePickerHeader({
           aria-controls={view === "years" ? choicesId : undefined}
           disabled={disabled}
           onClick={() => openChoices("years")}
-          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium tabular-nums text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground tabular-nums transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40"
         >
           {view === "years" ? `${yearPage}–${yearPageEnd}` : year}
           <ChevronDown
@@ -106,7 +116,7 @@ export function DateRangePickerHeader({
             hidden={view === "years" && nextDisabled}
             className={cn(
               iconClass,
-              view === "years" && nextDisabled && "hidden",
+              view === "years" && nextDisabled && "hidden"
             )}
             onClick={() => page(1)}
           >
@@ -115,5 +125,5 @@ export function DateRangePickerHeader({
         </Tooltip>
       </div>
     </div>
-  );
+  )
 }

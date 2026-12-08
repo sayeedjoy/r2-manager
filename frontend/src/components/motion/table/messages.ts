@@ -1,4 +1,4 @@
-import type { useMessages } from "@/lib/i18n";
+import type { useMessages } from "@/lib/i18n"
 
 /** English defaults. Override per instance with `labels`, or app-wide with `LocaleProvider`. */
 export const tableMessages = {
@@ -16,9 +16,9 @@ export const tableMessages = {
   insertAfter: "Insert after",
   deleteColumn: "Delete column",
   deleteRow: "Delete row",
-};
+}
 
-export type TableMessages = typeof tableMessages;
+export type TableMessages = typeof tableMessages
 
 /** The resolved translator the root hands to its parts. */
-export type TableTranslate = ReturnType<typeof useMessages<TableMessages>>;
+export type TableTranslate = ReturnType<typeof useMessages<TableMessages>>

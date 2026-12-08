@@ -12,13 +12,13 @@ export type RectStart =
   | "center"
   | "bottom-up"
 
-const VT_STYLE_ID = "beui-theme-toggle-vt";
+const VT_STYLE_ID = "beui-theme-toggle-vt"
 
 // View transitions animate in CSS, not motion springs, so easing here is
 // either EASE_OUT_CSS or a keyword. The circle variants keep the Material
 // standard curve because their reveal expands symmetrically rather than
 // decelerating. Durations differ per variant to match native OS mode switches.
-const CIRCLE_EASE_CSS = "cubic-bezier(0.4, 0, 0.2, 1)";
+const CIRCLE_EASE_CSS = "cubic-bezier(0.4, 0, 0.2, 1)"
 const VT_CSS = `
 html[data-beui-vt="rect"]::view-transition-old(root) {
   animation: none;
@@ -87,25 +87,25 @@ html[data-beui-vt="blinds"]::view-transition-new(root) {
   from { --beui-vt-slat: -20px; }
   to   { --beui-vt-slat: 72px; }
 }
-`;
+`
 
 const RECT_FROM: Record<RectStart, string> = {
-  "top-left":    "inset(0 100% 100% 0)",
-  "top-right":   "inset(0 0 100% 100%)",
+  "top-left": "inset(0 100% 100% 0)",
+  "top-right": "inset(0 0 100% 100%)",
   "bottom-left": "inset(100% 100% 0 0)",
-  "bottom-right":"inset(100% 0 0 100%)",
-  center:        "inset(50% 50% 50% 50%)",
-  "bottom-up":   "inset(100% 0 0 0)",
-};
+  "bottom-right": "inset(100% 0 0 100%)",
+  center: "inset(50% 50% 50% 50%)",
+  "bottom-up": "inset(100% 0 0 0)",
+}
 
 const CIRCLE_ORIGIN: Record<RectStart, string> = {
-  "top-left":    "0% 0%",
-  "top-right":   "100% 0%",
+  "top-left": "0% 0%",
+  "top-right": "100% 0%",
   "bottom-left": "0% 100%",
-  "bottom-right":"100% 100%",
-  center:        "50% 50%",
-  "bottom-up":   "50% 100%",
-};
+  "bottom-right": "100% 100%",
+  center: "50% 50%",
+  "bottom-up": "50% 100%",
+}
 
 function ensureStyle() {
   if (document.getElementById(VT_STYLE_ID)) return
@@ -120,7 +120,10 @@ function ensureStyle() {
  *  without view transition support. */
 export function startThemeTransition(
   apply: () => void,
-  { variant = "rectangle", start = "bottom-up" }: { variant?: ThemeVariant; start?: RectStart } = {}
+  {
+    variant = "rectangle",
+    start = "bottom-up",
+  }: { variant?: ThemeVariant; start?: RectStart } = {}
 ) {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   if (reduce || !("startViewTransition" in document)) {

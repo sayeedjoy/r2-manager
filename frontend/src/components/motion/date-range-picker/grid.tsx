@@ -1,14 +1,14 @@
-"use client";
+"use client"
 
-import { AnimatePresence, motion } from "motion/react";
-import type { ComponentPropsWithoutRef } from "react";
-import { EASE_OUT, SPRING_PRESS } from "@/lib/ease";
-import { cn } from "@/lib/utils";
-import { CalendarChoices } from "./calendar-choices";
-import { CalendarPresence } from "./calendar-presence";
-import { useDateRangePickerContext } from "./context";
-import { parse } from "./date-utils";
-import { dateFormats } from "./formats";
+import { AnimatePresence, motion } from "motion/react"
+import type { ComponentPropsWithoutRef } from "react"
+import { EASE_OUT, SPRING_PRESS } from "@/lib/ease"
+import { cn } from "@/lib/utils"
+import { CalendarChoices } from "./calendar-choices"
+import { CalendarPresence } from "./calendar-presence"
+import { useDateRangePickerContext } from "./context"
+import { parse } from "./date-utils"
+import { dateFormats } from "./formats"
 
 const monthVariants = {
   enter: ({ direction, reduce }: { direction: number; reduce: boolean }) => ({
@@ -20,12 +20,12 @@ const monthVariants = {
     x: reduce ? 0 : direction * -8,
     transition: { duration: 0.12, ease: EASE_OUT },
   }),
-};
+}
 
 export type DateRangePickerGridProps = Omit<
   ComponentPropsWithoutRef<"div">,
   "children"
->;
+>
 export function DateRangePickerGrid({
   className,
   onPointerLeave,
@@ -61,14 +61,14 @@ export function DateRangePickerGrid({
     setCursor,
     onKey,
     t,
-  } = useDateRangePickerContext("DateRangePickerGrid");
+  } = useDateRangePickerContext("DateRangePickerGrid")
   return (
     <div
       {...props}
       className={cn("overflow-hidden", className)}
       onPointerLeave={(event) => {
-        onPointerLeave?.(event);
-        setPreview(null);
+        onPointerLeave?.(event)
+        setPreview(null)
       }}
     >
       <AnimatePresence
@@ -111,7 +111,7 @@ export function DateRangePickerGrid({
                   goToMonth(
                     view === "months"
                       ? id
-                      : `${id.padStart(4, "0")}-${month.slice(5, 7)}-01`,
+                      : `${id.padStart(4, "0")}-${month.slice(5, 7)}-01`
                   )
                 }
               />
@@ -119,10 +119,10 @@ export function DateRangePickerGrid({
               <table
                 ref={(node) => {
                   if (node) {
-                    grid.current = node;
+                    grid.current = node
                     return () => {
-                      if (grid.current === node) grid.current = null;
-                    };
+                      if (grid.current === node) grid.current = null
+                    }
                   }
                 }}
                 // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: WAI calendar grids retain native table structure with an interactive grid role.
@@ -130,7 +130,7 @@ export function DateRangePickerGrid({
                 aria-labelledby={heading}
                 aria-describedby={help}
                 tabIndex={active === null ? 0 : undefined}
-                className="w-full table-fixed select-none border-separate border-spacing-x-0 border-spacing-y-1"
+                className="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-1 select-none"
               >
                 <thead>
                   <tr>
@@ -152,15 +152,15 @@ export function DateRangePickerGrid({
                       {week.map((date, dayIndex) => {
                         const inRange = Boolean(
                           date &&
-                            shownRange &&
-                            date >= shownRange.from &&
-                            date <= (shownRange.to ?? shownRange.from),
-                        );
+                          shownRange &&
+                          date >= shownRange.from &&
+                          date <= (shownRange.to ?? shownRange.from)
+                        )
                         const endpoint = Boolean(
                           date &&
-                            value &&
-                            (date === value.from || date === value.to),
-                        );
+                          value &&
+                          (date === value.from || date === value.to)
+                        )
                         return (
                           // biome-ignore lint/a11y/useFocusableInteractive: Calendar cells delegate focus to the contained day button.
                           <td
@@ -171,8 +171,8 @@ export function DateRangePickerGrid({
                               date
                                 ? Boolean(
                                     value &&
-                                      date >= value.from &&
-                                      date <= (value.to ?? value.from),
+                                    date >= value.from &&
+                                    date <= (value.to ?? value.from)
                                   )
                                 : undefined
                             }
@@ -185,7 +185,7 @@ export function DateRangePickerGrid({
                                 value &&
                                 !value.to
                               )
-                                setPreview(date);
+                                setPreview(date)
                             }}
                             className={cn(
                               "relative h-8 p-0 text-center",
@@ -196,7 +196,7 @@ export function DateRangePickerGrid({
                                 (dayIndex === 6 ||
                                   date === shownRange?.to ||
                                   !shownRange?.to) &&
-                                "rounded-r-full",
+                                "rounded-r-full"
                             )}
                           >
                             {date && (
@@ -206,7 +206,7 @@ export function DateRangePickerGrid({
                                 // fades leave stale highlights behind a moving pointer.
                                 className={cn(
                                   "pointer-events-none absolute inset-y-0 rounded-[inherit] bg-primary/10",
-                                  inRange ? "opacity-100" : "opacity-0",
+                                  inRange ? "opacity-100" : "opacity-0"
                                 )}
                                 style={{
                                   left:
@@ -238,12 +238,12 @@ export function DateRangePickerGrid({
                                 transition={SPRING_PRESS}
                                 onClick={() => select(date)}
                                 onFocus={() => {
-                                  setCursor(date);
-                                  if (value && !value.to) setPreview(date);
+                                  setCursor(date)
+                                  if (value && !value.to) setPreview(date)
                                 }}
                                 onKeyDown={(event) => onKey(event, date)}
                                 className={cn(
-                                  "relative mx-auto flex h-8 w-full max-w-8 items-center justify-center rounded-full text-xs tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-muted-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-30",
+                                  "relative mx-auto flex h-8 w-full max-w-8 items-center justify-center rounded-full text-xs tabular-nums focus-visible:ring-2 focus-visible:ring-muted-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:opacity-30",
                                   endpoint
                                     ? "bg-primary font-medium text-primary-foreground"
                                     : canHover &&
@@ -252,14 +252,14 @@ export function DateRangePickerGrid({
                                         "hover:bg-muted",
                                   date === today &&
                                     !endpoint &&
-                                    "font-medium after:absolute after:bottom-1 after:size-0.75 after:rounded-full after:bg-current",
+                                    "font-medium after:absolute after:bottom-1 after:size-0.75 after:rounded-full after:bg-current"
                                 )}
                               >
                                 {new Date(parse(date)).getUTCDate()}
                               </motion.button>
                             )}
                           </td>
-                        );
+                        )
                       })}
                     </tr>
                   ))}
@@ -270,5 +270,5 @@ export function DateRangePickerGrid({
         </motion.div>
       </AnimatePresence>
     </div>
-  );
+  )
 }

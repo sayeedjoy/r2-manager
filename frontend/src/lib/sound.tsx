@@ -1,4 +1,4 @@
-"use client";
+"use client"
 
 import {
   createContext,
@@ -9,26 +9,26 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-} from "react";
+} from "react"
 import {
   registerSoundSettings,
   retainAudioContext,
   type SoundSettingsEntry,
-} from "@/lib/audio-context";
-import type { PlayOptions, Sound } from "@/lib/sounds/engine";
+} from "@/lib/audio-context"
+import type { PlayOptions, Sound } from "@/lib/sounds/engine"
 
 export interface SoundSettings {
   /** False mutes every beUI sound under the provider. */
-  enabled: boolean;
+  enabled: boolean
   /** 0 to 1, scales every beUI sound. */
-  volume: number;
+  volume: number
 }
 
 const SoundContext = createContext<SoundSettings & { depth: number }>({
   enabled: true,
   volume: 1,
   depth: 0,
-});
+})
 
 /**
  * App-wide sound settings. `enabled={false}` mutes every beUI sound, from
@@ -41,61 +41,72 @@ export function SoundProvider({
   volume = 1,
   children,
 }: Partial<SoundSettings> & { children: ReactNode }) {
-  const depth = useContext(SoundContext).depth + 1;
-  const value = useMemo(() => ({ enabled, volume, depth }), [enabled, volume, depth]);
+  const depth = useContext(SoundContext).depth + 1
+  const value = useMemo(
+    () => ({ enabled, volume, depth }),
+    [enabled, volume, depth]
+  )
 
   // Module-level as well (lib/audio-context.ts), so players outside React
   // and `sound.play()` obey it too.
-  const entry = useRef<SoundSettingsEntry>({ depth, enabled, volume });
-  const registration = useRef<ReturnType<typeof registerSoundSettings> | null>(null);
+  const entry = useRef<SoundSettingsEntry>({ depth, enabled, volume })
+  const registration = useRef<ReturnType<typeof registerSoundSettings> | null>(
+    null
+  )
   useEffect(() => {
-    registration.current = registerSoundSettings(entry.current);
+    registration.current = registerSoundSettings(entry.current)
     return () => {
-      registration.current?.release();
-      registration.current = null;
-    };
-  }, []);
+      registration.current?.release()
+      registration.current = null
+    }
+  }, [])
   useEffect(() => {
-    Object.assign(entry.current, { depth, enabled, volume });
-    registration.current?.update();
-  }, [depth, enabled, volume]);
+    Object.assign(entry.current, { depth, enabled, volume })
+    registration.current?.update()
+  }, [depth, enabled, volume])
 
-  return <SoundContext.Provider value={value}>{children}</SoundContext.Provider>;
+  return <SoundContext.Provider value={value}>{children}</SoundContext.Provider>
 }
 
 export function useSoundSettings(): SoundSettings {
-  return useContext(SoundContext);
+  return useContext(SoundContext)
 }
 
 export interface UseSoundOptions {
   /** False makes `play` do nothing, for a component's `sound` prop. */
-  enabled?: boolean;
+  enabled?: boolean
   /** 0 to 1 for this sound, on top of the provider volume. */
-  volume?: number;
+  volume?: number
 }
 
 /**
  * A stable `play()` for one sound. It does nothing while disabled or muted,
  * and keeps the shared audio context warm only while it can play.
  */
-export function useSound(sound: Sound, { enabled = true, volume = 1 }: UseSoundOptions = {}) {
-  const settings = useSoundSettings();
-  const on = enabled && settings.enabled && settings.volume > 0 && volume > 0;
+export function useSound(
+  sound: Sound,
+  { enabled = true, volume = 1 }: UseSoundOptions = {}
+) {
+  const settings = useSoundSettings()
+  const on = enabled && settings.enabled && settings.volume > 0 && volume > 0
   // Read by the stable callback, so a caller's effects don't re-run when
   // the settings change.
-  const latest = useRef({ on, volume, sound });
+  const latest = useRef({ on, volume, sound })
   useLayoutEffect(() => {
-    latest.current = { on, volume, sound };
-  });
+    latest.current = { on, volume, sound }
+  })
 
   useEffect(() => {
-    if (!on) return;
-    return retainAudioContext();
-  }, [on]);
+    if (!on) return
+    return retainAudioContext()
+  }, [on])
 
   return useCallback((options?: PlayOptions) => {
-    const current = latest.current;
-    if (!current.on) return;
-    current.sound.play({ ...options, volume: (options?.volume ?? 1) * current.volume });
-  }, []);
+    const current = latest.current
+    if (!current.on) return
+    current.sound.play({
+      ...options,
+      volume: (options?.volume ?? 1) * current.volume,
+    })
+  }, [])
 }

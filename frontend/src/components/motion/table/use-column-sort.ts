@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
-import type { SortState, TableColumn, TableRow } from "./types";
-import { readSortValue } from "./utils";
+import { useCallback, useMemo, useState } from "react"
+import type { SortState, TableColumn, TableRow } from "./types"
+import { readSortValue } from "./utils"
 
 export function useColumnSort<T>({
   rows,
@@ -9,56 +9,56 @@ export function useColumnSort<T>({
   defaultSort = null,
   onSortChange,
 }: {
-  rows: TableRow<T>[];
-  columns: TableColumn<T>[];
-  sort?: SortState | null;
-  defaultSort?: SortState | null;
-  onSortChange?: (sort: SortState | null) => void;
+  rows: TableRow<T>[]
+  columns: TableColumn<T>[]
+  sort?: SortState | null
+  defaultSort?: SortState | null
+  onSortChange?: (sort: SortState | null) => void
 }) {
   const [internalSort, setInternalSort] = useState<SortState | null>(
-    defaultSort,
-  );
-  const sort = sortProp !== undefined ? sortProp : internalSort;
+    defaultSort
+  )
+  const sort = sortProp !== undefined ? sortProp : internalSort
 
   const commit = useCallback(
     (next: SortState | null) => {
-      if (sortProp === undefined) setInternalSort(next);
-      onSortChange?.(next);
+      if (sortProp === undefined) setInternalSort(next)
+      onSortChange?.(next)
     },
-    [sortProp, onSortChange],
-  );
+    [sortProp, onSortChange]
+  )
 
   const toggleSort = useCallback(
     (key: string) => {
       if (!sort || sort.key !== key) {
-        commit({ key, direction: "asc" });
+        commit({ key, direction: "asc" })
       } else if (sort.direction === "asc") {
-        commit({ key, direction: "desc" });
+        commit({ key, direction: "desc" })
       } else {
-        commit(null);
+        commit(null)
       }
     },
-    [sort, commit],
-  );
+    [sort, commit]
+  )
 
   const sortedRows = useMemo(() => {
-    if (!sort) return rows;
-    const column = columns.find((c) => c.key === sort.key);
-    if (!column) return rows;
-    const copy = [...rows];
+    if (!sort) return rows
+    const column = columns.find((c) => c.key === sort.key)
+    if (!column) return rows
+    const copy = [...rows]
     copy.sort((a, b) => {
-      const av = readSortValue(a.row, column);
-      const bv = readSortValue(b.row, column);
-      let cmp: number;
+      const av = readSortValue(a.row, column)
+      const bv = readSortValue(b.row, column)
+      let cmp: number
       if (typeof av === "number" && typeof bv === "number") {
-        cmp = av - bv;
+        cmp = av - bv
       } else {
-        cmp = String(av).localeCompare(String(bv));
+        cmp = String(av).localeCompare(String(bv))
       }
-      return sort.direction === "asc" ? cmp : -cmp;
-    });
-    return copy;
-  }, [rows, sort, columns]);
+      return sort.direction === "asc" ? cmp : -cmp
+    })
+    return copy
+  }, [rows, sort, columns])
 
-  return { sort, sortedRows, toggleSort };
+  return { sort, sortedRows, toggleSort }
 }

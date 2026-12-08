@@ -10,18 +10,18 @@ export const FOCUSABLE_SELECTOR = [
   "select:not(:disabled)",
   "textarea:not(:disabled)",
   "[tabindex]:not([tabindex='-1'])",
-].join(",");
+].join(",")
 
 /** Elements inside `container` that Tab can reach, in DOM order. */
 export function focusablesIn(container: Element | null | undefined) {
   return Array.from(
-    container?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? [],
-  ).filter((element) => element.tabIndex >= 0 && !element.closest("[inert]"));
+    container?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []
+  ).filter((element) => element.tabIndex >= 0 && !element.closest("[inert]"))
 }
 
 /** Focuses the first tabbable element in `panel`, or the panel itself. */
 export function focusFirstIn(panel: HTMLElement | null | undefined) {
-  (focusablesIn(panel)[0] ?? panel)?.focus({ preventScroll: true });
+  ;(focusablesIn(panel)[0] ?? panel)?.focus({ preventScroll: true })
 }
 
 /**
@@ -30,19 +30,19 @@ export function focusFirstIn(panel: HTMLElement | null | undefined) {
  * when it has nothing tabbable.
  */
 export function cycleTab(event: KeyboardEvent, panel: HTMLElement | null) {
-  if (event.key !== "Tab" || !panel) return;
-  const elements = focusablesIn(panel);
-  const first = elements[0];
-  const last = elements[elements.length - 1];
-  const active = document.activeElement;
+  if (event.key !== "Tab" || !panel) return
+  const elements = focusablesIn(panel)
+  const first = elements[0]
+  const last = elements[elements.length - 1]
+  const active = document.activeElement
   if (!first || !last) {
-    event.preventDefault();
-    panel.focus({ preventScroll: true });
+    event.preventDefault()
+    panel.focus({ preventScroll: true })
   } else if (event.shiftKey && (active === first || active === panel)) {
-    event.preventDefault();
-    last.focus();
+    event.preventDefault()
+    last.focus()
   } else if (!event.shiftKey && active === last) {
-    event.preventDefault();
-    first.focus();
+    event.preventDefault()
+    first.focus()
   }
 }

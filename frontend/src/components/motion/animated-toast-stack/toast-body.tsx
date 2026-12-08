@@ -1,4 +1,4 @@
-"use client";
+"use client"
 
 import {
   AlertCircle,
@@ -8,13 +8,13 @@ import {
   LoaderCircle,
   type LucideIcon,
   X,
-} from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
-import type { ReactNode } from "react";
-import { Tooltip } from "@/components/motion/tooltip";
-import { EASE_OUT } from "@/lib/ease";
-import { cn } from "@/lib/utils";
-import type { AnimatedToast, ToastClassNames, ToastStatus } from "./types";
+} from "lucide-react"
+import { AnimatePresence, motion } from "motion/react"
+import type { ReactNode } from "react"
+import { Tooltip } from "@/components/motion/tooltip"
+import { EASE_OUT } from "@/lib/ease"
+import { cn } from "@/lib/utils"
+import type { AnimatedToast, ToastClassNames, ToastStatus } from "./types"
 
 const STATUS_ICON: Record<ToastStatus, LucideIcon> = {
   neutral: Bell,
@@ -22,7 +22,7 @@ const STATUS_ICON: Record<ToastStatus, LucideIcon> = {
   loading: LoaderCircle,
   success: Check,
   error: AlertCircle,
-};
+}
 
 // The chip stays neutral; only the icon carries the status colour.
 const STATUS_COLOR: Record<ToastStatus, string> = {
@@ -31,10 +31,10 @@ const STATUS_COLOR: Record<ToastStatus, string> = {
   loading: "text-primary",
   success: "text-emerald-600 dark:text-emerald-400",
   error: "text-destructive",
-};
+}
 
 // A status change (loading to success) morphs the icon and text in place.
-const SWAP = { duration: 0.24, ease: EASE_OUT } as const;
+const SWAP = { duration: 0.24, ease: EASE_OUT } as const
 
 function Swap({
   id,
@@ -42,40 +42,46 @@ function Swap({
   className = "block min-w-0",
   children,
 }: {
-  id: string;
-  reduce: boolean;
-  className?: string;
-  children: ReactNode;
+  id: string
+  reduce: boolean
+  className?: string
+  children: ReactNode
 }) {
   return (
     <AnimatePresence mode="popLayout" initial={false}>
       <motion.span
         key={id}
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(4px)" }}
-        animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" }}
-        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: "blur(4px)" }}
+        initial={
+          reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(4px)" }
+        }
+        animate={
+          reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" }
+        }
+        exit={
+          reduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: "blur(4px)" }
+        }
         transition={SWAP}
         className={className}
       >
         {children}
       </motion.span>
     </AnimatePresence>
-  );
+  )
 }
 
 export interface ToastBodyProps {
-  toast: AnimatedToast;
+  toast: AnimatedToast
   /** The one-line pill: icon, title and a count of the others. No details. */
-  compact?: boolean;
+  compact?: boolean
   /** How many other toasts are waiting, shown as +N. */
-  others?: number;
-  onDismiss?: (id: string) => void;
-  dismissLabel: string;
-  moreLabel: string;
-  classNames?: ToastClassNames;
-  icons?: Partial<Record<ToastStatus, ReactNode>>;
-  renderToast?: (toast: AnimatedToast) => ReactNode;
-  reduce: boolean;
+  others?: number
+  onDismiss?: (id: string) => void
+  dismissLabel: string
+  moreLabel: string
+  classNames?: ToastClassNames
+  icons?: Partial<Record<ToastStatus, ReactNode>>
+  renderToast?: (toast: AnimatedToast) => ReactNode
+  reduce: boolean
 }
 
 /** One toast's content: the pill, the card, or a row of the open list. */
@@ -91,13 +97,13 @@ export function ToastBody({
   renderToast,
   reduce,
 }: ToastBodyProps) {
-  if (renderToast) return <>{renderToast(toast)}</>;
+  if (renderToast) return <>{renderToast(toast)}</>
 
-  const status = toast.status ?? "neutral";
-  const Icon = STATUS_ICON[status];
-  const icon = icons?.[status] ?? toast.icon ?? <Icon className="h-3.5 w-3.5" />;
-  const canDismiss = toast.dismissible !== false && Boolean(onDismiss);
-  const details = !compact && Boolean(toast.description || toast.action);
+  const status = toast.status ?? "neutral"
+  const Icon = STATUS_ICON[status]
+  const icon = icons?.[status] ?? toast.icon ?? <Icon className="h-3.5 w-3.5" />
+  const canDismiss = toast.dismissible !== false && Boolean(onDismiss)
+  const details = !compact && Boolean(toast.description || toast.action)
 
   const chip = (
     <span
@@ -106,45 +112,62 @@ export function ToastBody({
         "relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06]",
         STATUS_COLOR[status],
         details && "mt-0.5",
-        classNames?.iconWrap,
+        classNames?.iconWrap
       )}
     >
       {/* A flex box, not a block: a block lines the icon up on the text
           baseline, which leaves it off centre in the chip. */}
-      <Swap id={status} reduce={reduce} className="flex items-center justify-center">
-        <span className={cn("flex", status === "loading" && "animate-spin")}>{icon}</span>
+      <Swap
+        id={status}
+        reduce={reduce}
+        className="flex items-center justify-center"
+      >
+        <span className={cn("flex", status === "loading" && "animate-spin")}>
+          {icon}
+        </span>
       </Swap>
     </span>
-  );
+  )
 
   const count =
     others > 0 ? (
-      <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-foreground/[0.06] px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+      <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-foreground/[0.06] px-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
         <span aria-hidden="true">+{others}</span>
         <span className="sr-only">{moreLabel}</span>
       </span>
-    ) : null;
+    ) : null
 
   if (compact) {
     return (
       // At least the 40px pill; a long title grows it to two lines.
       <div className="flex min-h-10 items-center gap-2 py-1.5 pr-3 pl-1.5">
         {chip}
-        <span className={cn("relative min-w-0 max-w-[15rem] text-sm font-medium leading-5 text-foreground", classNames?.title)}>
+        <span
+          className={cn(
+            "relative max-w-[15rem] min-w-0 text-sm leading-5 font-medium text-foreground",
+            classNames?.title
+          )}
+        >
           {/* The clamp sits on the block that holds the text: set on the outer
               span, it would clip the block child with no ellipsis. Two lines,
               like the description; break-words keeps a long key inside. */}
-          <Swap id={`${status}-${String(toast.title)}`} reduce={reduce} className="line-clamp-2 min-w-0 break-words">
+          <Swap
+            id={`${status}-${String(toast.title)}`}
+            reduce={reduce}
+            className="line-clamp-2 min-w-0 break-words"
+          >
             {toast.title}
           </Swap>
         </span>
         {count}
       </div>
-    );
+    )
   }
 
   return (
-    <div className={cn("flex gap-3 p-3", details ? "items-start" : "items-center")}>
+    <div
+      className={cn("flex gap-3 p-3", details ? "items-start" : "items-center")}
+    >
       {chip}
       <div className={cn("relative min-w-0 flex-1", classNames?.content)}>
         {/* The count rides the title line, so the description keeps the full
@@ -152,7 +175,12 @@ export function ToastBody({
         {/* Top-aligned so the count stays on the first line of a two-line title. */}
         <div className="relative flex min-w-0 items-start gap-1.5">
           <Swap id={`${status}-${String(toast.title)}`} reduce={reduce}>
-            <span className={cn("line-clamp-2 break-words text-sm font-medium leading-5 text-foreground", classNames?.title)}>
+            <span
+              className={cn(
+                "line-clamp-2 text-sm leading-5 font-medium break-words text-foreground",
+                classNames?.title
+              )}
+            >
               {toast.title}
             </span>
           </Swap>
@@ -164,7 +192,7 @@ export function ToastBody({
               <span
                 className={cn(
                   "mt-0.5 line-clamp-2 block text-xs leading-4 text-muted-foreground",
-                  classNames?.description,
+                  classNames?.description
                 )}
               >
                 {toast.description}
@@ -178,7 +206,7 @@ export function ToastBody({
             onClick={() => toast.action?.onClick(toast)}
             className={cn(
               "mt-2 inline-flex h-7 items-center rounded-full bg-foreground/[0.06] px-3 text-xs font-medium text-foreground transition-colors hover:bg-foreground/[0.1]",
-              classNames?.action,
+              classNames?.action
             )}
           >
             {toast.action.label}
@@ -193,7 +221,7 @@ export function ToastBody({
             aria-label={dismissLabel}
             className={cn(
               "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground",
-              classNames?.close,
+              classNames?.close
             )}
           >
             <X aria-hidden="true" className="h-3.5 w-3.5" />
@@ -201,5 +229,5 @@ export function ToastBody({
         </Tooltip>
       ) : null}
     </div>
-  );
+  )
 }

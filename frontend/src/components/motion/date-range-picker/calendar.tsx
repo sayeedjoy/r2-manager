@@ -1,18 +1,17 @@
-"use client";
+"use client"
 
-import type { ComponentPropsWithoutRef } from "react";
-import { cn } from "@/lib/utils";
-import { useDateRangePickerContext } from "./context";
-import { parse } from "./date-utils";
-import { DateRangePickerFooter } from "./footer";
-import { DateRangePickerGrid } from "./grid";
-import { DateRangePickerHeader } from "./header";
-import { DateRangePickerSummary } from "./summary";
+import type { ComponentPropsWithoutRef } from "react"
+import { cn } from "@/lib/utils"
+import { useDateRangePickerContext } from "./context"
+import { parse } from "./date-utils"
+import { DateRangePickerFooter } from "./footer"
+import { DateRangePickerGrid } from "./grid"
+import { DateRangePickerHeader } from "./header"
+import { DateRangePickerSummary } from "./summary"
 
-export interface DateRangePickerCalendarProps
-  extends ComponentPropsWithoutRef<"section"> {
+export interface DateRangePickerCalendarProps extends ComponentPropsWithoutRef<"section"> {
   /** Show the selected range summary above the default layout. Default: the root's showSummary. */
-  showSummary?: boolean;
+  showSummary?: boolean
 }
 
 /** Calendar surface; arrange or omit its summary, header, grid and footer. */
@@ -22,14 +21,14 @@ export function DateRangePickerCalendar({
   showSummary,
   ...props
 }: DateRangePickerCalendarProps) {
-  const ctx = useDateRangePickerContext("DateRangePickerCalendar");
+  const ctx = useDateRangePickerContext("DateRangePickerCalendar")
   return (
     <section
       {...props}
       aria-label={props["aria-label"] ?? ctx.label}
       className={cn(
         "w-80 max-w-full rounded-2xl border border-border bg-background p-3.5",
-        className,
+        className
       )}
     >
       <h3 id={ctx.heading} aria-live="polite" className="sr-only">
@@ -54,5 +53,5 @@ export function DateRangePickerCalendar({
         </span>
       )}
     </section>
-  );
+  )
 }

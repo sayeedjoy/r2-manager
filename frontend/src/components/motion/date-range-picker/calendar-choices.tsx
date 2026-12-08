@@ -1,9 +1,9 @@
-"use client";
+"use client"
 
-import { motion } from "motion/react";
-import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
-import { SPRING_PRESS } from "@/lib/ease";
-import { cn } from "@/lib/utils";
+import { motion } from "motion/react"
+import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react"
+import { SPRING_PRESS } from "@/lib/ease"
+import { cn } from "@/lib/utils"
 
 /** The month or year grid that replaces the days while choosing. */
 export function CalendarChoices({
@@ -16,36 +16,36 @@ export function CalendarChoices({
   onClose,
   onSelect,
 }: {
-  id: string;
-  label: string;
+  id: string
+  label: string
   /** `label` is the full name; `short` is what the grid shows. */
-  choices: { id: string; label: string; short: string; disabled: boolean }[];
-  selected: string;
-  focusOnMount: boolean;
-  reduce: boolean;
-  onClose: () => void;
-  onSelect: (id: string) => void;
+  choices: { id: string; label: string; short: string; disabled: boolean }[]
+  selected: string
+  focusOnMount: boolean
+  reduce: boolean
+  onClose: () => void
+  onSelect: (id: string) => void
 }) {
-  const enabled = choices.filter((choice) => !choice.disabled);
-  const [cursor, setCursor] = useState<string | null>(selected);
+  const enabled = choices.filter((choice) => !choice.disabled)
+  const [cursor, setCursor] = useState<string | null>(selected)
   const active =
     enabled.find((choice) => choice.id === cursor)?.id ??
     enabled.find((choice) => choice.id === selected)?.id ??
-    enabled[0]?.id;
-  if (cursor !== null && cursor !== active) setCursor(active ?? null);
-  const root = useRef<HTMLFieldSetElement>(null);
+    enabled[0]?.id
+  if (cursor !== null && cursor !== active) setCursor(active ?? null)
+  const root = useRef<HTMLFieldSetElement>(null)
   useLayoutEffect(() => {
     if (focusOnMount)
       root.current
         ?.querySelector<HTMLButtonElement>('button[tabindex="0"]')
-        ?.focus({ preventScroll: true });
-  }, [focusOnMount]);
+        ?.focus({ preventScroll: true })
+  }, [focusOnMount])
   const onKey = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return
     const buttons = Array.from(
-      root.current?.querySelectorAll<HTMLButtonElement>("button") ?? [],
-    );
-    const index = buttons.indexOf(event.currentTarget);
+      root.current?.querySelectorAll<HTMLButtonElement>("button") ?? []
+    )
+    const index = buttons.indexOf(event.currentTarget)
     const offset =
       event.key === "ArrowLeft"
         ? -1
@@ -55,7 +55,7 @@ export function CalendarChoices({
             ? -3
             : event.key === "ArrowDown"
               ? 3
-              : null;
+              : null
     let target =
       event.key === "Home"
         ? 0
@@ -63,21 +63,21 @@ export function CalendarChoices({
           ? buttons.length - 1
           : offset === null
             ? null
-            : index + offset;
+            : index + offset
     if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-      return;
+      event.preventDefault()
+      event.stopPropagation()
+      onClose()
+      return
     }
-    if (target === null) return;
-    event.preventDefault();
+    if (target === null) return
+    event.preventDefault()
     const step =
-      offset === null ? (event.key === "Home" ? 1 : -1) : Math.sign(offset);
+      offset === null ? (event.key === "Home" ? 1 : -1) : Math.sign(offset)
     while (target >= 0 && target < buttons.length && buttons[target].disabled)
-      target += step;
-    buttons[target]?.focus({ preventScroll: true });
-  };
+      target += step
+    buttons[target]?.focus({ preventScroll: true })
+  }
   return (
     <fieldset
       ref={root}
@@ -107,7 +107,7 @@ export function CalendarChoices({
               "inline-flex h-9 min-w-14 items-center justify-center rounded-full px-3 transition-colors group-focus-visible:ring-2 group-focus-visible:ring-muted-foreground group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-background",
               choice.id === selected
                 ? "bg-primary font-medium text-primary-foreground"
-                : "text-foreground group-hover:bg-muted group-disabled:group-hover:bg-transparent",
+                : "text-foreground group-hover:bg-muted group-disabled:group-hover:bg-transparent"
             )}
           >
             {choice.short}
@@ -115,5 +115,5 @@ export function CalendarChoices({
         </motion.button>
       ))}
     </fieldset>
-  );
+  )
 }

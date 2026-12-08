@@ -1,11 +1,11 @@
-"use client";
+"use client"
 // beui.dev/components/motion/loader
 
-import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useId, useState } from "react";
-import { EASE_IN_OUT } from "@/lib/ease";
-import { useMessages } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { motion, useReducedMotion } from "motion/react"
+import { useEffect, useId, useState } from "react"
+import { EASE_IN_OUT } from "@/lib/ease"
+import { useMessages } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
 
 export type LoaderVariant =
   | "spinner"
@@ -24,46 +24,61 @@ export type LoaderVariant =
   | "metaballs"
   | "newton"
   | "helix"
-  | "percent";
+  | "percent"
 
 // Terminal-style frame sets - the loaders CLI AI agents cycle through.
 const ASCII_SETS: Record<string, string[]> = {
   ascii: ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"],
   "ascii-line": ["|", "/", "-", "\\"],
   "ascii-braille": ["⣾", "⣽", "⣻", "⢿", "⡿", "⣟", "⣯", "⣷"],
-  "ascii-blocks": ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█", "▇", "▆", "▅", "▄", "▃", "▂"],
+  "ascii-blocks": [
+    "▁",
+    "▂",
+    "▃",
+    "▄",
+    "▅",
+    "▆",
+    "▇",
+    "█",
+    "▇",
+    "▆",
+    "▅",
+    "▄",
+    "▃",
+    "▂",
+  ],
   "ascii-bounce": ["⠁", "⠂", "⠄", "⡀", "⢀", "⠠", "⠐", "⠈"],
-};
+}
 
 /** English defaults. Override per instance with `labels`, or app-wide with `LocaleProvider`. */
 export const loaderMessages = {
   label: "Loading",
   /** The word the `scramble` variant resolves to. */
   scramble: "LOADING",
-};
+}
 
-export type LoaderMessages = typeof loaderMessages;
+export type LoaderMessages = typeof loaderMessages
 
 export interface LoaderProps {
   /** Which animation to render. */
-  variant?: LoaderVariant;
+  variant?: LoaderVariant
   /** Base square size in px. Everything scales from this. */
-  size?: number;
+  size?: number
   /** Seconds per animation cycle. */
-  speed?: number;
+  speed?: number
   /** Accessible label announced to screen readers. */
-  label?: string;
+  label?: string
   /** Override any built-in string. */
-  labels?: Partial<LoaderMessages>;
+  labels?: Partial<LoaderMessages>
   /** Classes merged onto the root element. */
-  className?: string;
+  className?: string
 }
 
 // Reduced motion keeps a calm opacity pulse and drops every transform.
 const REDUCED = {
   animate: { opacity: [1, 0.4, 1] },
   transition: { duration: 1.4, ease: EASE_IN_OUT, repeat: Infinity },
-};
+}
 
 export function Loader({
   variant = "spinner",
@@ -73,9 +88,9 @@ export function Loader({
   labels,
   className,
 }: LoaderProps) {
-  const t = useMessages("loader", loaderMessages, labels);
-  const label = labelProp ?? t("label");
-  const reduce = useReducedMotion() ?? false;
+  const t = useMessages("loader", loaderMessages, labels)
+  const label = labelProp ?? t("label")
+  const reduce = useReducedMotion() ?? false
 
   return (
     <span
@@ -83,23 +98,34 @@ export function Loader({
       aria-label={label}
       className={cn(
         "inline-flex items-center justify-center text-foreground",
-        className,
+        className
       )}
     >
-      {variant === "spinner" && <Spinner size={size} speed={speed} reduce={reduce} />}
+      {variant === "spinner" && (
+        <Spinner size={size} speed={speed} reduce={reduce} />
+      )}
       {variant === "dots" && <Dots size={size} speed={speed} reduce={reduce} />}
       {variant === "bars" && <Bars size={size} speed={speed} reduce={reduce} />}
       {variant === "dot-matrix" && (
         <DotMatrix size={size} speed={speed} reduce={reduce} />
       )}
-      {variant === "dither" && <Dither size={size} speed={speed} reduce={reduce} />}
+      {variant === "dither" && (
+        <Dither size={size} speed={speed} reduce={reduce} />
+      )}
       {ASCII_SETS[variant] && (
-        <Ascii frames={ASCII_SETS[variant]} size={size} speed={speed} reduce={reduce} />
+        <Ascii
+          frames={ASCII_SETS[variant]}
+          size={size}
+          speed={speed}
+          reduce={reduce}
+        />
       )}
       {variant === "morph" && (
         <Morph size={size} speed={speed} reduce={reduce} label={label} />
       )}
-      {variant === "comet" && <Comet size={size} speed={speed} reduce={reduce} />}
+      {variant === "comet" && (
+        <Comet size={size} speed={speed} reduce={reduce} />
+      )}
       {variant === "scramble" && (
         <Scramble
           size={size}
@@ -111,25 +137,29 @@ export function Loader({
       {variant === "metaballs" && (
         <Metaballs size={size} speed={speed} reduce={reduce} label={label} />
       )}
-      {variant === "newton" && <Newton size={size} speed={speed} reduce={reduce} />}
-      {variant === "helix" && <Helix size={size} speed={speed} reduce={reduce} />}
+      {variant === "newton" && (
+        <Newton size={size} speed={speed} reduce={reduce} />
+      )}
+      {variant === "helix" && (
+        <Helix size={size} speed={speed} reduce={reduce} />
+      )}
       {variant === "percent" && (
         <Percent size={size} speed={speed} reduce={reduce} />
       )}
       <span className="sr-only">{label}</span>
     </span>
-  );
+  )
 }
 
 interface PartProps {
-  size: number;
-  speed: number;
-  reduce: boolean;
+  size: number
+  speed: number
+  reduce: boolean
 }
 
 function Spinner({ size, speed, reduce }: PartProps) {
-  const stroke = Math.max(2, size * 0.09);
-  const r = (size - stroke) / 2;
+  const stroke = Math.max(2, size * 0.09)
+  const r = (size - stroke) / 2
   return (
     <motion.svg
       width={size}
@@ -159,11 +189,11 @@ function Spinner({ size, speed, reduce }: PartProps) {
         strokeLinecap="round"
       />
     </motion.svg>
-  );
+  )
 }
 
 function Dots({ size, speed, reduce }: PartProps) {
-  const dot = size * 0.24;
+  const dot = size * 0.24
   return (
     <span className="flex items-center" style={{ gap: size * 0.14 }}>
       {[0, 1, 2].map((i) => (
@@ -185,7 +215,7 @@ function Dots({ size, speed, reduce }: PartProps) {
         />
       ))}
     </span>
-  );
+  )
 }
 
 function Ascii({
@@ -194,17 +224,14 @@ function Ascii({
   speed,
   reduce,
 }: PartProps & { frames: string[] }) {
-  const [frame, setFrame] = useState(0);
+  const [frame, setFrame] = useState(0)
   useEffect(() => {
     // Reduced motion slows the cycle rather than stopping it - it's a glyph
     // swap, not on-screen movement.
-    const step = ((reduce ? speed * 2.5 : speed) / frames.length) * 1000;
-    const id = setInterval(
-      () => setFrame((f) => (f + 1) % frames.length),
-      step,
-    );
-    return () => clearInterval(id);
-  }, [frames.length, speed, reduce]);
+    const step = ((reduce ? speed * 2.5 : speed) / frames.length) * 1000
+    const id = setInterval(() => setFrame((f) => (f + 1) % frames.length), step)
+    return () => clearInterval(id)
+  }, [frames.length, speed, reduce])
 
   return (
     <span
@@ -213,32 +240,32 @@ function Ascii({
     >
       {frames[frame % frames.length]}
     </span>
-  );
+  )
 }
 
 // Each shape is sampled at the same number of points and emitted as an SVG
 // path with identical command structure, so framer tweens the `d` attribute
 // point-to-point - a real morph, not a snap. (clip-path polygon strings don't
 // interpolate reliably in framer, which left the shapes broken.)
-const MORPH_POINTS = 24;
+const MORPH_POINTS = 24
 
 function ngonRadius(ang: number, n: number, phase = 0) {
-  const seg = (2 * Math.PI) / n;
-  const a = ang - phase;
-  const local = (((a % seg) + seg) % seg) - seg / 2;
-  return Math.cos(Math.PI / n) / Math.cos(local);
+  const seg = (2 * Math.PI) / n
+  const a = ang - phase
+  const local = (((a % seg) + seg) % seg) - seg / 2
+  return Math.cos(Math.PI / n) / Math.cos(local)
 }
 
 function morphPath(radiusAt: (ang: number) => number) {
-  const parts: string[] = [];
+  const parts: string[] = []
   for (let i = 0; i < MORPH_POINTS; i++) {
-    const ang = (i / MORPH_POINTS) * 2 * Math.PI - Math.PI / 2;
-    const r = Math.min(1.05, radiusAt(ang));
-    const x = (50 + Math.cos(ang) * 46 * r).toFixed(2);
-    const y = (50 + Math.sin(ang) * 46 * r).toFixed(2);
-    parts.push(`${i === 0 ? "M" : "L"}${x} ${y}`);
+    const ang = (i / MORPH_POINTS) * 2 * Math.PI - Math.PI / 2
+    const r = Math.min(1.05, radiusAt(ang))
+    const x = (50 + Math.cos(ang) * 46 * r).toFixed(2)
+    const y = (50 + Math.sin(ang) * 46 * r).toFixed(2)
+    parts.push(`${i === 0 ? "M" : "L"}${x} ${y}`)
   }
-  return `${parts.join(" ")} Z`;
+  return `${parts.join(" ")} Z`
 }
 
 const MORPH_PATHS = [
@@ -247,15 +274,15 @@ const MORPH_PATHS = [
   morphPath((a) => ngonRadius(a, 3)), // triangle
   morphPath((a) => ngonRadius(a, 6)), // hexagon
   morphPath((a) => ngonRadius(a, 4)), // diamond
-];
+]
 
 // Each shape appears twice in a row so it fully forms and HOLDS before the
 // next morph. Even keyframe spacing then alternates hold / morph segments.
-const MORPH_SEQ = [...MORPH_PATHS.flatMap((p) => [p, p]), MORPH_PATHS[0]];
+const MORPH_SEQ = [...MORPH_PATHS.flatMap((p) => [p, p]), MORPH_PATHS[0]]
 // Rotation and scale only change across the morph segments, staying put on the
 // holds, so a settled shape sits still.
-const MORPH_ROT = [0, 0, 72, 72, 144, 144, 216, 216, 288, 288, 360];
-const MORPH_SCALE = [1, 1, 0.88, 0.88, 1, 1, 0.88, 0.88, 1, 1, 1];
+const MORPH_ROT = [0, 0, 72, 72, 144, 144, 216, 216, 288, 288, 360]
+const MORPH_SCALE = [1, 1, 0.88, 0.88, 1, 1, 0.88, 0.88, 1, 1, 1]
 
 function Morph({ size, speed, reduce, label }: PartProps & { label: string }) {
   return (
@@ -290,14 +317,14 @@ function Morph({ size, speed, reduce, label }: PartProps & { label: string }) {
         }
       />
     </motion.svg>
-  );
+  )
 }
 
-const COMET_TRAIL = [0, 1, 2, 3, 4, 5];
+const COMET_TRAIL = [0, 1, 2, 3, 4, 5]
 
 function Comet({ size, speed, reduce }: PartProps) {
-  const head = size * 0.2;
-  const r = size / 2 - head / 2;
+  const head = size * 0.2
+  const r = size / 2 - head / 2
   return (
     <span className="relative" style={{ width: size, height: size }}>
       <motion.span
@@ -310,8 +337,8 @@ function Comet({ size, speed, reduce }: PartProps) {
         }
       >
         {COMET_TRAIL.map((i) => {
-          const scale = 1 - i * 0.13;
-          const sz = head * scale;
+          const scale = 1 - i * 0.13
+          const sz = head * scale
           return (
             <span
               key={i}
@@ -325,43 +352,48 @@ function Comet({ size, speed, reduce }: PartProps) {
                 transform: `rotate(${-i * 15}deg) translateY(${-r}px)`,
               }}
             />
-          );
+          )
         })}
       </motion.span>
     </span>
-  );
+  )
 }
 
-const SCRAMBLE_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>/*#@";
+const SCRAMBLE_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>/*#@"
 
-function Scramble({ size, speed, reduce, target }: PartProps & { target: string }) {
-  const [text, setText] = useState(target);
+function Scramble({
+  size,
+  speed,
+  reduce,
+  target,
+}: PartProps & { target: string }) {
+  const [text, setText] = useState(target)
   useEffect(() => {
     if (reduce) {
-      setText(target);
-      return;
+      setText(target)
+      return
     }
-    let tick = 0;
-    const total = target.length + 4;
+    let tick = 0
+    const total = target.length + 4
     const id = setInterval(
       () => {
-        const reveal = tick % total;
-        let s = "";
+        const reveal = tick % total
+        let s = ""
         for (let i = 0; i < target.length; i++) {
           s +=
             i < reveal
               ? target[i]
               : SCRAMBLE_GLYPHS[
                   Math.floor(Math.random() * SCRAMBLE_GLYPHS.length)
-                ];
+                ]
         }
-        setText(s);
-        tick++;
+        setText(s)
+        tick++
       },
-      (speed / target.length) * 1000 * 0.55,
-    );
-    return () => clearInterval(id);
-  }, [speed, reduce, target]);
+      (speed / target.length) * 1000 * 0.55
+    )
+    return () => clearInterval(id)
+  }, [speed, reduce, target])
 
   return (
     <span
@@ -370,11 +402,16 @@ function Scramble({ size, speed, reduce, target }: PartProps & { target: string 
     >
       {text}
     </span>
-  );
+  )
 }
 
-function Metaballs({ size, speed, reduce, label }: PartProps & { label: string }) {
-  const id = useId().replace(/:/g, "");
+function Metaballs({
+  size,
+  speed,
+  reduce,
+  label,
+}: PartProps & { label: string }) {
+  const id = useId().replace(/:/g, "")
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" role="img">
       <title>{label}</title>
@@ -395,37 +432,45 @@ function Metaballs({ size, speed, reduce, label }: PartProps & { label: string }
           // before the keyframes start.
           initial={{ cx: reduce ? 40 : 30 }}
           animate={reduce ? { opacity: [0.4, 1, 0.4] } : { cx: [30, 70, 30] }}
-          transition={{ duration: speed * 1.6, ease: EASE_IN_OUT, repeat: Infinity }}
+          transition={{
+            duration: speed * 1.6,
+            ease: EASE_IN_OUT,
+            repeat: Infinity,
+          }}
         />
         <motion.circle
           cy="50"
           r="15"
           initial={{ cx: reduce ? 60 : 70 }}
           animate={reduce ? { opacity: [0.4, 1, 0.4] } : { cx: [70, 30, 70] }}
-          transition={{ duration: speed * 1.6, ease: EASE_IN_OUT, repeat: Infinity }}
+          transition={{
+            duration: speed * 1.6,
+            ease: EASE_IN_OUT,
+            repeat: Infinity,
+          }}
         />
       </g>
     </svg>
-  );
+  )
 }
 
-const NEWTON_BALLS = [0, 1, 2, 3, 4];
+const NEWTON_BALLS = [0, 1, 2, 3, 4]
 
 function Newton({ size, speed, reduce }: PartProps) {
-  const d = size * 0.2;
-  const out = d * 1.1;
+  const d = size * 0.2
+  const out = d * 1.1
   // Only the end balls move: the left slides out and back on the first half,
   // then the right on the second half - the impact appears to jump the three
   // still middle balls. Pure horizontal slide, no swing, no strings.
   const moves: Record<number, { x: number[]; times: number[] }> = {
     0: { x: [0, -out, 0, 0], times: [0, 0.28, 0.5, 1] },
     4: { x: [0, 0, out, 0], times: [0, 0.5, 0.78, 1] },
-  };
+  }
 
   return (
     <span className="flex items-center justify-center" style={{ height: d }}>
       {NEWTON_BALLS.map((i) => {
-        const move = moves[i];
+        const move = moves[i]
         return (
           <motion.span
             key={i}
@@ -443,21 +488,21 @@ function Newton({ size, speed, reduce }: PartProps) {
                   }
             }
           />
-        );
+        )
       })}
     </span>
-  );
+  )
 }
 
 function Helix({ size, speed, reduce }: PartProps) {
-  const rows = 7;
-  const dot = size * 0.14;
-  const amp = size * 0.32;
+  const rows = 7
+  const dot = size * 0.14
+  const amp = size * 0.32
   return (
     <span className="relative" style={{ width: size, height: size }}>
       {Array.from({ length: rows }, (_, r) => {
-        const top = (r / (rows - 1)) * (size - dot);
-        const delay = (r / rows) * speed;
+        const top = (r / (rows - 1)) * (size - dot)
+        const delay = (r / rows) * speed
         return (
           <span key={`row-${top}`}>
             <motion.span
@@ -499,26 +544,26 @@ function Helix({ size, speed, reduce }: PartProps) {
               }}
             />
           </span>
-        );
+        )
       })}
     </span>
-  );
+  )
 }
 
 function Percent({ size, speed, reduce }: PartProps) {
-  const [p, setP] = useState(0);
+  const [p, setP] = useState(0)
   useEffect(() => {
-    const dur = (reduce ? speed * 2 : speed) * 1000;
-    const start = { t: 0 };
-    const tickMs = 40;
+    const dur = (reduce ? speed * 2 : speed) * 1000
+    const start = { t: 0 }
+    const tickMs = 40
     const id = setInterval(() => {
-      start.t += tickMs;
-      const next = Math.min(100, Math.round((start.t / dur) * 100));
-      setP(next);
-      if (next >= 100) start.t = 0;
-    }, tickMs);
-    return () => clearInterval(id);
-  }, [speed, reduce]);
+      start.t += tickMs
+      const next = Math.min(100, Math.round((start.t / dur) * 100))
+      setP(next)
+      if (next >= 100) start.t = 0
+    }, tickMs)
+    return () => clearInterval(id)
+  }, [speed, reduce])
 
   return (
     <span
@@ -541,13 +586,16 @@ function Percent({ size, speed, reduce }: PartProps) {
         />
       </span>
     </span>
-  );
+  )
 }
 
 function Bars({ size, speed, reduce }: PartProps) {
-  const bar = size * 0.16;
+  const bar = size * 0.16
   return (
-    <span className="flex items-center" style={{ gap: size * 0.1, height: size }}>
+    <span
+      className="flex items-center"
+      style={{ gap: size * 0.1, height: size }}
+    >
       {[0, 1, 2, 3].map((i) => (
         <motion.span
           key={i}
@@ -565,14 +613,14 @@ function Bars({ size, speed, reduce }: PartProps) {
         />
       ))}
     </span>
-  );
+  )
 }
 
 function DotMatrix({ size, speed, reduce }: PartProps) {
-  const n = 3;
-  const gap = size * 0.14;
-  const dot = (size - gap * (n - 1)) / n;
-  const cells = Array.from({ length: n * n }, (_, idx) => idx);
+  const n = 3
+  const gap = size * 0.14
+  const dot = (size - gap * (n - 1)) / n
+  const cells = Array.from({ length: n * n }, (_, idx) => idx)
   return (
     <span
       className="grid"
@@ -582,10 +630,10 @@ function DotMatrix({ size, speed, reduce }: PartProps) {
       }}
     >
       {cells.map((idx) => {
-        const x = idx % n;
-        const y = Math.floor(idx / n);
+        const x = idx % n
+        const y = Math.floor(idx / n)
         // Diagonal wave: cells light in order of their distance from the corner.
-        const delay = ((x + y) / (2 * (n - 1))) * speed;
+        const delay = ((x + y) / (2 * (n - 1))) * speed
         return (
           <motion.span
             key={idx}
@@ -603,22 +651,20 @@ function DotMatrix({ size, speed, reduce }: PartProps) {
               delay,
             }}
           />
-        );
+        )
       })}
     </span>
-  );
+  )
 }
 
 // Ordered Bayer 4x4 matrix - the classic dithering threshold pattern. Cells
 // light in this order, so the fill shimmers like a dissolving halftone.
-const BAYER_4 = [
-  0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5,
-];
+const BAYER_4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
 function Dither({ size, speed, reduce }: PartProps) {
-  const n = 4;
-  const gap = Math.max(1, size * 0.05);
-  const cell = (size - gap * (n - 1)) / n;
+  const n = 4
+  const gap = Math.max(1, size * 0.05)
+  const cell = (size - gap * (n - 1)) / n
   return (
     <span
       className="grid"
@@ -630,7 +676,9 @@ function Dither({ size, speed, reduce }: PartProps) {
           key={idx}
           className="bg-current"
           style={{ width: cell, height: cell }}
-          animate={reduce ? { opacity: [0.3, 1, 0.3] } : { opacity: [0.1, 1, 0.1] }}
+          animate={
+            reduce ? { opacity: [0.3, 1, 0.3] } : { opacity: [0.1, 1, 0.1] }
+          }
           transition={{
             duration: speed,
             ease: EASE_IN_OUT,
@@ -640,5 +688,5 @@ function Dither({ size, speed, reduce }: PartProps) {
         />
       ))}
     </span>
-  );
+  )
 }

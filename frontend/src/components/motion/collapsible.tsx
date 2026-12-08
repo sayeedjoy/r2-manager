@@ -1,8 +1,13 @@
-"use client";
+"use client"
 // beui.dev/components/motion/collapsible
 
-import { ChevronDown } from "lucide-react";
-import { type HTMLMotionProps, isValidMotionProp, motion, useReducedMotion } from "motion/react";
+import { ChevronDown } from "lucide-react"
+import {
+  type HTMLMotionProps,
+  isValidMotionProp,
+  motion,
+  useReducedMotion,
+} from "motion/react"
 import {
   cloneElement,
   createContext,
@@ -16,67 +21,71 @@ import {
   useMemo,
   useRef,
   useState,
-} from "react";
-import { EASE_OUT, SPRING_LAYOUT } from "@/lib/ease";
-import { cn } from "@/lib/utils";
+} from "react"
+import { EASE_OUT, SPRING_LAYOUT } from "@/lib/ease"
+import { cn } from "@/lib/utils"
 
 export type CollapsibleState = {
-  open: boolean;
-  disabled: boolean;
-  setOpen: (open: boolean) => void;
-  toggle: () => void;
-};
+  open: boolean
+  disabled: boolean
+  setOpen: (open: boolean) => void
+  toggle: () => void
+}
 
 type CollapsibleContextValue = CollapsibleState & {
-  reduce: boolean;
-  contentId: string;
-  triggerId: string;
-  triggerRef: RefObject<HTMLButtonElement | null>;
-};
+  reduce: boolean
+  contentId: string
+  triggerId: string
+  triggerRef: RefObject<HTMLButtonElement | null>
+}
 
-const CollapsibleContext = createContext<CollapsibleContextValue | null>(null);
+const CollapsibleContext = createContext<CollapsibleContextValue | null>(null)
 
 function useCollapsibleContext(component: string) {
-  const context = useContext(CollapsibleContext);
-  if (!context) throw new Error(`${component} must be used within <Collapsible>`);
-  return context;
+  const context = useContext(CollapsibleContext)
+  if (!context)
+    throw new Error(`${component} must be used within <Collapsible>`)
+  return context
 }
 
 /** Shared state and actions for custom children inside a Collapsible root. */
 export function useCollapsible(): CollapsibleState {
-  return useCollapsibleContext("useCollapsible");
+  return useCollapsibleContext("useCollapsible")
 }
 
 function mergeRefs<T>(...refs: Array<Ref<T> | undefined>) {
   return (node: T | null) => {
     const cleanups = refs.map((ref) => {
-      if (typeof ref === "function") return ref(node);
-      if (ref) ref.current = node;
-      return undefined;
-    });
-    if (!node) return;
+      if (typeof ref === "function") return ref(node)
+      if (ref) ref.current = node
+      return undefined
+    })
+    if (!node) return
     return () => {
       refs.forEach((ref, index) => {
-        const cleanup = cleanups[index];
-        if (typeof cleanup === "function") cleanup();
-        else if (typeof ref === "function") ref(null);
-        else if (ref) ref.current = null;
-      });
-    };
-  };
+        const cleanup = cleanups[index]
+        if (typeof cleanup === "function") cleanup()
+        else if (typeof ref === "function") ref(null)
+        else if (ref) ref.current = null
+      })
+    }
+  }
 }
 
-export interface CollapsibleProps extends Omit<HTMLMotionProps<"div">, "layout"> {
+export interface CollapsibleProps extends Omit<
+  HTMLMotionProps<"div">,
+  "layout"
+> {
   /** Whether the content is shown, for controlled use. */
-  open?: boolean;
+  open?: boolean
   /** Whether the content starts shown when uncontrolled. Default: false */
-  defaultOpen?: boolean;
+  defaultOpen?: boolean
   /** Called with the new state when the content opens or closes. */
-  onOpenChange?: (open: boolean) => void;
+  onOpenChange?: (open: boolean) => void
   /** Ignore toggles so the content stays as it is. Default: false */
-  disabled?: boolean;
+  disabled?: boolean
   /** Layout classes for the inner wrapper, separate from the animated surface. */
-  contentClassName?: string;
+  contentClassName?: string
 }
 
 export function Collapsible({
@@ -90,29 +99,48 @@ export function Collapsible({
   style,
   ...props
 }: CollapsibleProps) {
-  const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const open = controlledOpen ?? internalOpen;
-  const reduce = useReducedMotion() ?? false;
-  const id = useId();
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const stateRef = useRef({ open, controlled: controlledOpen !== undefined, disabled, onOpenChange });
+  const [internalOpen, setInternalOpen] = useState(defaultOpen)
+  const open = controlledOpen ?? internalOpen
+  const reduce = useReducedMotion() ?? false
+  const id = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const stateRef = useRef({
+    open,
+    controlled: controlledOpen !== undefined,
+    disabled,
+    onOpenChange,
+  })
   useLayoutEffect(() => {
-    stateRef.current = { open, controlled: controlledOpen !== undefined, disabled, onOpenChange };
-  }, [controlledOpen, disabled, onOpenChange, open]);
-  const setOpen = useCallback((next: boolean) => {
-    const state = stateRef.current;
-    if (state.disabled || next === state.open) return;
-    if (!state.controlled) {
-      stateRef.current = { ...state, open: next };
-      setInternalOpen(next);
+    stateRef.current = {
+      open,
+      controlled: controlledOpen !== undefined,
+      disabled,
+      onOpenChange,
     }
-    state.onOpenChange?.(next);
-  }, []);
-  const toggle = useCallback(() => setOpen(!stateRef.current.open), [setOpen]);
+  }, [controlledOpen, disabled, onOpenChange, open])
+  const setOpen = useCallback((next: boolean) => {
+    const state = stateRef.current
+    if (state.disabled || next === state.open) return
+    if (!state.controlled) {
+      stateRef.current = { ...state, open: next }
+      setInternalOpen(next)
+    }
+    state.onOpenChange?.(next)
+  }, [])
+  const toggle = useCallback(() => setOpen(!stateRef.current.open), [setOpen])
   const context = useMemo<CollapsibleContextValue>(
-    () => ({ open, disabled, reduce, contentId: `${id}-content`, triggerId: `${id}-trigger`, triggerRef, setOpen, toggle }),
-    [disabled, id, open, reduce, setOpen, toggle],
-  );
+    () => ({
+      open,
+      disabled,
+      reduce,
+      contentId: `${id}-content`,
+      triggerId: `${id}-trigger`,
+      triggerRef,
+      setOpen,
+      toggle,
+    }),
+    [disabled, id, open, reduce, setOpen, toggle]
+  )
 
   return (
     <CollapsibleContext.Provider value={context}>
@@ -136,12 +164,15 @@ export function Collapsible({
         </motion.div>
       </motion.div>
     </CollapsibleContext.Provider>
-  );
+  )
 }
 
-export interface CollapsibleTriggerProps extends Omit<HTMLMotionProps<"button">, "id" | "layout"> {
+export interface CollapsibleTriggerProps extends Omit<
+  HTMLMotionProps<"button">,
+  "id" | "layout"
+> {
   /** Reuse a button element or a component that forwards its props and ref to a button. */
-  render?: ReactElement;
+  render?: ReactElement
 }
 
 export function CollapsibleTrigger({
@@ -154,19 +185,21 @@ export function CollapsibleTrigger({
   style,
   ...props
 }: CollapsibleTriggerProps) {
-  const context = useCollapsibleContext("CollapsibleTrigger");
-  const child = render as ReactElement<HTMLMotionProps<"button">> | undefined;
-  const childRef = child?.props.ref;
+  const context = useCollapsibleContext("CollapsibleTrigger")
+  const child = render as ReactElement<HTMLMotionProps<"button">> | undefined
+  const childRef = child?.props.ref
   const mergedRef = useMemo(
     () => mergeRefs(context.triggerRef, ref, childRef),
-    [context.triggerRef, ref, childRef],
-  );
-  const unavailable = context.disabled || disabled || child?.props.disabled;
-  const handleClick: NonNullable<HTMLMotionProps<"button">["onClick"]> = (event) => {
-    child?.props.onClick?.(event);
-    onClick?.(event);
-    if (!event.defaultPrevented && !unavailable) context.toggle();
-  };
+    [context.triggerRef, ref, childRef]
+  )
+  const unavailable = context.disabled || disabled || child?.props.disabled
+  const handleClick: NonNullable<HTMLMotionProps<"button">["onClick"]> = (
+    event
+  ) => {
+    child?.props.onClick?.(event)
+    onClick?.(event)
+    if (!event.defaultPrevented && !unavailable) context.toggle()
+  }
   const triggerProps = {
     id: context.triggerId,
     type: "button" as const,
@@ -178,22 +211,27 @@ export function CollapsibleTrigger({
     "data-disabled": unavailable || undefined,
     onClick: handleClick,
     ref: mergedRef,
-  };
+  }
 
   if (child) {
     if (typeof child.type === "string" && child.type !== "button") {
-      throw new Error("CollapsibleTrigger render must be a button or a component that renders a button.");
+      throw new Error(
+        "CollapsibleTrigger render must be a button or a component that renders a button."
+      )
     }
-    const forwarded = typeof child.type === "string"
-      ? Object.fromEntries(Object.entries(props).filter(([key]) => !isValidMotionProp(key)))
-      : props;
+    const forwarded =
+      typeof child.type === "string"
+        ? Object.fromEntries(
+            Object.entries(props).filter(([key]) => !isValidMotionProp(key))
+          )
+        : props
     return cloneElement(child, {
       ...forwarded,
       ...triggerProps,
       className: cn(className, child.props.className),
       style: { ...style, ...child.props.style },
       children: children === undefined ? child.props.children : children,
-    });
+    })
   }
 
   return (
@@ -204,18 +242,21 @@ export function CollapsibleTrigger({
       layout={context.reduce ? false : "position"}
       transition={{ layout: SPRING_LAYOUT }}
       className={cn(
-        "flex min-h-10 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-sm font-medium outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-        className,
+        "flex min-h-10 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-sm font-medium transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+        className
       )}
     >
       {children}
     </motion.button>
-  );
+  )
 }
 
-export interface CollapsibleContentProps extends Omit<HTMLMotionProps<"div">, "id" | "layout" | "animate" | "initial"> {
+export interface CollapsibleContentProps extends Omit<
+  HTMLMotionProps<"div">,
+  "id" | "layout" | "animate" | "initial"
+> {
   /** Padding and layout classes for the measured content, inside the clipping wrapper. */
-  contentClassName?: string;
+  contentClassName?: string
 }
 
 export function CollapsibleContent({
@@ -226,27 +267,27 @@ export function CollapsibleContent({
   style,
   ...props
 }: CollapsibleContentProps) {
-  const context = useCollapsibleContext("CollapsibleContent");
-  const contentRef = useRef<HTMLDivElement>(null);
-  const innerRef = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState(0);
-  const mergedRef = useMemo(() => mergeRefs(contentRef, ref), [ref]);
+  const context = useCollapsibleContext("CollapsibleContent")
+  const contentRef = useRef<HTMLDivElement>(null)
+  const innerRef = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState(0)
+  const mergedRef = useMemo(() => mergeRefs(contentRef, ref), [ref])
 
   useLayoutEffect(() => {
-    const node = innerRef.current;
-    if (!node) return;
-    const measure = () => setHeight(node.offsetHeight);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+    const node = innerRef.current
+    if (!node) return
+    const measure = () => setHeight(node.offsetHeight)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
 
   useLayoutEffect(() => {
     if (!context.open && contentRef.current?.contains(document.activeElement)) {
-      context.triggerRef.current?.focus({ preventScroll: true });
+      context.triggerRef.current?.focus({ preventScroll: true })
     }
-  }, [context.open, context.triggerRef]);
+  }, [context.open, context.triggerRef])
 
   return (
     <motion.div
@@ -264,7 +305,11 @@ export function CollapsibleContent({
       transition={{ layout: SPRING_LAYOUT }}
       // A one-pixel closed box keeps transform projection continuous at zero.
       // Geometry changes once; the inner layout projection keeps text sharp.
-      style={{ ...style, height: context.open ? height || "auto" : 1, originY: 0 }}
+      style={{
+        ...style,
+        height: context.open ? height || "auto" : 1,
+        originY: 0,
+      }}
       className={cn("overflow-hidden", className)}
     >
       <motion.div
@@ -275,19 +320,26 @@ export function CollapsibleContent({
         style={{ originY: 0 }}
         initial={false}
         animate={{ opacity: context.open ? 1 : 0 }}
-        transition={{ opacity: { duration: context.open ? 0.18 : 0.12, ease: EASE_OUT }, layout: SPRING_LAYOUT }}
+        transition={{
+          opacity: { duration: context.open ? 0.18 : 0.12, ease: EASE_OUT },
+          layout: SPRING_LAYOUT,
+        }}
         className={cn("flow-root", contentClassName)}
       >
         {children}
       </motion.div>
     </motion.div>
-  );
+  )
 }
 
 export interface CollapsibleIndicatorProps extends HTMLMotionProps<"span"> {}
 
-export function CollapsibleIndicator({ className, children, ...props }: CollapsibleIndicatorProps) {
-  const { open, reduce } = useCollapsibleContext("CollapsibleIndicator");
+export function CollapsibleIndicator({
+  className,
+  children,
+  ...props
+}: CollapsibleIndicatorProps) {
+  const { open, reduce } = useCollapsibleContext("CollapsibleIndicator")
   return (
     <motion.span
       {...props}
@@ -296,9 +348,12 @@ export function CollapsibleIndicator({ className, children, ...props }: Collapsi
       initial={false}
       animate={{ transform: `rotate(${open ? 180 : 0}deg)` }}
       transition={reduce ? { duration: 0 } : SPRING_LAYOUT}
-      className={cn("ml-auto inline-flex shrink-0 items-center justify-center text-muted-foreground", className)}
+      className={cn(
+        "ml-auto inline-flex shrink-0 items-center justify-center text-muted-foreground",
+        className
+      )}
     >
       {children ?? <ChevronDown className="size-4" />}
     </motion.span>
-  );
+  )
 }
