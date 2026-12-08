@@ -1,8 +1,14 @@
-import { useState, type FormEvent } from "react"
+import { useRef, useState, type FormEvent } from "react"
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { CircleAlert, CircleCheck, FlaskConical } from "lucide-react"
-import { usesPasswordLogin, type AuthStatus } from "@r2-manager/shared"
+import {
+  usesPasswordLogin,
+  type AuthStatus,
+  type LoginResponse,
+  type LoginVerifyRequest,
+  type TwoFactorMethod,
+} from "@r2-manager/shared"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -16,6 +22,7 @@ import { OTPInput } from "@/components/motion/otp-input"
 import { Spinner } from "@/components/ui/spinner"
 import { AuthLayout } from "@/components/auth/auth-layout"
 import { PasswordInput } from "@/components/auth/password-input"
+import { EmailCodeField } from "@/components/auth/email-code-field"
 import { useAuthStatus } from "@/hooks/use-auth-status"
 import { api } from "@/lib/api"
 import { safeNextPath } from "@/lib/sign-out"
@@ -26,7 +33,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const { data: status, isLoading } = useAuthStatus()
-  const [step, setStep] = useState<"password" | "mfa">("password")
+  const [mfa, setMfa] = useState<LoginResponse | null>(null)
   const next = safeNextPath(params.get("next"))
 
   if (isLoading) return null
@@ -40,8 +47,19 @@ export function LoginPage() {
     navigate(next, { replace: true })
   }
 
-  if (step === "mfa") {
-    return <MfaStep onDone={finish} onRestart={() => setStep("password")} />
+  if (mfa) {
+    return (
+      <MfaStep
+        challenge={mfa}
+        onDone={finish}
+        onRestart={() =>
+          void api
+            .logout()
+            .catch(() => {})
+            .finally(() => setMfa(null))
+        }
+      />
+    )
   }
 
   return (
@@ -57,7 +75,7 @@ export function LoginPage() {
         signedOut={params.has("signedOut")}
         resetAvailable={!!status?.passwordResetAvailable}
         demoLogin={status?.demoLogin}
-        onMfaRequired={() => setStep("mfa")}
+        onMfaRequired={setMfa}
         onDone={finish}
       />
     </AuthLayout>
@@ -75,7 +93,7 @@ function PasswordStep({
   resetAvailable: boolean
   /** DEMO_MODE: the public demo account, shown above the form and filled in to start with. */
   demoLogin?: AuthStatus["demoLogin"]
-  onMfaRequired: () => void
+  onMfaRequired: (challenge: LoginResponse) => void
   onDone: () => void
 }) {
   const [email, setEmail] = useState(demoLogin?.email ?? "")
@@ -88,8 +106,8 @@ function PasswordStep({
     setError(null)
     setBusy(true)
     try {
-      const { mfaRequired } = await api.login(email.trim(), password)
-      if (mfaRequired) onMfaRequired()
+      const result = await api.login(email.trim(), password)
+      if (result.mfaRequired) onMfaRequired(result)
       else onDone()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't sign in")
@@ -179,19 +197,42 @@ function PasswordStep({
 }
 
 function MfaStep({
+  challenge,
   onDone,
   onRestart,
 }: {
+  challenge: LoginResponse
   onDone: () => void
   onRestart: () => void
 }) {
-  const [mode, setMode] = useState<"code" | "recovery">("code")
+  const methods: (TwoFactorMethod | "recovery")[] = [
+    ...(challenge.methods ?? ["totp"]),
+  ]
+  if (challenge.recoveryAvailable !== false) methods.push("recovery")
+  const [mode, setMode] = useState<TwoFactorMethod | "recovery">(
+    methods[0] ?? "totp"
+  )
   const [code, setCode] = useState("")
+  const [emailCode, setEmailCode] = useState("")
   const [recoveryCode, setRecoveryCode] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const submitting = useRef(false)
+  const labels = {
+    totp: "Authenticator app",
+    email: "Email code",
+    recovery: "Recovery code",
+  }
+  const ready =
+    mode === "totp"
+      ? code.length === 6
+      : mode === "email"
+        ? emailCode.length === 8
+        : !!recoveryCode.trim()
 
-  async function submit(body: { code: string } | { recoveryCode: string }) {
+  async function submit(body: LoginVerifyRequest) {
+    if (submitting.current) return
+    submitting.current = true
     setError(null)
     setBusy(true)
     try {
@@ -200,25 +241,34 @@ function MfaStep({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't verify the code")
       setCode("")
+      setEmailCode("")
     } finally {
       setBusy(false)
+      submitting.current = false
     }
   }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (mode === "code" && code.length === 6) void submit({ code })
-    if (mode === "recovery" && recoveryCode.trim())
-      void submit({ recoveryCode: recoveryCode.trim() })
+    if (!ready) return
+    void submit(
+      mode === "totp"
+        ? { code }
+        : mode === "email"
+          ? { emailCode }
+          : { recoveryCode: recoveryCode.trim() }
+    )
   }
 
   return (
     <AuthLayout
       title="Two-factor authentication"
       description={
-        mode === "code"
+        mode === "totp"
           ? "Enter the 6-digit code from your authenticator app."
-          : "Enter one of the recovery codes you saved when you turned on two-factor authentication. Each works once."
+          : mode === "email"
+            ? "Request an 8-digit code at your account email address."
+            : "Enter one of your saved recovery codes. Each works once."
       }
       footer={
         <button
@@ -238,7 +288,31 @@ function MfaStep({
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
-          {mode === "code" ? (
+          {methods.length > 1 && (
+            <div
+              role="group"
+              aria-label="Verification method"
+              className="flex flex-wrap gap-2"
+            >
+              {methods.map((method) => (
+                <Button
+                  key={method}
+                  type="button"
+                  size="sm"
+                  variant={mode === method ? "secondary" : "outline"}
+                  aria-pressed={mode === method}
+                  disabled={busy}
+                  onClick={() => {
+                    setMode(method)
+                    setError(null)
+                  }}
+                >
+                  {labels[method]}
+                </Button>
+              ))}
+            </div>
+          )}
+          {mode === "totp" ? (
             <Field className="items-center">
               <FieldLabel htmlFor="mfa-code" className="sr-only">
                 Authentication code
@@ -256,6 +330,14 @@ function MfaStep({
                 aria-label="Authentication code"
               />
             </Field>
+          ) : mode === "email" ? (
+            <EmailCodeField
+              id="mfa-email-code"
+              value={emailCode}
+              onChange={setEmailCode}
+              send={api.sendLoginEmailCode}
+              disabled={busy}
+            />
           ) : (
             <Field>
               <FieldLabel htmlFor="mfa-recovery">Recovery code</FieldLabel>
@@ -272,28 +354,9 @@ function MfaStep({
               />
             </Field>
           )}
-          <Button
-            type="submit"
-            disabled={
-              busy ||
-              (mode === "code" ? code.length !== 6 : !recoveryCode.trim())
-            }
-          >
+          <Button type="submit" disabled={busy || !ready}>
             {busy && <Spinner data-icon="inline-start" />}
             Verify
-          </Button>
-          <Button
-            type="button"
-            variant="link"
-            className="h-auto p-0"
-            onClick={() => {
-              setMode(mode === "code" ? "recovery" : "code")
-              setError(null)
-            }}
-          >
-            {mode === "code"
-              ? "Use a recovery code instead"
-              : "Use your authenticator app instead"}
           </Button>
         </FieldGroup>
       </form>

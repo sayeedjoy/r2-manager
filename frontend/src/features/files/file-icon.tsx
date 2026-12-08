@@ -1,10 +1,11 @@
 import { Folder } from "lucide-react"
-import type { ObjectEntry } from "@r2-manager/shared"
+import type { BucketColor, ObjectEntry } from "@r2-manager/shared"
 import {
   FileType,
   getFileType,
   type FileTypeProps,
 } from "@/components/reui/file-type"
+import { folderTint } from "@/features/buckets/bucket-appearance"
 import { cn } from "@/lib/utils"
 
 type IconSize = NonNullable<FileTypeProps["size"]>
@@ -21,27 +22,28 @@ const FOLDER_SIZE: Record<IconSize, string> = {
 
 /**
  * One icon per file type, in the format's own color (PDF orange, XLSX green, code in its language color), resolved
- * from the key: the family glyph at list sizes, the extension label at grid sizes. Folders get a filled folder, so they stand apart from files.
+ * from the key: the family glyph at list sizes, the extension label at grid sizes. Folders get a filled folder, so they stand apart from files,
+ * in the color an admin picked for them (`folderColor`, from useFolderColors) or neutral.
  */
 export function FileKindIcon({
   entry,
   size = "mini",
+  folderColor = "neutral",
   className,
 }: {
   entry: ObjectEntry
   size?: IconSize
+  folderColor?: BucketColor
   className?: string
 }) {
   if (entry.type === "folder") {
+    const tint = folderTint(folderColor)
     return (
       <Folder
         aria-hidden
         strokeWidth={1.75}
-        className={cn(
-          "shrink-0 fill-foreground/[0.07] text-ink-2",
-          FOLDER_SIZE[size],
-          className
-        )}
+        className={cn("shrink-0", tint.className, FOLDER_SIZE[size], className)}
+        style={tint.style}
       />
     )
   }

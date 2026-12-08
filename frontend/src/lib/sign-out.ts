@@ -7,6 +7,10 @@ import { api } from "@/lib/api"
  */
 export async function signOut(authMode: AuthMode): Promise<void> {
   if (authMode !== "access") await api.logout().catch(() => {})
+  redirectAfterSignOut(authMode)
+}
+
+export function redirectAfterSignOut(authMode: AuthMode): void {
   // Cloudflare serves this path on any hostname behind Access and clears the app's Access cookie.
   window.location.assign(
     authMode === "password" ? "/login?signedOut=1" : "/cdn-cgi/access/logout"

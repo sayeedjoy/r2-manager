@@ -18,6 +18,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from "react"
@@ -32,6 +33,8 @@ type FileTreeItem = {
   type: "file" | "folder"
   children?: FileTreeItem[]
   icon?: ReactNode
+  iconClassName?: string
+  iconStyle?: CSSProperties
   disabled?: boolean
   className?: string
 }
@@ -43,6 +46,10 @@ export interface FileTreeFolderProps {
   name: string
   /** Replaces the default folder icon. */
   icon?: ReactNode
+  /** Classes for the icon cell, such as a color; they replace the muted and hover colors. */
+  iconClassName?: string
+  /** Inline style for the icon cell, such as a custom color's variable. */
+  iconStyle?: CSSProperties
   /** Blocks selecting and expanding the folder. */
   disabled?: boolean
   children?: ReactNode
@@ -187,6 +194,8 @@ function itemsFromChildren(children: ReactNode): FileTreeItem[] {
         name: props.name,
         type: "folder",
         icon: props.icon,
+        iconClassName: props.iconClassName,
+        iconStyle: props.iconStyle,
         disabled: props.disabled,
         className: props.className,
         children: itemsFromChildren(props.children),
@@ -477,10 +486,15 @@ export function FileTree({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "relative z-10 grid size-4 shrink-0 place-items-center text-muted-foreground transition-colors group-hover/file-tree:text-foreground",
-                  isFolder && isOpen && "text-foreground",
+                  "relative z-10 grid size-4 shrink-0 place-items-center transition-colors",
+                  row.item.iconClassName ??
+                    cn(
+                      "text-muted-foreground group-hover/file-tree:text-foreground",
+                      isFolder && isOpen && "text-foreground"
+                    ),
                   classNames?.icon
                 )}
+                style={row.item.iconStyle}
               >
                 {row.item.icon ?? (
                   <DefaultIcon item={row.item} open={isOpen} reduce={reduce} />

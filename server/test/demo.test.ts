@@ -185,7 +185,7 @@ describe("DEMO_MODE app", () => {
   });
 
   it("browses and downloads the sample files without a database", async () => {
-    expect(await (await get("/api/v1/buckets")).json()).toEqual({ buckets: ["demo-bucket"], appearance: {} });
+    expect(await (await get("/api/v1/buckets")).json()).toEqual({ buckets: ["demo-bucket"], appearance: {}, folderColors: {} });
 
     const listing = await (await get("/api/v1/objects?bucket=demo-bucket&prefix=data/")).json();
     expect(listing.entries.map((e: { key: string }) => e.key)).toContain("data/sales-2026.csv");
@@ -301,6 +301,7 @@ describe("DEMO_MODE app", () => {
       ["POST", "/api/v1/admin/users"],
       ["POST", "/api/v1/account/password"],
       ["DELETE", "/api/v1/account/sessions/demo"],
+      ["POST", "/api/v1/account/sessions/revoke-all"],
     ] as const) {
       const res = await app().request(`http://localhost:8787${path}`, {
         method,

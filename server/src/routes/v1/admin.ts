@@ -7,6 +7,7 @@ import {
   appSettingsSchema,
   auditQuerySchema,
   bucketAppearanceSchema,
+  folderColorRequestSchema,
   normalizeFolderKey,
   sendTestEmailSchema,
   updateSmtpSettingsSchema,
@@ -19,7 +20,7 @@ import { requireCapability } from "../../services/authz";
 import { users, grants } from "../../db/schema";
 import type { Database } from "../../db/client";
 import { getSettings, updateSettings } from "../../services/settings";
-import { setBucketAppearance } from "../../services/bucket-appearance";
+import { setBucketAppearance, setFolderColor } from "../../services/bucket-appearance";
 import { listAuditEvents, recordAudit } from "../../services/audit";
 import {
   assertPasswordLogin,
@@ -216,7 +217,7 @@ app.post("/users/:id/send-reset", async (c) => {
   return c.json({ ok: true, purpose });
 });
 
-/** For a user who lost their authenticator and their recovery codes. Afterwards they sign in with just a password. */
+/** Resets both two-factor methods and their recovery codes. */
 app.post("/users/:id/disable-2fa", async (c) => {
   assertPasswordLogin(c.get("config"));
   const db = c.get("db");
@@ -228,6 +229,7 @@ app.post("/users/:id/disable-2fa", async (c) => {
       totpPendingSecret: null,
       totpEnabledAt: null,
       totpLastStep: null,
+      emailTwoFactorEnabledAt: null,
       recoveryCodeHashes: [],
     })
     .where(eq(users.id, user.id));
@@ -340,6 +342,23 @@ app.delete("/buckets/:bucket/appearance", async (c) => {
     correlationId: c.get("correlationId"),
   });
   return c.json({ ok: true });
+});
+
+/** FILE-01: an admin picks a folder's icon color (null resets it). Applies wherever the folder's icon shows. */
+app.put("/folders/color", async (c) => {
+  const body = folderColorRequestSchema.parse(await c.req.json());
+  assertBucketConfigured(c.get("config"), body.bucket);
+  const prefix = normalizeFolderKey(body.prefix);
+  const db = c.get("db");
+  await setFolderColor(db, body.bucket, prefix, body.color);
+  await recordAudit(db, {
+    actorId: c.get("user").id,
+    action: "admin.folder.color",
+    target: `${body.bucket}/${prefix}`,
+    outcome: "success",
+    correlationId: c.get("correlationId"),
+  });
+  return c.json({ bucket: body.bucket, prefix, color: body.color });
 });
 
 /** ADMIN-01: audit trail, most recent first, paginated and filterable (?limit, ?offset, ?outcome, ?q). */

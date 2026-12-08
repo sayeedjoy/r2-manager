@@ -20,7 +20,7 @@ pnpm dev                 # server on :8787 (tsx watch) + Vite on :5173; Vite pro
 pnpm build               # shared typecheck -> frontend build -> server tsc
 pnpm typecheck           # all packages
 pnpm lint                # workspace Oxlint correctness checks
-pnpm lint:frontend       # frontend ESLint, including React Hooks and Fast Refresh
+pnpm lint:frontend       # frontend Oxlint with React Hooks, React Compiler and Fast Refresh rules (frontend/.oxlintrc.react.json)
 pnpm test                # server and frontend Vitest suites (run once)
 pnpm check               # Oxlint, TypeScript and both Vitest suites
 

@@ -9,9 +9,10 @@ import {
 } from "@/components/motion/file-tree"
 import { Spinner } from "@/components/ui/spinner"
 import { useSidebar } from "@/components/ui/sidebar"
-import { useSubfolders } from "@/hooks/use-listing"
+import { useBuckets, useSubfolders } from "@/hooks/use-listing"
 import { bucketPath } from "./nav"
 import { BucketIcon } from "@/features/buckets/bucket-icon"
+import { iconTint } from "@/features/buckets/bucket-appearance"
 
 // Bucket names can't contain ":", so it safely separates the bucket from the folder prefix.
 const nodeId = (bucket: string, prefix: string) => `${bucket}:${prefix}`
@@ -65,12 +66,15 @@ export default function BucketTree({ buckets }: { buckets: string[] }) {
   const nodes = useMemo(() => expanded.map(parseId), [expanded])
   const results = useSubfolders(nodes)
   const children = new Map(expanded.map((id, i) => [id, results[i]]))
+  const folderColors = useBuckets().data?.folderColors
 
   // A folder that is loading shows a spinner in place of its icon rather than a "Loading…" row, so the rows below
   // move once, when its folders arrive. Every folder keeps its chevron, because whether one holds folders is only
   // known once it is opened; an open folder with none says so.
   function folder(b: string, prefix: string, name: string, icon?: ReactNode) {
     const id = nodeId(b, prefix)
+    const color = prefix ? folderColors?.[b]?.[prefix] : undefined
+    const tint = color && color !== "neutral" ? iconTint(color) : undefined
     const result = children.get(id) // none while closed: its rows aren't shown, so they aren't loaded
     let rows: ReactNode = null
     if (result?.isError) {
@@ -101,6 +105,8 @@ export default function BucketTree({ buckets }: { buckets: string[] }) {
         value={id}
         name={name}
         icon={result?.isPending ? <Spinner className="size-3.5" /> : icon}
+        iconClassName={tint?.className}
+        iconStyle={tint?.style}
       >
         {rows}
       </FileTreeFolder>

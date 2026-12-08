@@ -10,7 +10,6 @@ import {
   Database,
   FilePen,
   FolderPlus,
-  Folder,
   FolderOpen,
   KeyRound,
   Link2,
@@ -60,6 +59,7 @@ import {
 } from "@/hooks/use-listing"
 import { useMe } from "@/hooks/use-me"
 import { BucketIcon } from "@/features/buckets/bucket-icon"
+import { FolderIcon } from "@/features/buckets/folder-icon"
 
 /**
  * NFR-05: the signed-in landing page. Every user sees their buckets (what sits at each root, and its storage mix) and the
@@ -473,10 +473,10 @@ function RecentFolders({
                         className="size-5 shrink-0 text-muted-foreground"
                       />
                     ) : (
-                      <Folder
-                        aria-hidden
-                        strokeWidth={1.75}
-                        className="size-5 shrink-0 fill-foreground/[0.07] text-ink-2"
+                      <FolderIcon
+                        bucket={r.bucket}
+                        prefix={r.prefix}
+                        className="size-5 shrink-0"
                       />
                     )}
                     <span className="flex min-w-0 flex-1 flex-col">

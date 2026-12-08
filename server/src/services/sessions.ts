@@ -1,4 +1,4 @@
-import { and, eq, lt, ne, or, sql } from "drizzle-orm";
+import { and, eq, gt, lt, ne, or, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { AppConfig } from "../config";
@@ -11,7 +11,7 @@ import { generateToken, hashToken } from "./crypto";
 /** A signed-in session lasts at most this long, however active it is. */
 const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 /** ...and ends early after this long without a request. */
-const SESSION_IDLE_SECONDS = 24 * 60 * 60;
+export const SESSION_IDLE_SECONDS = 24 * 60 * 60;
 /** Time allowed between a correct password and the 2FA code. */
 const MFA_PENDING_SECONDS = 10 * 60;
 /** lastSeenAt is only rewritten this often, so ordinary browsing doesn't write to Postgres on every request. */
@@ -45,30 +45,47 @@ export async function startSession(
   userId: string,
   opts: { mfaPending: boolean },
 ): Promise<string> {
-  const { db, config } = c.var;
+  const created = await createSession(c, c.var.db, userId, opts.mfaPending);
+  writeSessionCookie(c, created);
+  return created.id;
+}
+
+export async function createSession(
+  c: Context<HonoEnv>,
+  db: Pick<Database, "insert">,
+  userId: string,
+  mfaPending: boolean,
+) {
   const token = generateToken(32);
-  const lifetime = opts.mfaPending ? MFA_PENDING_SECONDS : SESSION_MAX_AGE_SECONDS;
+  const lifetime = mfaPending ? MFA_PENDING_SECONDS : SESSION_MAX_AGE_SECONDS;
   const [row] = await db
     .insert(sessions)
     .values({
       tokenHash: hashToken(token),
       userId,
-      mfaPending: opts.mfaPending,
+      mfaPending,
       ip: requestIp(c),
       userAgent: c.req.header("user-agent")?.slice(0, 512) ?? null,
       expiresAt: new Date(Date.now() + lifetime * 1000),
     })
     .returning({ id: sessions.id });
 
-  setCookie(c, sessionCookieName(config), token, {
+  return { id: row!.id, token, lifetime };
+}
+
+export function writeSessionCookie(
+  c: Context<HonoEnv>,
+  session: { token: string; lifetime: number },
+): void {
+  const { config } = c.var;
+  setCookie(c, sessionCookieName(config), session.token, {
     httpOnly: true,
     secure: isSecure(config),
     // Strict: the cookie never rides along on a request another site starts, which is most of CSRF's attack surface.
     sameSite: "Strict",
     path: "/",
-    maxAge: lifetime,
+    maxAge: session.lifetime,
   });
-  return row!.id;
 }
 
 export function clearSessionCookie(c: Context<HonoEnv>): void {
@@ -110,13 +127,42 @@ export async function touchSession(db: Database, session: SessionRow): Promise<v
   await db.update(sessions).set({ lastSeenAt: new Date() }).where(eq(sessions.id, session.id));
 }
 
-export async function deleteSession(db: Database, sessionId: string): Promise<void> {
+/** Rechecks and locks the account before the session when a factor or sign-in session changes. */
+export async function lockSessionUser(
+  db: Pick<Database, "select">,
+  userId: string,
+  sessionId: string,
+  mfaPending: boolean,
+) {
+  const [user] = await db.select().from(users).where(eq(users.id, userId)).for("update");
+  if (!user || user.status !== "active") return null;
+  const now = new Date();
+  const [session] = await db
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(
+      and(
+        eq(sessions.id, sessionId),
+        eq(sessions.userId, userId),
+        eq(sessions.mfaPending, mfaPending),
+        gt(sessions.expiresAt, now),
+        gt(sessions.lastSeenAt, new Date(now.getTime() - SESSION_IDLE_SECONDS * 1000)),
+      ),
+    )
+    .for("update");
+  return session ? user : null;
+}
+
+export async function deleteSession(
+  db: Pick<Database, "delete">,
+  sessionId: string,
+): Promise<void> {
   await db.delete(sessions).where(eq(sessions.id, sessionId));
 }
 
 /** Signs a user out everywhere (password change/reset, disable, 2FA reset), optionally keeping the current session. */
 export async function revokeUserSessions(
-  db: Database,
+  db: Pick<Database, "delete">,
   userId: string,
   exceptSessionId?: string,
 ): Promise<void> {

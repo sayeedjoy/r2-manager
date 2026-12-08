@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { VirtuosoGrid, type GridComponents } from "react-virtuoso"
-import type { ObjectEntry } from "@r2-manager/shared"
+import type { BucketColor, ObjectEntry } from "@r2-manager/shared"
 import { baseName, previewKindFor } from "@r2-manager/shared"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -31,11 +31,18 @@ export interface FileGridProps {
   /** The element that scrolls the listing. Only the tiles near its viewport are rendered. */
   scrollParent: HTMLElement
   onEndReached?: () => void
+  /** Colors an admin picked for folders in this bucket, by folder key (useFolderColors). */
+  folderColors?: Record<string, BucketColor>
 }
 
 type TileContext = Pick<
   FileGridProps,
-  "bucket" | "selected" | "onToggleSelect" | "onOpen" | "actions"
+  | "bucket"
+  | "selected"
+  | "onToggleSelect"
+  | "onOpen"
+  | "actions"
+  | "folderColors"
 >
 
 /** Thumbnails fetch the whole object, so skip them for images too large to be worth it in a grid. */
@@ -73,6 +80,7 @@ export function FileGrid({
   actions,
   scrollParent,
   onEndReached,
+  folderColors,
 }: FileGridProps) {
   const selecting = entries.some((e) => selected.has(e.key))
   return (
@@ -80,7 +88,14 @@ export function FileGrid({
       <VirtuosoGrid<ObjectEntry, TileContext>
         customScrollParent={scrollParent}
         data={entries}
-        context={{ bucket, selected, onToggleSelect, onOpen, actions }}
+        context={{
+          bucket,
+          selected,
+          onToggleSelect,
+          onOpen,
+          actions,
+          folderColors,
+        }}
         computeItemKey={(_, entry) => entry.key}
         increaseViewportBy={600}
         endReached={onEndReached}
@@ -118,7 +133,11 @@ function Tile({ entry, ctx }: { entry: ObjectEntry; ctx: TileContext }) {
           }
         >
           <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-card">
-            <TilePreview bucket={ctx.bucket} entry={entry} />
+            <TilePreview
+              bucket={ctx.bucket}
+              entry={entry}
+              folderColor={ctx.folderColors?.[entry.key]}
+            />
           </div>
           <div className="min-w-0 px-1">
             <p className="truncate text-sm font-medium" title={name}>
@@ -164,9 +183,11 @@ function Tile({ entry, ctx }: { entry: ObjectEntry; ctx: TileContext }) {
 function TilePreview({
   bucket,
   entry,
+  folderColor,
 }: {
   bucket: string
   entry: ObjectEntry
+  folderColor?: BucketColor
 }) {
   const [failed, setFailed] = useState(false)
   const showThumbnail =
@@ -175,7 +196,8 @@ function TilePreview({
     previewKindFor(entry.key) === "image" &&
     (entry.size ?? 0) <= MAX_THUMBNAIL_BYTES
 
-  if (!showThumbnail) return <FileKindIcon entry={entry} size="xl" />
+  if (!showThumbnail)
+    return <FileKindIcon entry={entry} size="xl" folderColor={folderColor} />
 
   return (
     <img

@@ -138,6 +138,7 @@ import {
 import { recordRecentFolder } from "@/lib/recent-folders"
 import { cn } from "@/lib/utils"
 import { BucketIcon } from "@/features/buckets/bucket-icon"
+import { FolderIcon } from "@/features/buckets/folder-icon"
 import { useMe } from "@/hooks/use-me"
 
 // R1.1: these only mount while open, so their code (and heavy libraries such as the Markdown
@@ -171,6 +172,11 @@ const EditorDialog = lazy(() =>
 const BucketAppearancePicker = lazy(() =>
   import("@/features/buckets/bucket-appearance-picker").then((m) => ({
     default: m.BucketAppearancePicker,
+  }))
+)
+const FolderColorPicker = lazy(() =>
+  import("@/features/buckets/folder-color-picker").then((m) => ({
+    default: m.FolderColorPicker,
   }))
 )
 const MetadataDialog = lazy(() =>
@@ -972,24 +978,36 @@ export function BrowserPage() {
       <PageHeader
         icon={
           splat ? (
-            <Folder className="fill-foreground/[0.07] text-ink-2" />
+            <FolderIcon bucket={bucket} prefix={prefix} />
           ) : (
             <BucketIcon bucket={bucket} className="text-ink-2" />
           )
         }
         iconButton={
-          !splat && me?.role === "admin" ? (
+          me?.role === "admin" ? (
             <Suspense
               fallback={
                 <span
                   aria-hidden
                   className="grid size-11 shrink-0 place-items-center rounded-full bg-card ring-1 ring-border [&_svg]:size-5"
                 >
-                  <BucketIcon bucket={bucket} className="text-ink-2" />
+                  {splat ? (
+                    <FolderIcon bucket={bucket} prefix={prefix} />
+                  ) : (
+                    <BucketIcon bucket={bucket} className="text-ink-2" />
+                  )}
                 </span>
               }
             >
-              <BucketAppearancePicker bucket={bucket} />
+              {splat ? (
+                <FolderColorPicker
+                  bucket={bucket}
+                  prefix={prefix}
+                  name={folderName}
+                />
+              ) : (
+                <BucketAppearancePicker bucket={bucket} />
+              )}
             </Suspense>
           ) : undefined
         }

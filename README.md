@@ -74,7 +74,7 @@ Taken from the live demo.
 | **Edit**                | In-browser editor for text, Markdown, CSV and JSON, with ETag conflict detection so two people can't silently overwrite each other                                 |
 | **Bulk actions**        | Move, copy, delete and download-as-zip for many files or entire folders, plus a metadata editor                                                                    |
 | **Share links**         | Public links with optional password, expiry and download limit, and a revoke button. Stream through the app or hand out short-lived presigned URLs                 |
-| **Sign-in**             | Email + password with optional TOTP 2FA and recovery codes, password reset by email, session management. Or put it behind **Cloudflare Access**, or use both       |
+| **Sign-in**             | Email and password with optional authenticator or email verification, recovery codes, password reset, and session management. Also supports **Cloudflare Access**. |
 | **Roles**               | `admin`, `editor` and `viewer`, plus per-user grants scoped to a bucket or a folder prefix                                                                         |
 | **Audit trail**         | Every change is logged. The admin area also covers users, grants, SMTP settings and health                                                                         |
 | **Hardened by default** | Brute-force limits on login/2FA/reset, same-origin checks on every mutation, strict CSP on share pages, secrets encrypted at rest                                  |
@@ -305,7 +305,7 @@ Point your proxy at `127.0.0.1:8787`. `GET /healthz` returns 200 once the proces
 1. Open `https://files.example.com`. You'll see a **create administrator** screen.
 2. Enter your name, email, a password and the `SETUP_TOKEN` from your `.env`. After the first admin exists, this screen is gone for good.
 3. Go to **Admin → Email delivery**, select **Resend**, and enter a key with **Sending access** and a sender address on a domain verified in Resend. Enable email, save, and click **Send test**. Gmail and other SMTP services are also supported. Existing Brevo settings appear under **Other SMTP** until you switch providers. [Resend API keys](https://resend.com/api-keys)
-4. Turn on **2FA** under your account, then invite teammates from **Admin → Users** and give them roles and grants.
+4. Under **Account and security**, set up an authenticator app, email verification, or both. Email verification uses your account address and requires working email delivery. When both methods are enabled, choose one at sign-in. Save your recovery codes. Invite teammates from **Admin → Users** and give them roles and grants.
 
 > [!WARNING]
 > Set `SETUP_TOKEN`. Without it, whoever opens a fresh deployment first can claim the admin account.
@@ -431,7 +431,7 @@ Open <http://localhost:5173> and register the admin account. See [docs/local-dev
 | `pnpm test`                                                             | Server and frontend Vitest suites                             |
 | `pnpm --filter frontend test:watch` / `pnpm --filter server test:watch` | Run a Vitest suite in watch mode                              |
 | `pnpm lint` / `pnpm typecheck`                                          | Workspace Oxlint and TypeScript checks                        |
-| `pnpm lint:frontend`                                                    | Frontend ESLint rules, including React Hooks and Fast Refresh |
+| `pnpm lint:frontend`                                                    | Frontend Oxlint rules, including React Hooks and Fast Refresh |
 | `pnpm format` / `pnpm format:check`                                     | Write or check formatting with Oxfmt                          |
 | `pnpm check`                                                            | Run Oxlint, TypeScript, and both Vitest suites                |
 | `pnpm db:generate`                                                      | Create a migration after editing `server/src/db/schema.ts`    |

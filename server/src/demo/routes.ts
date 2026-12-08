@@ -136,6 +136,8 @@ demoRoutes.get("/me", (c) => {
     authMode: c.var.config.env.AUTH_MODE,
     hasPassword: true,
     twoFactorEnabled: false,
+    twoFactorMethods: [],
+    emailTwoFactorAvailable: false,
     recoveryCodesRemaining: 0,
     demo: true,
   });

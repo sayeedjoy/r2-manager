@@ -6,7 +6,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { TableVirtuoso, type TableComponents } from "react-virtuoso"
-import type { ObjectEntry } from "@r2-manager/shared"
+import type { BucketColor, ObjectEntry } from "@r2-manager/shared"
 import { baseName } from "@r2-manager/shared"
 import { Checkbox } from "@/components/ui/checkbox"
 import { actionGroups } from "./file-actions"
@@ -66,11 +66,18 @@ export interface FileTableProps {
   scrollParent: HTMLElement
   /** Called when the last rows come into view, to load the next part of a long folder. */
   onEndReached?: () => void
+  /** Colors an admin picked for folders in this bucket, by folder key (useFolderColors). */
+  folderColors?: Record<string, BucketColor>
 }
 
 type RowContext = Pick<
   FileTableProps,
-  "selected" | "onToggleSelect" | "onOpen" | "actions" | "properties"
+  | "selected"
+  | "onToggleSelect"
+  | "onOpen"
+  | "actions"
+  | "properties"
+  | "folderColors"
 >
 
 // Virtuoso remounts anything whose component identity changes, so these live at module level and read the
@@ -117,6 +124,7 @@ export function FileTable({
   density,
   scrollParent,
   onEndReached,
+  folderColors,
 }: FileTableProps) {
   const selectedCount = entries.filter((e) => selected.has(e.key)).length
   const allSelected = entries.length > 0 && selectedCount === entries.length
@@ -134,7 +142,14 @@ export function FileTable({
       <TableVirtuoso<ObjectEntry, RowContext>
         customScrollParent={scrollParent}
         data={entries}
-        context={{ selected, onToggleSelect, onOpen, actions, properties }}
+        context={{
+          selected,
+          onToggleSelect,
+          onOpen,
+          actions,
+          properties,
+          folderColors,
+        }}
         computeItemKey={(_, entry) => entry.key}
         increaseViewportBy={{ top: 400, bottom: 600 }}
         endReached={onEndReached}
@@ -276,7 +291,11 @@ function RowCells({ entry, ctx }: { entry: ObjectEntry; ctx: RowContext }) {
           onClick={() => ctx.onOpen(entry)}
           className="flex max-w-full items-center gap-2.5 rounded-sm text-left underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
         >
-          <FileKindIcon entry={entry} size="xs" />
+          <FileKindIcon
+            entry={entry}
+            size="xs"
+            folderColor={ctx.folderColors?.[entry.key]}
+          />
           <span className="truncate font-medium">{name}</span>
         </button>
       </TableCell>

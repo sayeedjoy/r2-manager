@@ -1,12 +1,16 @@
 import type {
+  AccountEmailCodeRequest,
   ApiErrorBody,
   AppSettings,
   AuthMode,
   AuthStatus,
   BucketAppearance,
   BucketsResponse,
+  DisableEmailTwoFactor,
+  FolderColorRequest,
   ListObjectsResponse,
   LoginResponse,
+  LoginVerifyRequest,
   ObjectMetadata,
   RecoveryCodesResponse,
   Role,
@@ -15,6 +19,7 @@ import type {
   SmtpSettings,
   TotpSetupResponse,
   TreeOperationResponse,
+  TwoFactorMethod,
   UpdateSmtpSettings,
   UserRecord,
 } from "@r2-manager/shared"
@@ -60,6 +65,8 @@ export interface Me {
   authMode: AuthMode
   hasPassword: boolean
   twoFactorEnabled: boolean
+  twoFactorMethods?: TwoFactorMethod[]
+  emailTwoFactorAvailable?: boolean
   recoveryCodesRemaining: number
   /** DEMO_MODE's shared visitor: an admin over sample data, whose every change the server refuses. */
   demo?: boolean
@@ -102,7 +109,11 @@ export const api = {
       method: "POST",
       body: json({ email, password }),
     }),
-  verifyLogin: (body: { code: string } | { recoveryCode: string }) =>
+  sendLoginEmailCode: () =>
+    request<{ resendAfterSeconds: number }>("/api/v1/auth/login/email-code", {
+      method: "POST",
+    }),
+  verifyLogin: (body: LoginVerifyRequest) =>
     request<{ ok: true }>("/api/v1/auth/login/verify", {
       method: "POST",
       body: json(body),
@@ -129,10 +140,25 @@ export const api = {
     }),
   startTotpSetup: () =>
     request<TotpSetupResponse>("/api/v1/account/2fa/setup", { method: "POST" }),
-  enableTotp: (code: string) =>
+  enableTotp: (code: string, emailCode?: string) =>
     request<RecoveryCodesResponse>("/api/v1/account/2fa/enable", {
       method: "POST",
-      body: json({ code }),
+      body: json({ code, emailCode }),
+    }),
+  sendAccountEmailCode: (body: AccountEmailCodeRequest) =>
+    request<{ resendAfterSeconds: number }>("/api/v1/account/2fa/email/code", {
+      method: "POST",
+      body: json(body),
+    }),
+  enableEmailTwoFactor: (emailCode: string) =>
+    request<RecoveryCodesResponse>("/api/v1/account/2fa/email/enable", {
+      method: "POST",
+      body: json({ emailCode }),
+    }),
+  disableEmailTwoFactor: (body: DisableEmailTwoFactor) =>
+    request<{ ok: true }>("/api/v1/account/2fa/email/disable", {
+      method: "POST",
+      body: json(body),
     }),
   disableTotp: (password: string, code: string) =>
     request<{ ok: true }>("/api/v1/account/2fa/disable", {
@@ -154,6 +180,10 @@ export const api = {
     request<{ ok: true }>("/api/v1/account/sessions/revoke-others", {
       method: "POST",
     }),
+  revokeAllSessions: () =>
+    request<{ ok: true }>("/api/v1/account/sessions/revoke-all", {
+      method: "POST",
+    }),
 
   listBuckets: () => request<BucketsResponse>("/api/v1/buckets"),
   setBucketAppearance: (bucket: string, appearance: BucketAppearance) =>
@@ -166,6 +196,11 @@ export const api = {
       `/api/v1/admin/buckets/${encodeURIComponent(bucket)}/appearance`,
       { method: "DELETE" }
     ),
+  setFolderColor: (body: FolderColorRequest) =>
+    request<FolderColorRequest>("/api/v1/admin/folders/color", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
 
   listObjects: (params: {
     bucket: string

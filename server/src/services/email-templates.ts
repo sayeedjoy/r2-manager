@@ -83,3 +83,23 @@ export function testEmail(to: string, appUrl: string): OutgoingMail {
     html: layout([note, appUrl]),
   };
 }
+
+export function twoFactorCodeEmail(
+  to: string,
+  code: string,
+  expiresMinutes: number,
+  login: boolean,
+): OutgoingMail {
+  const subject = login ? "Your R2 Manager sign-in code" : "Your R2 Manager security code";
+  const intro = login
+    ? "Use this code to finish signing in."
+    : "Use this code to confirm the change to your two-factor settings.";
+  const expiry = `This code works once and expires in ${expiresMinutes} minutes.`;
+  const footer = "If you didn't request this code, ignore this email.";
+  return {
+    to,
+    subject,
+    text: `${intro}\n\n${code}\n\n${expiry}\n\n${footer}\n`,
+    html: layout([intro, code, expiry], undefined, footer),
+  };
+}

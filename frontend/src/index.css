@@ -400,6 +400,19 @@
   }
 }
 
+/* FILE-01: an admin's custom icon color, set as --tint ("#rrggbb") on the element. Its lightness is clamped so any
+   pick stays readable: no lighter than 55% on the light page, no darker than 75% on the dark one. Browsers without
+   relative colors show it as picked. */
+@utility text-tint {
+  color: var(--tint);
+  @supports (color: oklch(from red l c h)) {
+    color: oklch(from var(--tint) min(l, 0.55) c h);
+    @variant dark {
+      color: oklch(from var(--tint) max(l, 0.75) c h);
+    }
+  }
+}
+
 /* Press feedback for custom tappable surfaces: 0.97 on a quick ease-out. */
 @utility press {
   transition: transform 120ms var(--ease-out);

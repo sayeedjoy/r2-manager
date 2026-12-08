@@ -1,4 +1,5 @@
 import type { ObjectEntry } from "@r2-manager/shared"
+import { useFolderColors } from "@/features/buckets/bucket-appearance"
 import { FileDndProvider } from "./file-dnd"
 import { FileGrid } from "./file-grid"
 import { FileTable, type FileTableProps } from "./file-table"
@@ -22,6 +23,7 @@ export default function ListingView({
   ...table
 }: ListingViewProps) {
   const { entries, selected } = table
+  const folderColors = useFolderColors(bucket)
 
   return (
     <FileDndProvider
@@ -32,7 +34,7 @@ export default function ListingView({
       onMoveInto={onMoveInto}
     >
       {view === "list" ? (
-        <FileTable {...table} />
+        <FileTable {...table} folderColors={folderColors} />
       ) : (
         <FileGrid
           bucket={bucket}
@@ -43,6 +45,7 @@ export default function ListingView({
           actions={table.actions}
           scrollParent={table.scrollParent}
           onEndReached={table.onEndReached}
+          folderColors={folderColors}
         />
       )}
     </FileDndProvider>

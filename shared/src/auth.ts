@@ -18,6 +18,14 @@ export const totpCodeSchema = z
   .string()
   .trim()
   .regex(/^\d{6}$/, "Enter the 6-digit code");
+export const emailCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{8}$/, "Enter the 8-digit email code");
+const currentPasswordSchema = z.string().min(1).max(PASSWORD_MAX_LENGTH);
+const recoveryCodeSchema = z.string().trim().min(1).max(64);
+const twoFactorMethodSchema = z.enum(["totp", "email"]);
+export type TwoFactorMethod = z.infer<typeof twoFactorMethodSchema>;
 
 export const authStatusSchema = z.object({
   authMode: z.enum(AUTH_MODES),
@@ -48,12 +56,16 @@ export const loginRequestSchema = z.object({
 
 export const loginVerifyRequestSchema = z.union([
   z.object({ code: totpCodeSchema }),
-  z.object({ recoveryCode: z.string().trim().min(1).max(64) }),
+  z.object({ emailCode: emailCodeSchema }),
+  z.object({ recoveryCode: recoveryCodeSchema }),
 ]);
+export type LoginVerifyRequest = z.infer<typeof loginVerifyRequestSchema>;
 
 export const loginResponseSchema = z.object({
   /** The password was right and the account has 2FA: POST /auth/login/verify next. */
   mfaRequired: z.boolean(),
+  methods: z.array(twoFactorMethodSchema).optional(),
+  recoveryAvailable: z.boolean().optional(),
 });
 export type LoginResponse = z.infer<typeof loginResponseSchema>;
 
@@ -75,7 +87,24 @@ export const totpSetupResponseSchema = z.object({
 });
 export type TotpSetupResponse = z.infer<typeof totpSetupResponseSchema>;
 
-export const totpEnableRequestSchema = z.object({ code: totpCodeSchema });
+export const totpEnableRequestSchema = z.object({
+  code: totpCodeSchema,
+  emailCode: emailCodeSchema.optional(),
+});
+
+export const accountEmailCodeRequestSchema = z.object({
+  purpose: z.enum(["enable", "disable", "authenticator"]),
+  password: currentPasswordSchema,
+  authenticatorCode: totpCodeSchema.optional(),
+});
+export type AccountEmailCodeRequest = z.infer<typeof accountEmailCodeRequestSchema>;
+export const enableEmailTwoFactorSchema = z.object({ emailCode: emailCodeSchema });
+export const disableEmailTwoFactorSchema = z.union([
+  enableEmailTwoFactorSchema,
+  z.object({ password: currentPasswordSchema, authenticatorCode: totpCodeSchema }),
+  z.object({ password: currentPasswordSchema, recoveryCode: recoveryCodeSchema }),
+]);
+export type DisableEmailTwoFactor = z.infer<typeof disableEmailTwoFactorSchema>;
 
 export const totpDisableRequestSchema = z.object({
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),

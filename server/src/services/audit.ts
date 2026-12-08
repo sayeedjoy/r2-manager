@@ -13,7 +13,10 @@ export interface AuditEventInput {
 }
 
 /** ADMIN-01: records every mutation. Never pass passwords, tokens, or file contents in `details`. */
-export async function recordAudit(db: Database, event: AuditEventInput): Promise<void> {
+export async function recordAudit(
+  db: Pick<Database, "insert">,
+  event: AuditEventInput,
+): Promise<void> {
   await db.insert(auditEvents).values({
     actorId: event.actorId,
     action: event.action,

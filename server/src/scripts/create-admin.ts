@@ -76,6 +76,7 @@ async function main() {
         totpPendingSecret: null,
         totpEnabledAt: null,
         totpLastStep: null,
+        emailTwoFactorEnabledAt: null,
         recoveryCodeHashes: [],
       }
     : {};

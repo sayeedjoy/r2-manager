@@ -1,7 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Pencil } from "lucide-react"
 import {
-  BUCKET_COLORS,
   BUCKET_ICONS,
   DEFAULT_BUCKET_APPEARANCE,
   type BucketAppearance,
@@ -19,8 +17,8 @@ import {
 import { api } from "@/lib/api"
 import { notifyError } from "@/lib/notify"
 import { cn } from "@/lib/utils"
+import { ColorSwatches, EditableIconTile } from "./appearance-controls"
 import {
-  BUCKET_COLOR_SWATCH,
   BUCKET_ICON_COMPONENTS,
   useBucketAppearance,
 } from "./bucket-appearance"
@@ -74,20 +72,10 @@ export function BucketAppearancePicker({ bucket }: { bucket: string }) {
     <Popover>
       <PopoverTrigger
         render={
-          <button
-            type="button"
-            aria-label={`Change ${bucket}'s icon and color`}
-            className="group/appearance relative grid size-11 shrink-0 place-items-center rounded-full bg-card ring-1 ring-border transition-colors duration-150 outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid [&_svg]:size-5"
-          />
+          <EditableIconTile aria-label={`Change ${bucket}'s icon and color`} />
         }
       >
         <BucketIcon bucket={bucket} className="text-ink-2" />
-        <span
-          aria-hidden
-          className="absolute -right-0.5 -bottom-0.5 grid size-4.5 place-items-center rounded-full bg-background text-muted-foreground opacity-0 ring-1 ring-border transition-opacity duration-150 group-hover/appearance:opacity-100 group-focus-visible/appearance:opacity-100 pointer-coarse:opacity-100 [&_svg]:size-2.5!"
-        >
-          <Pencil />
-        </span>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(18rem,calc(100vw-2rem))]">
         <PopoverHeader>
@@ -124,38 +112,11 @@ export function BucketAppearancePicker({ bucket }: { bucket: string }) {
             )
           })}
         </div>
-        <div
-          role="radiogroup"
-          aria-label="Color"
-          className="flex flex-wrap gap-1 pt-1"
-        >
-          {BUCKET_COLORS.map((color) => {
-            const checked = current.color === color
-            return (
-              <button
-                key={color}
-                type="button"
-                role="radio"
-                aria-checked={checked}
-                aria-label={label(color)}
-                title={label(color)}
-                onClick={() => save.mutate({ ...current, color })}
-                className={cn(
-                  "grid size-6.5 place-items-center rounded-full ring-offset-2 ring-offset-popover transition-shadow duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
-                  checked ? "ring-2 ring-foreground" : "ring-1 ring-border"
-                )}
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "size-4.5 rounded-full",
-                    BUCKET_COLOR_SWATCH[color]
-                  )}
-                />
-              </button>
-            )
-          })}
-        </div>
+        <ColorSwatches
+          value={current.color}
+          onChange={(color) => save.mutate({ ...current, color })}
+          className="pt-1"
+        />
         <div className="flex items-center justify-between gap-2 pt-1">
           <span className="text-xs text-muted-foreground">
             Changes save as you pick.

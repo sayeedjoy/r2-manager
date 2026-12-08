@@ -156,8 +156,21 @@ export async function deleteExpiredResetTokens(db: Database): Promise<number> {
   return deleted.length;
 }
 
-export function isTwoFactorEnabled(user: Pick<UserRow, "totpSecret" | "totpEnabledAt">): boolean {
+export function isTotpEnabled(user: Pick<UserRow, "totpSecret" | "totpEnabledAt">): boolean {
   return !!user.totpSecret && !!user.totpEnabledAt;
+}
+
+type FactorUser = Pick<UserRow, "totpSecret" | "totpEnabledAt" | "emailTwoFactorEnabledAt">;
+
+export function twoFactorMethods(user: FactorUser): ("totp" | "email")[] {
+  const methods: ("totp" | "email")[] = [];
+  if (isTotpEnabled(user)) methods.push("totp");
+  if (user.emailTwoFactorEnabledAt) methods.push("email");
+  return methods;
+}
+
+export function isTwoFactorEnabled(user: FactorUser): boolean {
+  return isTotpEnabled(user) || !!user.emailTwoFactorEnabledAt;
 }
 
 /**
@@ -165,7 +178,7 @@ export function isTwoFactorEnabled(user: Pick<UserRow, "totpSecret" | "totpEnabl
  * the UPDATE only succeeds if no other request has used this step (or a later one) in the meantime.
  */
 export async function verifyUserTotp(
-  db: Database,
+  db: Pick<Database, "update">,
   config: AppConfig,
   user: UserRow,
   code: string,
@@ -187,7 +200,7 @@ export async function verifyUserTotp(
 
 /** Spends one recovery code. Atomic, so a code can't be used twice by racing requests. */
 export async function consumeRecoveryCode(
-  db: Database,
+  db: Pick<Database, "update">,
   userId: string,
   code: string,
 ): Promise<boolean> {
