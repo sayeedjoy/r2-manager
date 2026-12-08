@@ -20,6 +20,8 @@ Every measured attempt from the performance pass ([spec](docs/specs/performance.
 
 **Where the remaining 223.66 kB goes** (decoded from the source map, minified bytes): react-dom 202 KB (29.5%), @base-ui/react 173 KB (25.2%), the app's ui components 52 KB, react-router 39 KB, @tanstack/query-core 32 KB, `cn`/tailwind-merge 25 KB, date-fns 21 KB, lucide-react 20 KB. Nearly all of this is the framework that the file browser needs on its first render.
 
+**After the beUI move (2026-12-08):** 223.66 → **253.90 kB** at `0a20d95`, and **254.77 kB** with the admin Settings and Health revamp and email two-factor on top. The new weight is mostly motion's slim runtime: motion-dom 59 KB and framer-motion 20 KB minified (about 25 kB gzipped), pulled in by beUI components on the first screen (buttons, tooltips, menus, selects) even though `<LazyMotion>` loads their animation features after the first render. The R1.2 budget moved from 230 to 260 kB to cover it. Keeping motion off the first screen, and replacing date-fns formatting (21 KB) with `Intl`, are the follow-ups that would bring it back under 230.
+
 ## Dokploy delivery (T6)
 
 Verified with `curl` against the Node entry in demo mode:

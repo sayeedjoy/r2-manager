@@ -4,7 +4,7 @@ Spec: [docs/specs/performance.md](../docs/specs/performance.md) · Plan: [tasks/
 
 > **Status, 2026-12-07:**
 >
-> - T1–T6 are committed on `perf/pass-1`. The first-load budget is now 230 KB (you chose option (a)); the current first load is 224 KB.
+> - T1–T6 are committed on `perf/pass-1`. The first-load budget is now 230 KB (you chose option (a)); the current first load is 224 KB. On 2026-12-08 the budget moved to 260 KB after the beUI move brought the first load to 254.77 KB (see PERF.md).
 > - Still open from Phase 0–1:
 >   - T2's migration hasn't been applied to a real Postgres (Docker isn't running).
 >   - CI's format step fails until the whole repo is formatted with oxfmt (263 of 272 files aren't yet).

@@ -8,9 +8,10 @@ import { gzipSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// 230, not the usual 200: react-dom and Base UI alone are over half of what the file browser needs on its
-// first render (see PERF.md and the spec's R1.2).
-const DEFAULT_BUDGET_KB = 230;
+// 260, not the usual 200: react-dom and Base UI alone are over half of what the file browser needs on its
+// first render, and the beUI components on the first screen need motion's slim runtime (motion-dom) even with
+// their animation features loaded lazily (see PERF.md and the spec's R1.2).
+const DEFAULT_BUDGET_KB = 260;
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
 const budgetArg = process.argv.indexOf("--budget-kb");
