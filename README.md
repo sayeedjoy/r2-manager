@@ -1,7 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/r2-manager-lockup-white.svg" />
-    <img src="brand/logo/r2-manager-lockup.svg" alt="R2 Manager" width="260" />
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/r2-manager-lockup-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="brand/logo/r2-manager-lockup.svg" />
+    <img src="brand/logo/r2-manager-lockup-auto.svg" alt="R2 Manager" width="260" />
   </picture>
 </p>
 
