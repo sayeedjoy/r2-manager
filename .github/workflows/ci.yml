@@ -1,0 +1,44 @@
+name: CI
+
+# R0.2: every push and pull request is linted, typechecked, tested, built and held to the first-load
+# JavaScript budget (R1.2). Nothing here deploys.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # The pnpm version comes from package.json's packageManager field. Third-party, so pinned to the
+      # commit behind v4: a tag can be moved to different code, a commit can't.
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint, typecheck and test
+        run: pnpm check
+
+      - name: Formatting
+        run: pnpm format:check
+
+      - name: Build
+        run: pnpm build
+
+      - name: First-load JavaScript budget
+        run: pnpm --filter frontend check:size

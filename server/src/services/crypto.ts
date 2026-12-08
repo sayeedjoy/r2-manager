@@ -58,16 +58,26 @@ export function encryptSecret(plaintext: string, sessionSecret: string): string 
   const cipher = createCipheriv("aes-256-gcm", secretBoxKey(sessionSecret), iv);
   const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
-  return ["v1", iv, ciphertext, tag].map((part) => (typeof part === "string" ? part : part.toString("base64url"))).join(":");
+  return ["v1", iv, ciphertext, tag]
+    .map((part) => (typeof part === "string" ? part : part.toString("base64url")))
+    .join(":");
 }
 
 /** Reverses encryptSecret(). Throws if the value was tampered with or SESSION_SECRET changed. */
 export function decryptSecret(stored: string, sessionSecret: string): string {
   const [version, ivPart, ctPart, tagPart] = stored.split(":");
-  if (version !== "v1" || !ivPart || ctPart === undefined || !tagPart) throw new Error("Unrecognized secret format");
-  const decipher = createDecipheriv("aes-256-gcm", secretBoxKey(sessionSecret), Buffer.from(ivPart, "base64url"));
+  if (version !== "v1" || !ivPart || ctPart === undefined || !tagPart)
+    throw new Error("Unrecognized secret format");
+  const decipher = createDecipheriv(
+    "aes-256-gcm",
+    secretBoxKey(sessionSecret),
+    Buffer.from(ivPart, "base64url"),
+  );
   decipher.setAuthTag(Buffer.from(tagPart, "base64url"));
-  return Buffer.concat([decipher.update(Buffer.from(ctPart, "base64url")), decipher.final()]).toString("utf8");
+  return Buffer.concat([
+    decipher.update(Buffer.from(ctPart, "base64url")),
+    decipher.final(),
+  ]).toString("utf8");
 }
 
 const secretBoxKeys = new Map<string, Buffer>();

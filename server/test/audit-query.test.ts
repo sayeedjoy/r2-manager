@@ -8,7 +8,9 @@ describe("auditQuerySchema", () => {
   });
 
   it("coerces query-string numbers and trims the search", () => {
-    expect(auditQuerySchema.parse({ limit: "50", offset: "100", outcome: "failure", q: "  upload " })).toEqual({
+    expect(
+      auditQuerySchema.parse({ limit: "50", offset: "100", outcome: "failure", q: "  upload " }),
+    ).toEqual({
       limit: 50,
       offset: 100,
       outcome: "failure",

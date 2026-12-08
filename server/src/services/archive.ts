@@ -1,9 +1,5 @@
 import JSZip from "jszip";
-import {
-  AppError,
-  MAX_IN_MEMORY_ZIP_BYTES,
-  baseName,
-} from "@r2-manager/shared";
+import { AppError, MAX_IN_MEMORY_ZIP_BYTES, baseName } from "@r2-manager/shared";
 import type { Storage } from "../storage/storage";
 
 /**

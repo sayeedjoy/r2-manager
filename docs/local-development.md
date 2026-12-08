@@ -2,11 +2,11 @@
 
 [docker-compose.yml](../docker-compose.yml) runs the app's dependencies:
 
-| Service | Purpose | Host port |
-| --- | --- | --- |
-| `postgres` | App database | 5433 (`POSTGRES_PORT`) |
-| `seaweedfs` | S3-compatible stand-in for R2 | 8333 S3 API (`S3_PORT`), 8888 filer web UI (`FILER_PORT`) |
-| `seaweedfs-init` | One-shot: creates the `r2-manager-dev` bucket | none |
+| Service          | Purpose                                       | Host port                                                 |
+| ---------------- | --------------------------------------------- | --------------------------------------------------------- |
+| `postgres`       | App database                                  | 5433 (`POSTGRES_PORT`)                                    |
+| `seaweedfs`      | S3-compatible stand-in for R2                 | 8333 S3 API (`S3_PORT`), 8888 filer web UI (`FILER_PORT`) |
+| `seaweedfs-init` | One-shot: creates the `r2-manager-dev` bucket | none                                                      |
 
 The app runs on your machine with `pnpm dev`, so you keep hot reload. The server talks to SeaweedFS through the same S3 API it uses for R2 in production.
 
@@ -54,7 +54,7 @@ The storage is SeaweedFS rather than MinIO because MinIO stopped publishing comm
    pnpm dev
    ```
 
-5. Optional: to try password reset emails and invites, set up SMTP under Admin > Email delivery (Gmail with an app password, or Brevo with an SMTP key) and use "Send test email".
+5. To try password reset emails and invites, configure Resend with an API key or a Gmail app password under **Admin → Email delivery** and click **Send test**.
 
 ## Day to day
 

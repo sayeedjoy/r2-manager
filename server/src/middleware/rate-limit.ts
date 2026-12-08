@@ -16,7 +16,11 @@ export interface RateLimitResult {
  * project-structure.md). Uses an upsert + conditional reset so concurrent
  * requests in the same window still count correctly.
  */
-export async function checkRateLimit(db: Database, key: string, opts: RateLimitOptions): Promise<RateLimitResult> {
+export async function checkRateLimit(
+  db: Database,
+  key: string,
+  opts: RateLimitOptions,
+): Promise<RateLimitResult> {
   const rows = await db.execute<{ count: number }>(sql`
     INSERT INTO rate_limits (key, count, window_start)
     VALUES (${key}, 1, now())
@@ -39,7 +43,11 @@ export async function checkRateLimit(db: Database, key: string, opts: RateLimitO
 }
 
 /** Read-only: whether `key` has already used up its window, without counting this call. */
-export async function isRateLimited(db: Database, key: string, opts: RateLimitOptions): Promise<boolean> {
+export async function isRateLimited(
+  db: Database,
+  key: string,
+  opts: RateLimitOptions,
+): Promise<boolean> {
   const rows = await db.execute<{ count: number }>(sql`
     SELECT count FROM rate_limits
     WHERE key = ${key}

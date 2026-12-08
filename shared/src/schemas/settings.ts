@@ -35,18 +35,13 @@ export const upsertUserSchema = z.object({
 
 export const appSettingsSchema = z.object({
   maxUploadSizeBytes: z.number().int().positive(),
-  allowedUploadTypes: z
-    .array(z.string().trim().min(1).max(255))
-    .max(100)
-    .nullable(),
+  allowedUploadTypes: z.array(z.string().trim().min(1).max(255)).max(100).nullable(),
   maxPreviewSizeBytes: z.number().int().positive(),
   maxEditorSizeBytes: z.number().int().positive(),
-  maxBulkDownloadBytes: z
-    .number()
-    .int()
-    .positive()
-    .max(MAX_IN_MEMORY_ZIP_BYTES),
+  maxBulkDownloadBytes: z.number().int().positive().max(MAX_IN_MEMORY_ZIP_BYTES),
   defaultShareExpiryHours: z.number().int().positive().nullable(),
   defaultShareMaxDownloads: z.number().int().positive().nullable(),
+  /** R6.1: days of audit events the cron keeps. 0 keeps them forever. */
+  auditRetentionDays: z.number().int().min(0).max(36500),
 });
 export type AppSettings = z.infer<typeof appSettingsSchema>;

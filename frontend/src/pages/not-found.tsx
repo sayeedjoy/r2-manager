@@ -1,21 +1,16 @@
-import { Link } from "react-router-dom";
-import { FileQuestion } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { useNavigate } from "react-router-dom"
+import { NotFoundGlitch } from "@/components/motion/not-found/glitch"
 
 export function NotFoundPage() {
+  const navigate = useNavigate()
   return (
-    <Empty>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <FileQuestion />
-        </EmptyMedia>
-        <EmptyTitle>Page not found</EmptyTitle>
-        <EmptyDescription>This address doesn't match anything in R2 Manager.</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button render={<Link to="/" />}>Go to your files</Button>
-      </EmptyContent>
-    </Empty>
-  );
+    <NotFoundGlitch
+      title="Page not found"
+      description="This address doesn't match anything in R2 Manager."
+      homeHref="/"
+      homeLabel="Go to your files"
+      hideBrowse
+      onNavigate={(href) => navigate(href)}
+    />
+  )
 }

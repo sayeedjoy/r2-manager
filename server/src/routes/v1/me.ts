@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import { eq } from "drizzle-orm";
 import type { HonoEnv } from "../../types";
 import { users } from "../../db/schema";
-import { isTwoFactorEnabled } from "../../services/auth";
+import { twoFactorMethods } from "../../services/auth";
+import { isMailConfigured } from "../../services/mailer";
 
 const app = new Hono<HonoEnv>();
 
@@ -15,6 +16,7 @@ const app = new Hono<HonoEnv>();
 app.get("/", async (c) => {
   const { id, identity, displayName, role } = c.get("user");
   const record = await c.var.db.query.users.findFirst({ where: eq(users.id, id) });
+  const methods = record ? twoFactorMethods(record) : [];
   return c.json({
     id,
     identity,
@@ -22,7 +24,9 @@ app.get("/", async (c) => {
     role,
     authMode: c.get("config").env.AUTH_MODE,
     hasPassword: !!record?.passwordHash,
-    twoFactorEnabled: record ? isTwoFactorEnabled(record) : false,
+    twoFactorEnabled: methods.length > 0,
+    twoFactorMethods: methods,
+    emailTwoFactorAvailable: !!record?.passwordHash && (await isMailConfigured(c.var.db)),
     recoveryCodesRemaining: record?.recoveryCodeHashes.length ?? 0,
   });
 });

@@ -77,14 +77,22 @@ function salesCsv(): string {
       const product = PRODUCTS[(m + r) % PRODUCTS.length]!;
       const units = 40 + ((m * 37 + r * 91) % 160);
       const price = [19, 49, 129, 499][(m + r) % 4]!;
-      rows.push(`2026-${String(m).padStart(2, "0")},${region},${product},${units},${units * price}`);
+      rows.push(
+        `2026-${String(m).padStart(2, "0")},${region},${product},${units},${units * price}`,
+      );
     });
   }
   return rows.join("\n") + "\n";
 }
 
 function eventsJsonl(): string {
-  const kinds = ["object.upload", "object.download", "share.create", "object.rename", "folder.create"];
+  const kinds = [
+    "object.upload",
+    "object.download",
+    "share.create",
+    "object.rename",
+    "folder.create",
+  ];
   const lines: string[] = [];
   for (let i = 0; i < 25; i++) {
     lines.push(
@@ -163,7 +171,10 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" 
 function barChartSvg(): string {
   const values = [42, 58, 51, 73, 66, 88, 94, 81, 102];
   const bars = values
-    .map((v, i) => `  <rect x="${30 + i * 40}" y="${220 - v * 1.8}" width="26" height="${v * 1.8}" rx="4" fill="#3b82f6"/>`)
+    .map(
+      (v, i) =>
+        `  <rect x="${30 + i * 40}" y="${220 - v * 1.8}" width="26" height="${v * 1.8}" rx="4" fill="#3b82f6"/>`,
+    )
     .join("\n");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="800" height="520">
   <rect width="400" height="260" fill="#f8fafc"/>
@@ -277,19 +288,54 @@ function logFiles(): DemoFile[] {
       const n = (i * 12 + j) % messages.length;
       return `${date}T${String(8 + j).padStart(2, "0")}:${String((i * 13 + j * 7) % 60).padStart(2, "0")}:00Z ${levels[n]} ${messages[n]}`;
     }).join("\n");
-    return { key: `logs/app-${date}.log`, contentType: "text/plain; charset=utf-8", body: text(body + "\n"), ageDays: i };
+    return {
+      key: `logs/app-${date}.log`,
+      contentType: "text/plain; charset=utf-8",
+      body: text(body + "\n"),
+      ageDays: i,
+    };
   });
 }
 
 /** Builds the demo bucket's contents. Called once at startup; every configured bucket shares the same set. */
 export function demoFiles(): DemoFile[] {
   return [
-    { key: "README.md", contentType: "text/markdown; charset=utf-8", body: text(README), ageDays: 0 },
-    { key: "documents/getting-started.md", contentType: "text/markdown; charset=utf-8", body: text(GETTING_STARTED), ageDays: 3 },
-    { key: "documents/release-notes.txt", contentType: "text/plain; charset=utf-8", body: text(RELEASE_NOTES), ageDays: 12 },
-    { key: "documents/overview.pdf", contentType: "application/pdf", body: text(samplePdf()), ageDays: 40 },
-    { key: "data/sales-2026.csv", contentType: "text/csv; charset=utf-8", body: text(salesCsv()), ageDays: 5 },
-    { key: "data/events.jsonl", contentType: "application/x-ndjson", body: text(eventsJsonl()), ageDays: 1 },
+    {
+      key: "README.md",
+      contentType: "text/markdown; charset=utf-8",
+      body: text(README),
+      ageDays: 0,
+    },
+    {
+      key: "documents/getting-started.md",
+      contentType: "text/markdown; charset=utf-8",
+      body: text(GETTING_STARTED),
+      ageDays: 3,
+    },
+    {
+      key: "documents/release-notes.txt",
+      contentType: "text/plain; charset=utf-8",
+      body: text(RELEASE_NOTES),
+      ageDays: 12,
+    },
+    {
+      key: "documents/overview.pdf",
+      contentType: "application/pdf",
+      body: text(samplePdf()),
+      ageDays: 40,
+    },
+    {
+      key: "data/sales-2026.csv",
+      contentType: "text/csv; charset=utf-8",
+      body: text(salesCsv()),
+      ageDays: 5,
+    },
+    {
+      key: "data/events.jsonl",
+      contentType: "application/x-ndjson",
+      body: text(eventsJsonl()),
+      ageDays: 1,
+    },
     {
       key: "data/app-config.json",
       contentType: "application/json",
@@ -298,12 +344,43 @@ export function demoFiles(): DemoFile[] {
       customMetadata: { owner: "platform-team", environment: "demo" },
     },
     { key: "images/logo.svg", contentType: "image/svg+xml", body: text(LOGO_SVG), ageDays: 90 },
-    { key: "images/uploads-chart.svg", contentType: "image/svg+xml", body: text(barChartSvg()), ageDays: 8 },
-    { key: "images/gradient.png", contentType: "image/png", body: gradientPng(320, 200), ageDays: 60, customMetadata: { generated: "true" } },
-    { key: "code/app.ts", contentType: "text/plain; charset=utf-8", body: text(APP_TS), ageDays: 15 },
-    { key: "code/styles.css", contentType: "text/css; charset=utf-8", body: text(STYLES_CSS), ageDays: 15 },
-    { key: "code/settings.yaml", contentType: "text/plain; charset=utf-8", body: text(SETTINGS_YAML), ageDays: 25 },
-    { key: "archive/", contentType: "application/x-directory", body: new Uint8Array(), ageDays: 120 },
+    {
+      key: "images/uploads-chart.svg",
+      contentType: "image/svg+xml",
+      body: text(barChartSvg()),
+      ageDays: 8,
+    },
+    {
+      key: "images/gradient.png",
+      contentType: "image/png",
+      body: gradientPng(320, 200),
+      ageDays: 60,
+      customMetadata: { generated: "true" },
+    },
+    {
+      key: "code/app.ts",
+      contentType: "text/plain; charset=utf-8",
+      body: text(APP_TS),
+      ageDays: 15,
+    },
+    {
+      key: "code/styles.css",
+      contentType: "text/css; charset=utf-8",
+      body: text(STYLES_CSS),
+      ageDays: 15,
+    },
+    {
+      key: "code/settings.yaml",
+      contentType: "text/plain; charset=utf-8",
+      body: text(SETTINGS_YAML),
+      ageDays: 25,
+    },
+    {
+      key: "archive/",
+      contentType: "application/x-directory",
+      body: new Uint8Array(),
+      ageDays: 120,
+    },
     ...logFiles(),
   ];
 }

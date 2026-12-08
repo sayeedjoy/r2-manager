@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { ZodError } from "zod";
 import { AppError, InvalidKeyError } from "@r2-manager/shared";
@@ -28,21 +29,29 @@ import auth from "./routes/v1/auth";
 import account from "./routes/v1/account";
 import shareGateway from "./share-gateway/routes";
 import { DemoStorage } from "./demo/storage";
-import { demoAuthRoutes, demoReadOnly, demoRoutes, demoVisitor, unavailableDatabase } from "./demo/routes";
+import { afterResponseRunner, type WaitUntil } from "./services/after-response";
+import {
+  demoAuthRoutes,
+  demoReadOnly,
+  demoRoutes,
+  demoVisitor,
+  unavailableDatabase,
+} from "./demo/routes";
 import { demoAdminRoutes } from "./demo/admin";
 
 export interface CreateAppOptions {
   config: AppConfig;
   db?: Database;
   storage?: Storage;
+  /** R5.4: Vercel's waitUntil, so work queued with runAfterResponse finishes after the response. Node leaves it unset. */
+  waitUntil?: WaitUntil;
 }
 
 export function createApp(opts: CreateAppOptions) {
   const app = new Hono<HonoEnv>();
   const demo = opts.config.demo;
 
-  const db =
-    opts.db ?? (demo ? unavailableDatabase() : createDb(opts.config.env));
+  const db = opts.db ?? (demo ? unavailableDatabase() : createDb(opts.config.env));
   const storage =
     opts.storage ??
     (demo
@@ -59,6 +68,7 @@ export function createApp(opts: CreateAppOptions) {
     c.set("config", opts.config);
     c.set("db", db);
     c.set("storage", storage);
+    c.set("runAfterResponse", afterResponseRunner(c.get("correlationId"), opts.waitUntil));
     await next();
   });
   app.use("*", securityHeaders(opts.config.env.NODE_ENV === "production"));
@@ -67,6 +77,16 @@ export function createApp(opts: CreateAppOptions) {
     cors({
       origin: opts.config.env.APP_BASE_URL,
       credentials: true,
+    }),
+  );
+  // Public sign-in and account recovery only accept small JSON payloads.
+  app.use(
+    "/api/v1/auth/*",
+    bodyLimit({
+      maxSize: 16 * 1024,
+      onError: () => {
+        throw new AppError("PAYLOAD_TOO_LARGE", "Authentication request exceeds 16 KiB");
+      },
     }),
   );
 
@@ -121,11 +141,7 @@ export function createApp(opts: CreateAppOptions) {
       return c.json(err.toBody(correlationIdValue), err.status as any);
     }
     if (err instanceof ZodError) {
-      const appErr = new AppError(
-        "VALIDATION_ERROR",
-        "Invalid request",
-        err.flatten(),
-      );
+      const appErr = new AppError("VALIDATION_ERROR", "Invalid request", err.flatten());
       return c.json(appErr.toBody(correlationIdValue), 400);
     }
     // Services normalize user-supplied keys with shared/keys.ts. Its messages ("Key must not contain '..'") are safe

@@ -58,7 +58,14 @@ describe("DemoStorage", () => {
 
   it("lists the top level as folders plus loose files", async () => {
     const result = await storage.list("b", "", { limit: 100, delimiter: "/" });
-    expect(result.commonPrefixes).toEqual(["archive/", "code/", "data/", "documents/", "images/", "logs/"]);
+    expect(result.commonPrefixes).toEqual([
+      "archive/",
+      "code/",
+      "data/",
+      "documents/",
+      "images/",
+      "logs/",
+    ]);
     expect(result.objects.map((o) => o.key)).toEqual(["README.md"]);
     expect(result.truncated).toBe(false);
   });
@@ -67,7 +74,11 @@ describe("DemoStorage", () => {
     const first = await storage.list("b", "logs/", { limit: 20, delimiter: "/" });
     expect(first.objects).toHaveLength(20);
     expect(first.truncated).toBe(true);
-    const second = await storage.list("b", "logs/", { limit: 20, delimiter: "/", cursor: first.cursor! });
+    const second = await storage.list("b", "logs/", {
+      limit: 20,
+      delimiter: "/",
+      cursor: first.cursor!,
+    });
     expect(second.objects).toHaveLength(10);
     expect(second.cursor).toBeNull();
     expect(new Set([...first.objects, ...second.objects].map((o) => o.key)).size).toBe(30);
@@ -101,7 +112,9 @@ describe("DEMO_MODE app", () => {
     });
 
   it("publishes the demo account and keeps registration closed", async () => {
-    const status = await (await anonymousGet("/api/v1/auth/status")).json();
+    const response = await anonymousGet("/api/v1/auth/status");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    const status = await response.json();
     expect(status).toMatchObject({
       demo: true,
       setupRequired: false,
@@ -110,8 +123,19 @@ describe("DEMO_MODE app", () => {
     });
   });
 
+  it("rejects authentication requests above the body limit", async () => {
+    const response = await post("/api/v1/auth/login", { ...DEMO_LOGIN, extra: "x".repeat(16384) });
+    expect(response.status).toBe(413);
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(await response.json()).toMatchObject({ error: { code: "PAYLOAD_TOO_LARGE" } });
+  });
+
   it("asks for the demo sign-in before showing anything", async () => {
-    for (const path of ["/api/v1/me", "/api/v1/buckets", "/api/v1/objects?bucket=demo-bucket&prefix="]) {
+    for (const path of [
+      "/api/v1/me",
+      "/api/v1/buckets",
+      "/api/v1/objects?bucket=demo-bucket&prefix=",
+    ]) {
       expect((await anonymousGet(path)).status, path).toBe(401);
     }
   });
@@ -144,36 +168,55 @@ describe("DEMO_MODE app", () => {
 
   it("uses a __Host- cookie over https", async () => {
     resetConfigForTests();
-    const config = loadConfig({ ...demoEnv, NODE_ENV: "production", APP_BASE_URL: "https://demo.example.com" });
-    const login = await createApp({ config }).request("https://demo.example.com/api/v1/auth/login", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(DEMO_LOGIN),
+    const config = loadConfig({
+      ...demoEnv,
+      NODE_ENV: "production",
+      APP_BASE_URL: "https://demo.example.com",
     });
+    const login = await createApp({ config }).request(
+      "https://demo.example.com/api/v1/auth/login",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(DEMO_LOGIN),
+      },
+    );
     expect(login.headers.get("set-cookie")).toMatch(/^__Host-r2m_demo=demo;.*Secure/i);
   });
 
   it("browses and downloads the sample files without a database", async () => {
-    expect(await (await get("/api/v1/buckets")).json()).toEqual({ buckets: ["demo-bucket"] });
+    expect(await (await get("/api/v1/buckets")).json()).toEqual({
+      buckets: ["demo-bucket"],
+      appearance: {},
+      folderColors: {},
+    });
 
     const listing = await (await get("/api/v1/objects?bucket=demo-bucket&prefix=data/")).json();
     expect(listing.entries.map((e: { key: string }) => e.key)).toContain("data/sales-2026.csv");
 
-    const content = await get("/api/v1/objects/content?bucket=demo-bucket&key=README.md", { range: "bytes=0-8" });
+    const content = await get("/api/v1/objects/content?bucket=demo-bucket&key=README.md", {
+      range: "bytes=0-8",
+    });
     expect(content.status).toBe(206);
     expect(await content.text()).toBe("# Welcome");
 
-    const metadata = await (await get("/api/v1/metadata?bucket=demo-bucket&key=data/app-config.json")).json();
+    const metadata = await (
+      await get("/api/v1/metadata?bucket=demo-bucket&key=data/app-config.json")
+    ).json();
     expect(metadata.customMetadata).toEqual({ owner: "platform-team", environment: "demo" });
 
-    expect(await (await get("/api/v1/shares?bucket=demo-bucket&key=README.md")).json()).toEqual({ shares: [] });
+    expect(await (await get("/api/v1/shares?bucket=demo-bucket&key=README.md")).json()).toEqual({
+      shares: [],
+    });
   });
 
   it("rejects unsatisfiable byte ranges", async () => {
     const metadata = await (await get("/api/v1/metadata?bucket=demo-bucket&key=README.md")).json();
 
     for (const range of [`bytes=${metadata.size}-`, "bytes=8-0"]) {
-      const response = await get("/api/v1/objects/content?bucket=demo-bucket&key=README.md", { range });
+      const response = await get("/api/v1/objects/content?bucket=demo-bucket&key=README.md", {
+        range,
+      });
       expect(response.status, range).toBe(416);
       expect(response.headers.get("content-range"), range).toBe(`bytes */${metadata.size}`);
       expect(await response.text(), range).toBe("");
@@ -185,7 +228,10 @@ describe("DEMO_MODE app", () => {
       ["/api/v1/objects/rename", { bucket: "demo-bucket", key: "README.md", newName: "x.md" }],
       ["/api/v1/objects/delete", { bucket: "demo-bucket", keys: ["README.md"] }],
       ["/api/v1/uploads", { bucket: "demo-bucket", key: "x.bin", size: 1 }],
-      ["/api/v1/auth/setup", { displayName: "x", email: "a@example.com", password: "a-long-password" }],
+      [
+        "/api/v1/auth/setup",
+        { displayName: "x", email: "a@example.com", password: "a-long-password" },
+      ],
       ["/api/v1/auth/password/forgot", { email: "demo@example.com" }],
       ["/api/v1/auth/password/reset", { token: "x", password: "a-long-password" }],
     ] as const) {
@@ -203,16 +249,32 @@ describe("DEMO_MODE app", () => {
     expect(users.map((u: { id: string }) => u.id)).toContain(me.id);
 
     expect(await (await get("/api/v1/admin/settings")).json()).toHaveProperty("maxUploadSizeBytes");
-    expect(await (await get("/api/v1/admin/smtp")).json()).toMatchObject({ enabled: true, passwordSet: true });
+    expect(await (await get("/api/v1/admin/smtp")).json()).toMatchObject({
+      enabled: true,
+      provider: "resend",
+      passwordSet: false,
+      apiKeySet: true,
+    });
     expect(await (await get("/api/v1/admin/health")).json()).toMatchObject({
       checks: { storage: "ok" },
       buckets: ["demo-bucket"],
     });
 
-    const { sessions } = await (await get("/api/v1/account/sessions", { "user-agent": "vitest" })).json();
-    expect(sessions).toMatchObject([{ current: true, userAgent: "vitest" }]);
-
     expect((await anonymousGet("/api/v1/admin/audit")).status).toBe(401);
+  });
+
+  it("reports the requesting device and trusted IP for the demo session", async () => {
+    const response = await get("/api/v1/account/sessions", {
+      "user-agent": "vitest",
+      "x-forwarded-for": "198.51.100.42, 2001:db8::7",
+    });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toMatchObject({
+      sessions: [{ current: true, userAgent: "vitest", ip: "2001:db8::7" }],
+    });
+
+    const direct = await get("/api/v1/account/sessions");
+    expect(await direct.json()).toMatchObject({ sessions: [{ ip: null }] });
   });
 
   it("pages and filters the sample audit log", async () => {
@@ -231,7 +293,9 @@ describe("DEMO_MODE app", () => {
 
     const shares = await (await get("/api/v1/admin/audit?q=SHARE.&limit=100")).json();
     expect(shares.total).toBeGreaterThan(0);
-    expect(shares.events.every((e: { action: string }) => e.action.startsWith("share."))).toBe(true);
+    expect(shares.events.every((e: { action: string }) => e.action.startsWith("share."))).toBe(
+      true,
+    );
   });
 
   it("refuses admin and account changes", async () => {
@@ -241,6 +305,7 @@ describe("DEMO_MODE app", () => {
       ["POST", "/api/v1/admin/users"],
       ["POST", "/api/v1/account/password"],
       ["DELETE", "/api/v1/account/sessions/demo"],
+      ["POST", "/api/v1/account/sessions/revoke-all"],
     ] as const) {
       const res = await app().request(`http://localhost:8787${path}`, {
         method,

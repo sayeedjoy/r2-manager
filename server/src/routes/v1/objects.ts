@@ -32,9 +32,7 @@ import { RangeNotSatisfiableError } from "../../storage/storage";
 const app = new Hono<HonoEnv>();
 
 app.get("/", async (c) => {
-  const query = listObjectsQuerySchema.parse(
-    Object.fromEntries(new URL(c.req.url).searchParams),
-  );
+  const query = listObjectsQuerySchema.parse(Object.fromEntries(new URL(c.req.url).searchParams));
   const { config, db, user, storage } = c.var;
   assertBucketConfigured(config, query.bucket);
   await requireCapability(db, user, "object:read", {
@@ -50,8 +48,7 @@ app.get("/", async (c) => {
 app.get("/content", async (c) => {
   const bucket = c.req.query("bucket");
   const key = c.req.query("key");
-  if (!bucket || !key)
-    return c.json({ error: "bucket and key are required" }, 400);
+  if (!bucket || !key) return c.json({ error: "bucket and key are required" }, 400);
 
   const { config, db, user, storage } = c.var;
   assertBucketConfigured(config, bucket);
@@ -97,10 +94,7 @@ app.get("/content", async (c) => {
       "content-range",
       `bytes ${result.range.start}-${result.range.end}/${result.range.total}`,
     );
-    headers.set(
-      "content-length",
-      String(result.range.end - result.range.start + 1),
-    );
+    headers.set("content-length", String(result.range.end - result.range.start + 1));
     return new Response(result.body, { status: 206, headers });
   }
   headers.set("content-length", String(result.size));
@@ -269,12 +263,9 @@ app.post("/zip", async (c) => {
   }
 
   const settings = await getSettings(db);
-  const heads = await Promise.all(
-    body.keys.map((key) => storage.head(body.bucket, key)),
-  );
+  const heads = await Promise.all(body.keys.map((key) => storage.head(body.bucket, key)));
   const missing = body.keys.filter((_, i) => !heads[i]);
-  if (missing.length > 0)
-    throw new AppError("NOT_FOUND", `Not found: ${missing.join(", ")}`);
+  if (missing.length > 0) throw new AppError("NOT_FOUND", `Not found: ${missing.join(", ")}`);
 
   const totalBytes = heads.reduce((sum, h) => sum + (h?.size ?? 0), 0);
   if (totalBytes > settings.maxBulkDownloadBytes) {

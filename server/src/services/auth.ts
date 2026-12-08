@@ -24,7 +24,9 @@ export async function isSetupRequired(db: Database, config: AppConfig): Promise<
   const flag = await db.query.appSettings.findFirst({ where: eq(appSettings.key, SETUP_KEY) });
   if (flag) return false;
 
-  const canSignIn = usesPasswordLogin(config.env.AUTH_MODE) ? isNotNull(users.passwordHash) : undefined;
+  const canSignIn = usesPasswordLogin(config.env.AUTH_MODE)
+    ? isNotNull(users.passwordHash)
+    : undefined;
   const [row] = await db
     .select({ n: count() })
     .from(users)
@@ -43,7 +45,10 @@ export async function markSetupComplete(db: Database): Promise<void> {
 }
 
 export async function getAuthStatus(db: Database, config: AppConfig): Promise<AuthStatus> {
-  const [setupRequired, mailConfigured] = await Promise.all([isSetupRequired(db, config), isMailConfigured(db)]);
+  const [setupRequired, mailConfigured] = await Promise.all([
+    isSetupRequired(db, config),
+    isMailConfigured(db),
+  ]);
   return {
     authMode: config.env.AUTH_MODE,
     setupRequired,
@@ -55,7 +60,10 @@ export async function getAuthStatus(db: Database, config: AppConfig): Promise<Au
 /** Throws unless this deployment has password sign-in turned on. */
 export function assertPasswordLogin(config: AppConfig): void {
   if (!usesPasswordLogin(config.env.AUTH_MODE)) {
-    throw new AppError("NOT_FOUND", "Password sign-in is turned off for this deployment (AUTH_MODE=access)");
+    throw new AppError(
+      "NOT_FOUND",
+      "Password sign-in is turned off for this deployment (AUTH_MODE=access)",
+    );
   }
 }
 
@@ -64,7 +72,11 @@ export function assertPasswordLogin(config: AppConfig): void {
 let dummyHash: Promise<string> | undefined;
 
 /** The active user with this email and password, or null. Takes the same time either way. */
-export async function checkPassword(db: Database, email: string, password: string): Promise<UserRow | null> {
+export async function checkPassword(
+  db: Database,
+  email: string,
+  password: string,
+): Promise<UserRow | null> {
   const user = await db.query.users.findFirst({ where: eq(users.identity, email) });
   const hash = user?.passwordHash ?? (await (dummyHash ??= hashPassword(generateToken(16))));
   const ok = await verifyPassword(password, hash);
@@ -77,7 +89,9 @@ export async function setPassword(db: Database, userId: string, password: string
     .set({ passwordHash: await hashPassword(password), passwordChangedAt: new Date() })
     .where(eq(users.id, userId));
   // Any outstanding reset/invite link is for the old password; don't let it undo this change.
-  await db.delete(passwordResetTokens).where(and(eq(passwordResetTokens.userId, userId), isNull(passwordResetTokens.usedAt)));
+  await db
+    .delete(passwordResetTokens)
+    .where(and(eq(passwordResetTokens.userId, userId), isNull(passwordResetTokens.usedAt)));
 }
 
 /** Creates a single-use reset/invite link token. Returns the raw token for the email; only its hash is stored. */
@@ -87,7 +101,8 @@ export async function createPasswordResetToken(
   purpose: "reset" | "invite",
 ): Promise<string> {
   const token = generateToken(32);
-  const ttlMs = purpose === "invite" ? INVITE_TOKEN_HOURS * 3_600_000 : RESET_TOKEN_MINUTES * 60_000;
+  const ttlMs =
+    purpose === "invite" ? INVITE_TOKEN_HOURS * 3_600_000 : RESET_TOKEN_MINUTES * 60_000;
   await db.insert(passwordResetTokens).values({
     tokenHash: hashToken(token),
     userId,
@@ -113,9 +128,14 @@ export async function consumePasswordResetToken(db: Database, token: string): Pr
       ),
     )
     .returning({ userId: passwordResetTokens.userId });
-  const user = row ? await db.query.users.findFirst({ where: eq(users.id, row.userId) }) : undefined;
+  const user = row
+    ? await db.query.users.findFirst({ where: eq(users.id, row.userId) })
+    : undefined;
   if (!user || user.status !== "active") {
-    throw new AppError("VALIDATION_ERROR", "This link is invalid or has expired. Ask for a new one.");
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "This link is invalid or has expired. Ask for a new one.",
+    );
   }
   return user;
 }
@@ -136,17 +156,39 @@ export async function deleteExpiredResetTokens(db: Database): Promise<number> {
   return deleted.length;
 }
 
-export function isTwoFactorEnabled(user: Pick<UserRow, "totpSecret" | "totpEnabledAt">): boolean {
+export function isTotpEnabled(user: Pick<UserRow, "totpSecret" | "totpEnabledAt">): boolean {
   return !!user.totpSecret && !!user.totpEnabledAt;
+}
+
+type FactorUser = Pick<UserRow, "totpSecret" | "totpEnabledAt" | "emailTwoFactorEnabledAt">;
+
+export function twoFactorMethods(user: FactorUser): ("totp" | "email")[] {
+  const methods: ("totp" | "email")[] = [];
+  if (isTotpEnabled(user)) methods.push("totp");
+  if (user.emailTwoFactorEnabledAt) methods.push("email");
+  return methods;
+}
+
+export function isTwoFactorEnabled(user: FactorUser): boolean {
+  return isTotpEnabled(user) || !!user.emailTwoFactorEnabledAt;
 }
 
 /**
  * Checks a 6-digit code against the user's enabled TOTP secret and records its step, all-or-nothing:
  * the UPDATE only succeeds if no other request has used this step (or a later one) in the meantime.
  */
-export async function verifyUserTotp(db: Database, config: AppConfig, user: UserRow, code: string): Promise<boolean> {
+export async function verifyUserTotp(
+  db: Pick<Database, "update">,
+  config: AppConfig,
+  user: UserRow,
+  code: string,
+): Promise<boolean> {
   if (!user.totpSecret) return false;
-  const step = verifyTotp(decryptSecret(user.totpSecret, config.env.SESSION_SECRET), code, user.totpLastStep);
+  const step = verifyTotp(
+    decryptSecret(user.totpSecret, config.env.SESSION_SECRET),
+    code,
+    user.totpLastStep,
+  );
   if (step === null) return false;
   const updated = await db
     .update(users)
@@ -157,7 +199,11 @@ export async function verifyUserTotp(db: Database, config: AppConfig, user: User
 }
 
 /** Spends one recovery code. Atomic, so a code can't be used twice by racing requests. */
-export async function consumeRecoveryCode(db: Database, userId: string, code: string): Promise<boolean> {
+export async function consumeRecoveryCode(
+  db: Pick<Database, "update">,
+  userId: string,
+  code: string,
+): Promise<boolean> {
   const hash = recoveryCodeHash(code);
   const updated = await db
     .update(users)

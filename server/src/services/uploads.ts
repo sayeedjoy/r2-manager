@@ -23,15 +23,25 @@ export interface CreateUploadParams {
 /** XFER-03/XFER-04: authorizes and initiates a multipart upload, choosing a part size under platform limits. */
 export async function createUpload(db: Database, storage: Storage, params: CreateUploadParams) {
   if (params.size > params.maxUploadSizeBytes) {
-    throw new AppError("PAYLOAD_TOO_LARGE", `File exceeds the configured limit of ${params.maxUploadSizeBytes} bytes`);
+    throw new AppError(
+      "PAYLOAD_TOO_LARGE",
+      `File exceeds the configured limit of ${params.maxUploadSizeBytes} bytes`,
+    );
   }
   const totalParts = Math.ceil(params.size / PART_SIZE);
   if (totalParts > MAX_PARTS) {
     throw new AppError("VALIDATION_ERROR", "File is too large for the configured part size");
   }
 
-  const key = await resolveUploadName(storage, params.bucket, normalizeKey(params.key), params.onConflict);
-  const handle = await storage.createMultipartUpload(params.bucket, key, { contentType: params.contentType });
+  const key = await resolveUploadName(
+    storage,
+    params.bucket,
+    normalizeKey(params.key),
+    params.onConflict,
+  );
+  const handle = await storage.createMultipartUpload(params.bucket, key, {
+    contentType: params.contentType,
+  });
 
   const [session] = await db
     .insert(uploadSessions)
@@ -59,7 +69,9 @@ export async function createUpload(db: Database, storage: Storage, params: Creat
 }
 
 async function loadSession(db: Database, uploadId: string, ownerId: string) {
-  const session = await db.query.uploadSessions.findFirst({ where: eq(uploadSessions.id, uploadId) });
+  const session = await db.query.uploadSessions.findFirst({
+    where: eq(uploadSessions.id, uploadId),
+  });
   if (!session || session.ownerId !== ownerId) {
     throw new AppError("NOT_FOUND", "Upload session not found");
   }
@@ -72,13 +84,29 @@ async function loadSession(db: Database, uploadId: string, ownerId: string) {
   return session;
 }
 
-export async function signPart(db: Database, storage: Storage, ownerId: string, uploadId: string, partNumber: number) {
+export async function signPart(
+  db: Database,
+  storage: Storage,
+  ownerId: string,
+  uploadId: string,
+  partNumber: number,
+) {
   const session = await loadSession(db, uploadId, ownerId);
   if (partNumber < 1 || partNumber > session.totalParts) {
     throw new AppError("VALIDATION_ERROR", "Part number out of range for this upload");
   }
-  const url = await storage.signUploadPart(session.bucket, session.key, session.r2UploadId, partNumber, PART_URL_TTL_SECONDS);
-  return { url, partNumber, expiresAt: new Date(Date.now() + PART_URL_TTL_SECONDS * 1000).toISOString() };
+  const url = await storage.signUploadPart(
+    session.bucket,
+    session.key,
+    session.r2UploadId,
+    partNumber,
+    PART_URL_TTL_SECONDS,
+  );
+  return {
+    url,
+    partNumber,
+    expiresAt: new Date(Date.now() + PART_URL_TTL_SECONDS * 1000).toISOString(),
+  };
 }
 
 export async function completeUpload(
@@ -90,21 +118,37 @@ export async function completeUpload(
 ) {
   const session = await loadSession(db, uploadId, ownerId);
   if (parts.length !== session.totalParts) {
-    throw new AppError("VALIDATION_ERROR", `Expected ${session.totalParts} parts, received ${parts.length}`);
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `Expected ${session.totalParts} parts, received ${parts.length}`,
+    );
   }
 
-  const { etag } = await storage.completeMultipartUpload(session.bucket, session.key, session.r2UploadId, parts);
+  const { etag } = await storage.completeMultipartUpload(
+    session.bucket,
+    session.key,
+    session.r2UploadId,
+    parts,
+  );
 
   const head = await storage.head(session.bucket, session.key);
   if (!head || head.size !== session.size) {
     throw new AppError("UPSTREAM_ERROR", "Uploaded object size does not match the declared size");
   }
 
-  await db.update(uploadSessions).set({ status: "completed" }).where(eq(uploadSessions.id, uploadId));
+  await db
+    .update(uploadSessions)
+    .set({ status: "completed" })
+    .where(eq(uploadSessions.id, uploadId));
   return { bucket: session.bucket, key: session.key, etag, size: head.size };
 }
 
-export async function abortUpload(db: Database, storage: Storage, ownerId: string, uploadId: string) {
+export async function abortUpload(
+  db: Database,
+  storage: Storage,
+  ownerId: string,
+  uploadId: string,
+) {
   const session = await loadSession(db, uploadId, ownerId);
   await storage.abortMultipartUpload(session.bucket, session.key, session.r2UploadId);
   await db.update(uploadSessions).set({ status: "aborted" }).where(eq(uploadSessions.id, uploadId));

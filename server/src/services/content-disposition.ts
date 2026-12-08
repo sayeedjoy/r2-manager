@@ -17,10 +17,7 @@ export function contentDisposition(
 }
 
 export function applyUntrustedContentHeaders(headers: Headers): void {
-  headers.set(
-    "content-security-policy",
-    "sandbox; default-src 'none'; frame-ancestors 'none'",
-  );
+  headers.set("content-security-policy", "sandbox; default-src 'none'; frame-ancestors 'none'");
   headers.set("cross-origin-resource-policy", "same-origin");
   headers.set("x-content-type-options", "nosniff");
 }

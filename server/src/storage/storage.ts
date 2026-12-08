@@ -65,18 +65,52 @@ export interface CompletedPart {
  * routes never touch the underlying SDK.
  */
 export interface Storage {
-  list(bucket: string, prefix: string, opts: { cursor?: string; limit: number; delimiter?: string }): Promise<ListResult>;
+  list(
+    bucket: string,
+    prefix: string,
+    opts: { cursor?: string; limit: number; delimiter?: string },
+  ): Promise<ListResult>;
   head(bucket: string, key: string): Promise<ObjectHead | null>;
   get(bucket: string, key: string, opts?: GetOptions): Promise<GetResult | null>;
-  put(bucket: string, key: string, body: ReadableStream<Uint8Array> | Uint8Array, opts?: PutOptions): Promise<{ etag: string }>;
+  put(
+    bucket: string,
+    key: string,
+    body: ReadableStream<Uint8Array> | Uint8Array,
+    opts?: PutOptions,
+  ): Promise<{ etag: string }>;
   delete(bucket: string, key: string): Promise<void>;
   deleteMany(bucket: string, keys: string[]): Promise<void>;
-  copy(sourceBucket: string, sourceKey: string, destBucket: string, destKey: string): Promise<{ etag: string }>;
+  copy(
+    sourceBucket: string,
+    sourceKey: string,
+    destBucket: string,
+    destKey: string,
+  ): Promise<{ etag: string }>;
 
-  createMultipartUpload(bucket: string, key: string, opts?: PutOptions): Promise<MultipartUploadHandle>;
-  signUploadPart(bucket: string, key: string, uploadId: string, partNumber: number, expiresInSeconds: number): Promise<string>;
-  completeMultipartUpload(bucket: string, key: string, uploadId: string, parts: CompletedPart[]): Promise<{ etag: string }>;
+  createMultipartUpload(
+    bucket: string,
+    key: string,
+    opts?: PutOptions,
+  ): Promise<MultipartUploadHandle>;
+  signUploadPart(
+    bucket: string,
+    key: string,
+    uploadId: string,
+    partNumber: number,
+    expiresInSeconds: number,
+  ): Promise<string>;
+  completeMultipartUpload(
+    bucket: string,
+    key: string,
+    uploadId: string,
+    parts: CompletedPart[],
+  ): Promise<{ etag: string }>;
   abortMultipartUpload(bucket: string, key: string, uploadId: string): Promise<void>;
 
-  signGetUrl(bucket: string, key: string, expiresInSeconds: number, opts?: { responseContentDisposition?: string }): Promise<string>;
+  signGetUrl(
+    bucket: string,
+    key: string,
+    expiresInSeconds: number,
+    opts?: { responseContentDisposition?: string },
+  ): Promise<string>;
 }

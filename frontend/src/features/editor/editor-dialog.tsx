@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import type { ObjectEntry } from "@r2-manager/shared";
-import { baseName } from "@r2-manager/shared";
+import { useEffect, useState } from "react"
+import type { ObjectEntry } from "@r2-manager/shared"
+import { baseName } from "@r2-manager/shared"
 import {
   Dialog,
   DialogContent,
@@ -8,17 +8,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { api, ApiError } from "@/lib/api";
-import { useConfirm } from "@/components/confirm-dialog";
+} from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
+import { Textarea } from "@/components/ui/textarea"
+import { api, ApiError } from "@/lib/api"
+import { useConfirm } from "@/components/confirm-dialog"
 
 interface EditorDialogProps {
-  bucket: string;
-  entry: ObjectEntry;
-  onClose: () => void;
-  onSaved: () => void;
+  bucket: string
+  entry: ObjectEntry
+  onClose: () => void
+  onSaved: () => void
 }
 
 /**
@@ -26,71 +26,99 @@ interface EditorDialogProps {
  * configured size ceiling, with unsaved-changes protection and an ETag
  * conflict check on save.
  */
-export function EditorDialog({ bucket, entry, onClose, onSaved }: EditorDialogProps) {
-  const confirm = useConfirm();
-  const [loading, setLoading] = useState(true);
-  const [original, setOriginal] = useState("");
-  const [content, setContent] = useState("");
-  const [etag, setEtag] = useState<string | null>(null);
-  const [tooLarge, setTooLarge] = useState<{ size: number; limit: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [conflict, setConflict] = useState(false);
-  const [saving, setSaving] = useState(false);
+export function EditorDialog({
+  bucket,
+  entry,
+  onClose,
+  onSaved,
+}: EditorDialogProps) {
+  const confirm = useConfirm()
+  const [loading, setLoading] = useState(true)
+  const [original, setOriginal] = useState("")
+  const [content, setContent] = useState("")
+  const [etag, setEtag] = useState<string | null>(null)
+  const [tooLarge, setTooLarge] = useState<{
+    size: number
+    limit: number
+  } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [conflict, setConflict] = useState(false)
+  const [saving, setSaving] = useState(false)
 
-  const dirty = content !== original;
+  const dirty = content !== original
 
   useEffect(() => {
-    let cancelled = false;
+    let cancelled = false
     async function load() {
       try {
         const [settings, metadata, text] = await Promise.all([
           api.getAppSettings(),
           api.getMetadata(bucket, entry.key),
           api.getContent(bucket, entry.key),
-        ]);
-        if (cancelled) return;
+        ])
+        if (cancelled) return
         if (metadata.size > settings.maxEditorSizeBytes) {
-          setTooLarge({ size: metadata.size, limit: settings.maxEditorSizeBytes });
+          setTooLarge({
+            size: metadata.size,
+            limit: settings.maxEditorSizeBytes,
+          })
         } else {
-          setOriginal(text);
-          setContent(text);
-          setEtag(metadata.etag);
+          setOriginal(text)
+          setContent(text)
+          setEtag(metadata.etag)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load file.");
+        if (!cancelled)
+          setError(err instanceof Error ? err.message : "Failed to load file.")
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoading(false)
       }
     }
-    load();
+    load()
     return () => {
-      cancelled = true;
-    };
-  }, [bucket, entry.key]);
+      cancelled = true
+    }
+  }, [bucket, entry.key])
 
   async function handleClose() {
-    if (dirty && !(await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true }))) return;
-    onClose();
+    if (
+      dirty &&
+      !(await confirm({
+        title: "Discard unsaved changes?",
+        confirmLabel: "Discard",
+        destructive: true,
+      }))
+    )
+      return
+    onClose()
   }
 
   async function handleSave() {
-    if (!etag) return;
-    setSaving(true);
-    setError(null);
-    setConflict(false);
+    if (!etag) return
+    setSaving(true)
+    setError(null)
+    setConflict(false)
     try {
-      const result = await api.updateContent({ bucket, key: entry.key, ifMatch: etag, content });
-      setEtag(result.etag);
-      setOriginal(content);
-      onSaved();
+      const result = await api.updateContent({
+        bucket,
+        key: entry.key,
+        ifMatch: etag,
+        content,
+      })
+      setEtag(result.etag)
+      setOriginal(content)
+      onSaved()
     } catch (err) {
-      if (err instanceof ApiError && err.body.error.code === "PRECONDITION_FAILED") {
-        setConflict(true);
+      if (
+        err instanceof ApiError &&
+        err.body.error.code === "PRECONDITION_FAILED"
+      ) {
+        setConflict(true)
       } else {
-        setError(err instanceof Error ? err.message : "Failed to save.");
+        setError(err instanceof Error ? err.message : "Failed to save.")
       }
     } finally {
-      setSaving(false);
+      setSaving(false)
     }
   }
 
@@ -104,20 +132,26 @@ export function EditorDialog({ bucket, entry, onClose, onSaved }: EditorDialogPr
           <DialogDescription className="sr-only">Text editor</DialogDescription>
         </DialogHeader>
 
-        {loading && <div className="p-8 text-center text-sm text-muted-foreground">Loading...</div>}
+        {loading && (
+          <div className="p-8 text-center text-sm text-muted-foreground">
+            Loading...
+          </div>
+        )}
 
         {tooLarge && (
           <div className="p-8 text-center text-sm text-muted-foreground">
-            This file ({(tooLarge.size / 1024 / 1024).toFixed(1)} MB) is over the {(tooLarge.limit / 1024 / 1024).toFixed(1)} MB editor
-            limit. Download it to edit locally.
+            This file ({(tooLarge.size / 1024 / 1024).toFixed(1)} MB) is over
+            the {(tooLarge.limit / 1024 / 1024).toFixed(1)} MB editor limit.
+            Download it to edit locally.
           </div>
         )}
 
         {!loading && !tooLarge && !error && (
           <>
             {conflict && (
-              <div className="rounded-md border border-destructive/50 bg-destructive/10 p-2 text-sm text-destructive">
-                This file changed since you opened it. Reload to see the latest version before saving again.
+              <div className="rounded-lg bg-destructive/10 px-2.5 py-2 text-sm text-danger-text">
+                This file changed since you opened it. Reload to see the latest
+                version before saving again.
               </div>
             )}
             <Textarea
@@ -129,19 +163,22 @@ export function EditorDialog({ bucket, entry, onClose, onSaved }: EditorDialogPr
           </>
         )}
 
-        {error && <div className="p-4 text-sm text-destructive">{error}</div>}
+        {error && <div className="p-4 text-sm text-danger-text">{error}</div>}
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>
             Cancel
           </Button>
           {!tooLarge && (
-            <Button onClick={handleSave} disabled={!dirty || saving || conflict}>
+            <Button
+              onClick={handleSave}
+              disabled={!dirty || saving || conflict}
+            >
               {saving ? "Saving..." : "Save"}
             </Button>
           )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
+  )
 }

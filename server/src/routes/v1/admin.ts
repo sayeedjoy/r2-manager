@@ -6,6 +6,8 @@ import {
   adminSetPasswordRequestSchema,
   appSettingsSchema,
   auditQuerySchema,
+  bucketAppearanceSchema,
+  folderColorRequestSchema,
   normalizeFolderKey,
   sendTestEmailSchema,
   updateSmtpSettingsSchema,
@@ -18,6 +20,7 @@ import { requireCapability } from "../../services/authz";
 import { users, grants } from "../../db/schema";
 import type { Database } from "../../db/client";
 import { getSettings, updateSettings } from "../../services/settings";
+import { setBucketAppearance, setFolderColor } from "../../services/bucket-appearance";
 import { listAuditEvents, recordAudit } from "../../services/audit";
 import {
   assertPasswordLogin,
@@ -29,7 +32,12 @@ import {
   setPassword,
 } from "../../services/auth";
 import { inviteEmail, passwordResetEmail, testEmail } from "../../services/email-templates";
-import { getSmtpSettings, isMailConfigured, sendMail, updateSmtpSettings } from "../../services/mailer";
+import {
+  getSmtpSettings,
+  isMailConfigured,
+  sendMail,
+  updateSmtpSettings,
+} from "../../services/mailer";
 import { revokeUserSessions } from "../../services/sessions";
 
 const app = new Hono<HonoEnv>();
@@ -68,8 +76,7 @@ app.post("/users", async (c) => {
     bucket: grant.bucket,
     prefix: grant.prefix.trim() === "" ? "" : normalizeFolderKey(grant.prefix),
   }));
-  for (const grant of normalizedGrants)
-    assertBucketConfigured(c.get("config"), grant.bucket);
+  for (const grant of normalizedGrants) assertBucketConfigured(c.get("config"), grant.bucket);
   const passwordLogin = usesPasswordLogin(c.get("config").env.AUTH_MODE);
 
   const targetUser = await db.transaction(async (tx) => {
@@ -86,8 +93,7 @@ app.post("/users", async (c) => {
         set: { displayName: body.displayName, role: body.role },
       })
       .returning();
-    if (!savedUser)
-      throw new AppError("INTERNAL_ERROR", "Failed to create or update user");
+    if (!savedUser) throw new AppError("INTERNAL_ERROR", "Failed to create or update user");
 
     if (passwordLogin && body.password) {
       await setPassword(transactionDb, savedUser.id, body.password);
@@ -126,7 +132,8 @@ app.post("/users", async (c) => {
 app.post("/users/:id/disable", async (c) => {
   const db = c.get("db");
   const id = userIdParam(c.req.param("id"));
-  if (id === c.get("user").id) throw new AppError("VALIDATION_ERROR", "You can't disable your own account");
+  if (id === c.get("user").id)
+    throw new AppError("VALIDATION_ERROR", "You can't disable your own account");
   const [user] = await db
     .update(users)
     .set({ status: "disabled" })
@@ -162,7 +169,11 @@ app.post("/users/:id/password", async (c) => {
   const db = c.get("db");
   const user = await findUser(db, c.req.param("id"));
   await setPassword(db, user.id, password);
-  await revokeUserSessions(db, user.id, user.id === c.get("user").id ? c.get("sessionId") : undefined);
+  await revokeUserSessions(
+    db,
+    user.id,
+    user.id === c.get("user").id ? c.get("sessionId") : undefined,
+  );
   await recordAudit(db, {
     actorId: c.get("user").id,
     action: "admin.user.password.set",
@@ -183,13 +194,19 @@ app.post("/users/:id/send-reset", async (c) => {
   const purpose = user.passwordHash ? "reset" : "invite";
   const token = await createPasswordResetToken(db, user.id, purpose);
   const url = resetLink(config, token, purpose);
-  await sendMail(
-    db,
-    config,
+  const mail =
     purpose === "reset"
       ? passwordResetEmail(user.identity, user.displayName, url, RESET_TOKEN_MINUTES)
-      : inviteEmail(user.identity, user.displayName, c.get("user").displayName, url, INVITE_TOKEN_HOURS),
-  );
+      : inviteEmail(
+          user.identity,
+          user.displayName,
+          c.get("user").displayName,
+          url,
+          INVITE_TOKEN_HOURS,
+        );
+  // Waited for, unlike R5.4's other emails: the admin needs to know if it didn't go out, and there's no
+  // account-existence timing to hide on an admin-only route. A failure answers with an error and records no success.
+  await sendMail(db, config, mail);
   await recordAudit(db, {
     actorId: c.get("user").id,
     action: purpose === "reset" ? "admin.user.password.send-reset" : "admin.user.invite",
@@ -200,16 +217,27 @@ app.post("/users/:id/send-reset", async (c) => {
   return c.json({ ok: true, purpose });
 });
 
-/** For a user who lost their authenticator and their recovery codes. Afterwards they sign in with just a password. */
+/** Resets both two-factor methods and their recovery codes. */
 app.post("/users/:id/disable-2fa", async (c) => {
   assertPasswordLogin(c.get("config"));
   const db = c.get("db");
   const user = await findUser(db, c.req.param("id"));
   await db
     .update(users)
-    .set({ totpSecret: null, totpPendingSecret: null, totpEnabledAt: null, totpLastStep: null, recoveryCodeHashes: [] })
+    .set({
+      totpSecret: null,
+      totpPendingSecret: null,
+      totpEnabledAt: null,
+      totpLastStep: null,
+      emailTwoFactorEnabledAt: null,
+      recoveryCodeHashes: [],
+    })
     .where(eq(users.id, user.id));
-  await revokeUserSessions(db, user.id, user.id === c.get("user").id ? c.get("sessionId") : undefined);
+  await revokeUserSessions(
+    db,
+    user.id,
+    user.id === c.get("user").id ? c.get("sessionId") : undefined,
+  );
   await recordAudit(db, {
     actorId: c.get("user").id,
     action: "admin.user.2fa.disable",
@@ -234,8 +262,14 @@ app.put("/smtp", async (c) => {
     action: "admin.smtp.update",
     outcome: "success",
     correlationId: c.get("correlationId"),
-    // Never the password itself, only whether it changed.
-    details: { enabled: body.enabled, provider: body.provider, host: body.host, passwordChanged: !!body.password },
+    // Record whether the credential changed without recording its value.
+    details: {
+      enabled: body.enabled,
+      provider: next.provider,
+      ...(body.provider === "resend"
+        ? { apiKeyChanged: !!body.apiKey }
+        : { host: body.host, passwordChanged: !!body.password }),
+    },
   });
   return c.json(next);
 });
@@ -277,6 +311,56 @@ app.put("/settings", async (c) => {
   return c.json(next);
 });
 
+/** FILE-01: an admin picks the icon and color a bucket shows with everywhere in the app. */
+app.put("/buckets/:bucket/appearance", async (c) => {
+  const bucket = c.req.param("bucket");
+  assertBucketConfigured(c.get("config"), bucket);
+  const body = bucketAppearanceSchema.parse(await c.req.json());
+  const db = c.get("db");
+  await setBucketAppearance(db, bucket, body);
+  await recordAudit(db, {
+    actorId: c.get("user").id,
+    action: "admin.bucket.appearance",
+    target: bucket,
+    outcome: "success",
+    correlationId: c.get("correlationId"),
+  });
+  return c.json(body);
+});
+
+/** Back to the default icon and color. */
+app.delete("/buckets/:bucket/appearance", async (c) => {
+  const bucket = c.req.param("bucket");
+  assertBucketConfigured(c.get("config"), bucket);
+  const db = c.get("db");
+  await setBucketAppearance(db, bucket, null);
+  await recordAudit(db, {
+    actorId: c.get("user").id,
+    action: "admin.bucket.appearance",
+    target: bucket,
+    outcome: "success",
+    correlationId: c.get("correlationId"),
+  });
+  return c.json({ ok: true });
+});
+
+/** FILE-01: an admin picks a folder's icon color (null resets it). Applies wherever the folder's icon shows. */
+app.put("/folders/color", async (c) => {
+  const body = folderColorRequestSchema.parse(await c.req.json());
+  assertBucketConfigured(c.get("config"), body.bucket);
+  const prefix = normalizeFolderKey(body.prefix);
+  const db = c.get("db");
+  await setFolderColor(db, body.bucket, prefix, body.color);
+  await recordAudit(db, {
+    actorId: c.get("user").id,
+    action: "admin.folder.color",
+    target: `${body.bucket}/${prefix}`,
+    outcome: "success",
+    correlationId: c.get("correlationId"),
+  });
+  return c.json({ bucket: body.bucket, prefix, color: body.color });
+});
+
 /** ADMIN-01: audit trail, most recent first, paginated and filterable (?limit, ?offset, ?outcome, ?q). */
 app.get("/audit", async (c) => {
   const query = auditQuerySchema.parse(c.req.query());
@@ -304,7 +388,8 @@ app.get("/health", async (c) => {
 
   checks.authMode = "ok"; // reaching this handler already proved auth is configured (AUTH-03)
   // Password reset and invites need outgoing email; Access-only deployments don't.
-  if (usesPasswordLogin(config.env.AUTH_MODE)) checks.smtp = (await isMailConfigured(db)) ? "ok" : "error";
+  if (usesPasswordLogin(config.env.AUTH_MODE))
+    checks.smtp = (await isMailConfigured(db)) ? "ok" : "error";
 
   return c.json({ checks, buckets: config.buckets });
 });

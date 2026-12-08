@@ -74,7 +74,11 @@ export class R2S3Storage implements Storage {
     const parsed = xmlParser.parse(xml);
     const result = parsed.ListBucketResult ?? {};
 
-    const rawContents = result.Contents ? (Array.isArray(result.Contents) ? result.Contents : [result.Contents]) : [];
+    const rawContents = result.Contents
+      ? Array.isArray(result.Contents)
+        ? result.Contents
+        : [result.Contents]
+      : [];
     const rawPrefixes = result.CommonPrefixes
       ? Array.isArray(result.CommonPrefixes)
         ? result.CommonPrefixes
@@ -133,7 +137,8 @@ export class R2S3Storage implements Storage {
     const contentRange = res.headers.get("content-range");
     if (contentRange) {
       const match = /bytes (\d+)-(\d+)\/(\d+)/.exec(contentRange);
-      if (match) range = { start: Number(match[1]), end: Number(match[2]), total: Number(match[3]) };
+      if (match)
+        range = { start: Number(match[1]), end: Number(match[2]), total: Number(match[3]) };
     }
     return { ...head, body: res.body, range };
   }
@@ -186,7 +191,12 @@ export class R2S3Storage implements Storage {
     }
   }
 
-  async copy(sourceBucket: string, sourceKey: string, destBucket: string, destKey: string): Promise<{ etag: string }> {
+  async copy(
+    sourceBucket: string,
+    sourceKey: string,
+    destBucket: string,
+    destKey: string,
+  ): Promise<{ etag: string }> {
     const source = `/${sourceBucket}/${sourceKey
       .split("/")
       .map((s) => encodeURIComponent(s))
@@ -201,10 +211,17 @@ export class R2S3Storage implements Storage {
     return { etag };
   }
 
-  async createMultipartUpload(bucket: string, key: string, opts: PutOptions = {}): Promise<MultipartUploadHandle> {
+  async createMultipartUpload(
+    bucket: string,
+    key: string,
+    opts: PutOptions = {},
+  ): Promise<MultipartUploadHandle> {
     const headers: Record<string, string> = {};
     if (opts.contentType) headers["content-type"] = opts.contentType;
-    const res = await this.fetch(this.urlFor(bucket, key, { uploads: "" }), { method: "POST", headers });
+    const res = await this.fetch(this.urlFor(bucket, key, { uploads: "" }), {
+      method: "POST",
+      headers,
+    });
     const xml = await res.text();
     const parsed = xmlParser.parse(xml);
     return { uploadId: String(parsed.InitiateMultipartUploadResult.UploadId), key };
@@ -265,7 +282,8 @@ export class R2S3Storage implements Storage {
     // gets signed as one (the client never sends it, so the signature fails)
     // and the URL silently falls back to aws4fetch's 24h default.
     const query: Record<string, string> = { "X-Amz-Expires": String(expiresInSeconds) };
-    if (opts.responseContentDisposition) query["response-content-disposition"] = opts.responseContentDisposition;
+    if (opts.responseContentDisposition)
+      query["response-content-disposition"] = opts.responseContentDisposition;
     const url = this.urlFor(bucket, key, query);
     const signed = await this.client.sign(url, { method: "GET", aws: { signQuery: true } });
     return signed.url;

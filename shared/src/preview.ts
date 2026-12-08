@@ -1,6 +1,14 @@
 import { baseName } from "./keys";
 
-export type PreviewKind = "image" | "pdf" | "markdown" | "csv" | "json" | "jsonl" | "text" | "unsupported";
+export type PreviewKind =
+  | "image"
+  | "pdf"
+  | "markdown"
+  | "csv"
+  | "json"
+  | "jsonl"
+  | "text"
+  | "unsupported";
 
 const EXT_KIND: Record<string, PreviewKind> = {
   png: "image",
@@ -53,7 +61,40 @@ export function previewKindFor(key: string, contentType?: string): PreviewKind {
   return "unsupported";
 }
 
+const MEDIA_EXTENSIONS = new Set([
+  "mp4",
+  "m4v",
+  "mov",
+  "webm",
+  "mkv",
+  "avi",
+  "ogv",
+  "mp3",
+  "m4a",
+  "aac",
+  "flac",
+  "wav",
+  "ogg",
+  "oga",
+  "opus",
+]);
+
+/**
+ * R5.3 / SHARE-04: video and audio players seek with many range requests, which redirect delivery sends straight
+ * to storage, so the share dialog suggests it for them. Everything else keeps the stream default.
+ */
+export function suggestedDeliveryMode(key: string, contentType?: string): "stream" | "redirect" {
+  const name = baseName(key);
+  const dot = name.lastIndexOf(".");
+  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  if (MEDIA_EXTENSIONS.has(ext)) return "redirect";
+  if (contentType?.startsWith("video/") || contentType?.startsWith("audio/")) return "redirect";
+  return "stream";
+}
+
 /** EDIT-01: which preview kinds the in-browser text editor supports. */
 export function isEditableKind(kind: PreviewKind): boolean {
-  return kind === "text" || kind === "markdown" || kind === "csv" || kind === "json" || kind === "jsonl";
+  return (
+    kind === "text" || kind === "markdown" || kind === "csv" || kind === "json" || kind === "jsonl"
+  );
 }

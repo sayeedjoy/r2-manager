@@ -15,7 +15,10 @@ export async function cleanupExpiredUploads(db: Database, storage: Storage): Pro
     } catch {
       // Already aborted/completed upstream; still mark it expired locally.
     }
-    await db.update(uploadSessions).set({ status: "expired" }).where(eq(uploadSessions.id, session.id));
+    await db
+      .update(uploadSessions)
+      .set({ status: "expired" })
+      .where(eq(uploadSessions.id, session.id));
   }
 
   return stale.length;

@@ -27,11 +27,16 @@ export const authGate = (): MiddlewareHandler<HonoEnv> => async (c, next) => {
     if (!accessEmail) throw new AppError("UNAUTHENTICATED", "Cloudflare Access sign-in required");
     record = await db.query.users.findFirst({ where: eq(users.identity, accessEmail) });
   } else {
-    if (mode === "both" && !accessEmail) throw new AppError("UNAUTHENTICATED", "Cloudflare Access sign-in required");
+    if (mode === "both" && !accessEmail)
+      throw new AppError("UNAUTHENTICATED", "Cloudflare Access sign-in required");
     const found = await readSession(c);
-    if (!found || found.session.mfaPending) throw new AppError("UNAUTHENTICATED", "Sign in to continue");
+    if (!found || found.session.mfaPending)
+      throw new AppError("UNAUTHENTICATED", "Sign in to continue");
     if (mode === "both" && found.user.identity !== accessEmail) {
-      throw new AppError("UNAUTHORIZED", "Your Cloudflare Access login and app account are for different emails");
+      throw new AppError(
+        "UNAUTHORIZED",
+        "Your Cloudflare Access login and app account are for different emails",
+      );
     }
     await touchSession(db, found.session);
     c.set("sessionId", found.session.id);

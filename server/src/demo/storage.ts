@@ -51,17 +51,26 @@ export class DemoStorage implements Storage {
   private readonly objects: StoredObject[];
 
   constructor(files: DemoFile[] = demoFiles(), now = Date.now()) {
-    this.objects = files.map((f) => toStored(f, now)).sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    this.objects = files
+      .map((f) => toStored(f, now))
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   }
 
   private find(key: string): StoredObject | undefined {
     return this.objects.find((o) => o.key === key);
   }
 
-  async list(_bucket: string, prefix: string, opts: { cursor?: string; limit: number; delimiter?: string }): Promise<ListResult> {
+  async list(
+    _bucket: string,
+    prefix: string,
+    opts: { cursor?: string; limit: number; delimiter?: string },
+  ): Promise<ListResult> {
     // Collapse keys under the delimiter into common prefixes, in key order, then page through that list.
     // The static data never changes, so the cursor can simply be an offset.
-    const entries: ({ kind: "object"; object: StoredObject } | { kind: "prefix"; prefix: string })[] = [];
+    const entries: (
+      | { kind: "object"; object: StoredObject }
+      | { kind: "prefix"; prefix: string }
+    )[] = [];
     const seen = new Set<string>();
     for (const object of this.objects) {
       if (!object.key.startsWith(prefix)) continue;
@@ -85,7 +94,16 @@ export class DemoStorage implements Storage {
 
     return {
       objects: page.flatMap((e) =>
-        e.kind === "object" ? [{ key: e.object.key, size: e.object.size, lastModified: e.object.lastModified, etag: e.object.etag }] : [],
+        e.kind === "object"
+          ? [
+              {
+                key: e.object.key,
+                size: e.object.size,
+                lastModified: e.object.lastModified,
+                etag: e.object.etag,
+              },
+            ]
+          : [],
       ),
       commonPrefixes: page.flatMap((e) => (e.kind === "prefix" ? [e.prefix] : [])),
       cursor: truncated ? String(next) : null,

@@ -71,7 +71,14 @@ async function main() {
   const sql = postgres(databaseUrl, { max: 1 });
   const db = drizzle(sql);
   const twoFactorReset = reset2fa
-    ? { totpSecret: null, totpPendingSecret: null, totpEnabledAt: null, totpLastStep: null, recoveryCodeHashes: [] }
+    ? {
+        totpSecret: null,
+        totpPendingSecret: null,
+        totpEnabledAt: null,
+        totpLastStep: null,
+        emailTwoFactorEnabledAt: null,
+        recoveryCodeHashes: [],
+      }
     : {};
   const passwordFields = passwordHash ? { passwordHash, passwordChangedAt: new Date() } : {};
   await db.transaction(async (tx) => {

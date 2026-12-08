@@ -1,53 +1,98 @@
-import { mergeProps } from "@base-ui/react/merge-props"
-import { useRender } from "@base-ui/react/use-render"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import * as React from "react"
 
-const badgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
-        secondary:
-          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
-        destructive:
-          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
-        success:
-          "bg-success/10 text-success focus-visible:ring-success/20 dark:bg-success/20 dark:focus-visible:ring-success/40 [a]:hover:bg-success/20",
-        outline:
-          "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
-        ghost:
-          "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
-        link: "text-primary underline-offset-4 hover:underline",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
+import {
+  AnimatedBadge,
+  type AnimatedBadgeStatus,
+} from "@/components/motion/animated-badge"
+import { cn } from "@/lib/utils"
+
+type BadgeVariant =
+  | "default"
+  | "secondary"
+  | "destructive"
+  | "success"
+  | "outline"
+  | "ghost"
+  | "link"
+  | "brand"
+  | "tag"
+
+const STATUS: Record<BadgeVariant, AnimatedBadgeStatus> = {
+  default: "neutral",
+  secondary: "neutral",
+  destructive: "danger",
+  success: "success",
+  outline: "neutral",
+  ghost: "neutral",
+  link: "neutral",
+  brand: "neutral",
+  tag: "neutral",
+}
+
+/* Tints on top of beUI's status pill; status text uses the AA text tokens. */
+const TONE: Record<BadgeVariant, string> = {
+  default: "border-border bg-card text-foreground",
+  secondary: "border-transparent bg-accent text-muted-foreground",
+  destructive: "text-danger-text",
+  success: "text-success-text",
+  outline: "border-border-strong bg-transparent text-muted-foreground",
+  ghost: "border-transparent bg-transparent text-muted-foreground",
+  link: "border-transparent bg-transparent text-foreground underline decoration-border-strong underline-offset-3",
+  brand: "border-primary/30 bg-card text-foreground",
+  tag: "h-4 px-1.5",
+}
+
+/* Call sites lead with an inline icon (data-icon="inline-start"); beUI takes it
+   as its icon slot so it rolls with the status. */
+function splitIcon(children: React.ReactNode) {
+  let icon: React.ReactElement | null = null
+  const rest: React.ReactNode[] = []
+  React.Children.forEach(children, (child) => {
+    if (
+      icon === null &&
+      rest.length === 0 &&
+      React.isValidElement<{ "data-icon"?: string }>(child) &&
+      child.props["data-icon"] === "inline-start"
+    ) {
+      icon = child
+      return
+    }
+    if (child != null && typeof child !== "boolean") rest.push(child)
+  })
+  return {
+    icon,
+    label: rest.length === 0 ? undefined : rest.length === 1 ? rest[0] : rest,
   }
-)
+}
 
 function Badge({
   className,
   variant = "default",
-  render,
+  children,
   ...props
-}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
-  return useRender({
-    defaultTagName: "span",
-    props: mergeProps<"span">(
-      {
-        className: cn(badgeVariants({ variant }), className),
-      },
-      props
-    ),
-    render,
-    state: {
-      slot: "badge",
-      variant,
-    },
-  })
+}: Omit<React.ComponentProps<typeof AnimatedBadge>, "status" | "size"> & {
+  variant?: BadgeVariant | null
+}) {
+  const tone = variant ?? "default"
+  const { icon, label } = splitIcon(children)
+  return (
+    <AnimatedBadge
+      data-slot="badge"
+      data-variant={tone}
+      status={STATUS[tone]}
+      size="sm"
+      icon={icon ?? undefined}
+      showIcon={icon !== null}
+      className={cn(
+        "h-5 px-2 [&_[data-badge-icon]_svg]:size-3",
+        TONE[tone],
+        className
+      )}
+      {...props}
+    >
+      {label}
+    </AnimatedBadge>
+  )
 }
 
-export { Badge, badgeVariants }
+export { Badge }

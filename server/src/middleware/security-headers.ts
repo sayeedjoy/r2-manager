@@ -20,11 +20,11 @@ export const securityHeaders =
   (production = false): MiddlewareHandler<HonoEnv> =>
   async (c, next) => {
     await next();
+    c.header("X-Robots-Tag", "noindex, nofollow");
     c.header("X-Content-Type-Options", "nosniff");
     c.header("X-Frame-Options", "DENY");
     c.header("Referrer-Policy", "no-referrer");
     c.header("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
-    if (!c.res.headers.has("Content-Security-Policy"))
-      c.header("Content-Security-Policy", APP_CSP);
+    if (!c.res.headers.has("Content-Security-Policy")) c.header("Content-Security-Policy", APP_CSP);
     if (production) c.header("Strict-Transport-Security", "max-age=31536000");
   };

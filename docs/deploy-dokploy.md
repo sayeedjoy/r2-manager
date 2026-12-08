@@ -102,22 +102,22 @@ CRON_SECRET=<openssl rand -hex 32>
 
 Generate each secret with `openssl rand -hex 32` (or any 64-character random hex string).
 
-| Variable | Required | Notes |
-| --- | --- | --- |
-| `NODE_ENV` | yes | Already `production` in the image. Keep it: production enforces HTTPS URLs and secure cookies. |
-| `APP_BASE_URL` | yes | The public HTTPS URL from step 6. Used for share links, password-reset links and CORS. Must be `https://` in production. |
-| `DATABASE_URL` | yes | Internal Connection URL from step 3. |
-| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | yes | From your R2 API token. |
-| `R2_BUCKETS` | yes | Comma-separated bucket names this deployment may manage, e.g. `photos,backups`. |
-| `R2_ENDPOINT` | no | Leave unset for R2. It defaults to `https://<account-id>.r2.cloudflarestorage.com`. Must be `https://` in production. |
-| `AUTH_MODE` | yes | `password` (built-in email + password with optional 2FA), `access` (Cloudflare Access only) or `both` (AUTH-03). The app refuses to start without it. |
-| `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | if `access`/`both` | See [step 9](#9-optional-cloudflare-access). |
-| `SESSION_SECRET` | yes | 32+ characters. Signs cookies and **encrypts 2FA secrets and the SMTP password in the database**. Set it once and never change it: changing it breaks every user's 2FA and the saved SMTP password. |
-| `SETUP_TOKEN` | recommended | 16+ characters. The first-run admin registration asks for it, so nobody who finds a fresh deployment first can claim the admin account. |
-| `CRON_SECRET` | recommended | 32+ characters. Protects `/api/v1/internal/cron` ([step 8](#8-schedule-background-jobs)). |
-| `TRUST_PROXY_HOPS` | yes | How many proxies append to `X-Forwarded-For`. It drives per-IP rate limiting on login and shares. **`1`** when browsers connect straight to Dokploy's Traefik (Cloudflare DNS-only / grey cloud). **`2`** when the domain is proxied through Cloudflare (orange cloud). |
-| `SKIP_MIGRATIONS` | optional | Set to `1` to stop the container from running migrations on start ([step 10](#10-updating-backups-and-recovery)). |
-| `PORT` | no | Defaults to `8787`. If you change it, change the domain's container port too. |
+| Variable                                                    | Required           | Notes                                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                                  | yes                | Already `production` in the image. Keep it: production enforces HTTPS URLs and secure cookies.                                                                                                                                                                          |
+| `APP_BASE_URL`                                              | yes                | The public HTTPS URL from step 6. Used for share links, password-reset links and CORS. Must be `https://` in production.                                                                                                                                                |
+| `DATABASE_URL`                                              | yes                | Internal Connection URL from step 3.                                                                                                                                                                                                                                    |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | yes                | From your R2 API token.                                                                                                                                                                                                                                                 |
+| `R2_BUCKETS`                                                | yes                | Comma-separated bucket names this deployment may manage, e.g. `photos,backups`.                                                                                                                                                                                         |
+| `R2_ENDPOINT`                                               | no                 | Leave unset for R2. It defaults to `https://<account-id>.r2.cloudflarestorage.com`. Must be `https://` in production.                                                                                                                                                   |
+| `AUTH_MODE`                                                 | yes                | `password` (built-in email + password with optional 2FA), `access` (Cloudflare Access only) or `both` (AUTH-03). The app refuses to start without it.                                                                                                                   |
+| `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`                          | if `access`/`both` | See [step 9](#9-optional-cloudflare-access).                                                                                                                                                                                                                            |
+| `SESSION_SECRET`                                            | yes                | 32+ characters. Signs cookies and **encrypts 2FA secrets and the SMTP password in the database**. Set it once and never change it: changing it breaks every user's 2FA and the saved SMTP password.                                                                     |
+| `SETUP_TOKEN`                                               | recommended        | 16+ characters. The first-run admin registration asks for it, so nobody who finds a fresh deployment first can claim the admin account.                                                                                                                                 |
+| `CRON_SECRET`                                               | recommended        | 32+ characters. Protects `/api/v1/internal/cron` ([step 8](#8-schedule-background-jobs)).                                                                                                                                                                               |
+| `TRUST_PROXY_HOPS`                                          | yes                | How many proxies append to `X-Forwarded-For`. It drives per-IP rate limiting on login and shares. **`1`** when browsers connect straight to Dokploy's Traefik (Cloudflare DNS-only / grey cloud). **`2`** when the domain is proxied through Cloudflare (orange cloud). |
+| `SKIP_MIGRATIONS`                                           | optional           | Set to `1` to stop the container from running migrations on start ([step 10](#10-updating-backups-and-recovery)).                                                                                                                                                       |
+| `PORT`                                                      | no                 | Defaults to `8787`. If you change it, change the domain's container port too.                                                                                                                                                                                           |
 
 Outgoing email (password reset, invites) is **not** configured through env. You set it in the app under **Admin → Email delivery** after the first sign-in.
 
@@ -143,8 +143,9 @@ If the DNS record is proxied through Cloudflare (orange cloud), set Cloudflare S
    ```
 
    Database migrations run automatically on every start. Already-applied migrations are skipped.
+
 3. Open `https://files.example.com`. On first run the app shows a registration screen for the administrator. Enter the `SETUP_TOKEN` if you set one. Once an admin exists the screen closes for good. In `access` mode the Access email is used instead of a password.
-4. Go to **Admin → Email delivery** and configure SMTP, so password resets and invites work.
+4. Go to **Admin → Email delivery** and configure Resend with a sending API key, or configure an SMTP server, so password resets and invites work.
 
 ## 8. Schedule background jobs
 
@@ -203,16 +204,16 @@ It prompts for a new password (or reads `ADMIN_PASSWORD` from the environment), 
 
 ## 11. Troubleshooting
 
-| Symptom | Cause / fix |
-| --- | --- |
-| Container restarts; log shows `Invalid server configuration:` followed by a list | A required variable is missing or invalid, and the list names it. Common cases: `APP_BASE_URL` isn't `https://`, `SESSION_SECRET` is shorter than 32 characters, or `AUTH_MODE` is unset. |
-| Log shows `DATABASE_URL is required to run migrations`, or `ECONNREFUSED`/`ENOTFOUND` | `DATABASE_URL` is missing or uses the wrong host. Use the database's **Internal** Connection URL, and make sure the database and the app are in the same Dokploy project/network. |
-| `Bad Gateway` / `404 page not found` from Traefik | The domain's container port isn't `8787`, or the container is still starting. Check the Logs tab. |
-| Uploads fail in the browser with a CORS error | The R2 bucket's CORS policy is missing, or doesn't list your exact origin or expose `ETag` ([step 2](#2-configure-cors-on-the-r2-bucket)). |
-| Everyone shares one login rate limit, or it trips too easily | `TRUST_PROXY_HOPS` doesn't match your proxy chain. Use `2` behind Cloudflare's orange cloud and `1` otherwise. |
-| Share links ask for a Cloudflare Access login | Add the `/s/*` bypass policy ([step 9](#9-optional-cloudflare-access)). |
-| 2FA codes or the saved SMTP password stopped working after a redeploy | `SESSION_SECRET` changed. Restore the old value. |
-| Build is killed (`exit code 137`) during `vite build` or `tsc` | The server ran out of memory. Add swap, or see below. |
+| Symptom                                                                               | Cause / fix                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Container restarts; log shows `Invalid server configuration:` followed by a list      | A required variable is missing or invalid, and the list names it. Common cases: `APP_BASE_URL` isn't `https://`, `SESSION_SECRET` is shorter than 32 characters, or `AUTH_MODE` is unset. |
+| Log shows `DATABASE_URL is required to run migrations`, or `ECONNREFUSED`/`ENOTFOUND` | `DATABASE_URL` is missing or uses the wrong host. Use the database's **Internal** Connection URL, and make sure the database and the app are in the same Dokploy project/network.         |
+| `Bad Gateway` / `404 page not found` from Traefik                                     | The domain's container port isn't `8787`, or the container is still starting. Check the Logs tab.                                                                                         |
+| Uploads fail in the browser with a CORS error                                         | The R2 bucket's CORS policy is missing, or doesn't list your exact origin or expose `ETag` ([step 2](#2-configure-cors-on-the-r2-bucket)).                                                |
+| Everyone shares one login rate limit, or it trips too easily                          | `TRUST_PROXY_HOPS` doesn't match your proxy chain. Use `2` behind Cloudflare's orange cloud and `1` otherwise.                                                                            |
+| Share links ask for a Cloudflare Access login                                         | Add the `/s/*` bypass policy ([step 9](#9-optional-cloudflare-access)).                                                                                                                   |
+| 2FA codes or the saved SMTP password stopped working after a redeploy                 | `SESSION_SECRET` changed. Restore the old value.                                                                                                                                          |
+| Build is killed (`exit code 137`) during `vite build` or `tsc`                        | The server ran out of memory. Add swap, or see below.                                                                                                                                     |
 
 ### Building on a small server
 

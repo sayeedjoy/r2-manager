@@ -23,23 +23,28 @@ import {
   createPasswordResetToken,
   getAuthStatus,
   isSetupRequired,
-  isTwoFactorEnabled,
+  isTotpEnabled,
   markSetupComplete,
   RESET_TOKEN_MINUTES,
   resetLink,
   setPassword,
+  twoFactorMethods,
   verifyUserTotp,
 } from "../../services/auth";
 import { hashPassword, timingSafeStringEqual } from "../../services/crypto";
+import { consumeEmailCode, issueEmailCode } from "../../services/email-two-factor";
 import { passwordChangedEmail, passwordResetEmail } from "../../services/email-templates";
 import { isMailConfigured, sendMail } from "../../services/mailer";
 import {
   clearSessionCookie,
+  createSession,
   deleteSession,
+  lockSessionUser,
   readSession,
   requestIp,
   revokeUserSessions,
   startSession,
+  writeSessionCookie,
 } from "../../services/sessions";
 
 const app = new Hono<HonoEnv>();
@@ -104,12 +109,17 @@ app.post("/setup", async (c) => {
   } else {
     if (!accessEmail) throw new AppError("UNAUTHENTICATED", "Sign in with Cloudflare Access first");
     if (body.email && body.email !== accessEmail) {
-      throw new AppError("VALIDATION_ERROR", `Use the email you signed in to Cloudflare Access with (${accessEmail})`);
+      throw new AppError(
+        "VALIDATION_ERROR",
+        `Use the email you signed in to Cloudflare Access with (${accessEmail})`,
+      );
     }
     email = accessEmail;
   }
-  if (usesPasswordLogin(mode) && !body.password) throw new AppError("VALIDATION_ERROR", "Choose a password");
-  const passwordHash = body.password && usesPasswordLogin(mode) ? await hashPassword(body.password) : null;
+  if (usesPasswordLogin(mode) && !body.password)
+    throw new AppError("VALIDATION_ERROR", "Choose a password");
+  const passwordHash =
+    body.password && usesPasswordLogin(mode) ? await hashPassword(body.password) : null;
 
   const admin = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('r2-manager:setup'))`);
@@ -128,7 +138,13 @@ app.post("/setup", async (c) => {
       // An existing row (e.g. the old Basic Auth admin, or an Access user) is promoted rather than duplicated.
       .onConflictDoUpdate({
         target: users.identity,
-        set: { displayName: body.displayName, role: "admin", status: "active", passwordHash, passwordChangedAt: new Date() },
+        set: {
+          displayName: body.displayName,
+          role: "admin",
+          status: "active",
+          passwordHash,
+          passwordChangedAt: new Date(),
+        },
       })
       .returning();
     await markSetupComplete(tx as unknown as typeof db);
@@ -149,7 +165,7 @@ app.post("/setup", async (c) => {
   return c.json({ ok: true });
 });
 
-/** AUTH-02: email + password sign-in. Accounts with 2FA get a pending session that only /login/verify accepts. */
+/** AUTH-02: password sign-in. Accounts with 2FA first get a pending session. */
 app.post("/login", async (c) => {
   const { db, config } = c.var;
   assertPasswordLogin(config);
@@ -182,43 +198,115 @@ app.post("/login", async (c) => {
 
   // A fresh login replaces whatever session this browser had.
   const previous = await readSession(c);
-  if (previous) await deleteSession(db, previous.session.id);
+  const { created, response } = await db.transaction(async (tx) => {
+    const [current] = await tx.select().from(users).where(eq(users.id, user.id)).for("update");
+    if (
+      !current ||
+      current.status !== "active" ||
+      current.passwordHash !== user.passwordHash ||
+      current.identity !== user.identity
+    ) {
+      throw new AppError("UNAUTHENTICATED", "Incorrect email or password");
+    }
+    if (previous) await deleteSession(tx, previous.session.id);
+    const methods = twoFactorMethods(current);
+    const mfaRequired = methods.length > 0;
+    const created = await createSession(c, tx, user.id, mfaRequired);
+    if (!mfaRequired) {
+      await tx.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+      await recordAudit(tx, {
+        actorId: user.id,
+        action: "auth.login",
+        target: user.identity,
+        outcome: "success",
+        correlationId: c.get("correlationId"),
+        details: { ip },
+      });
+    }
+    const response: LoginResponse = mfaRequired
+      ? { mfaRequired, methods, recoveryAvailable: current.recoveryCodeHashes.length > 0 }
+      : { mfaRequired };
+    return { created, response };
+  });
+  writeSessionCookie(c, created);
+  return c.json(response);
+});
 
-  const mfaRequired = isTwoFactorEnabled(user);
-  await startSession(c, user.id, { mfaPending: mfaRequired });
-  if (!mfaRequired) {
-    await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
-    await recordAudit(db, {
+const MFA_EXPIRED = "Your sign-in timed out. Enter your password again.";
+
+async function pendingSignIn(c: Context<HonoEnv>) {
+  assertPasswordLogin(c.var.config);
+  const found = await readSession(c);
+  if (
+    !found ||
+    !found.session.mfaPending ||
+    found.user.status !== "active" ||
+    (c.var.config.env.AUTH_MODE === "both" &&
+      c.get("accessIdentity")?.email !== found.user.identity)
+  ) {
+    throw new AppError("UNAUTHENTICATED", MFA_EXPIRED);
+  }
+  return found;
+}
+
+app.post("/login/email-code", async (c) => {
+  const { db, config } = c.var;
+  const { session, user } = await pendingSignIn(c);
+  if (!user.emailTwoFactorEnabledAt)
+    throw new AppError("PRECONDITION_FAILED", "Email verification isn't enabled for this account.");
+  await refuseIfLimited(c, [`mfa:${user.id}`, MFA_PER_USER]);
+  return c.json(
+    await issueEmailCode(
+      db,
+      config,
+      { id: session.id, userId: user.id, purpose: "login" },
+      user.identity,
+      requestIp(c),
+    ),
+  );
+});
+
+/** AUTH-02: turns one pending session into a fresh signed-in session after a valid second factor. */
+app.post("/login/verify", async (c) => {
+  const { db, config } = c.var;
+  const { session, user } = await pendingSignIn(c);
+  const limit: [string, RateLimitOptions] = [`mfa:${user.id}`, MFA_PER_USER];
+  await refuseIfLimited(c, limit);
+  const body = loginVerifyRequestSchema.parse(await c.req.json());
+  const method = "code" in body ? "totp" : "emailCode" in body ? "email" : "recovery-code";
+  const created = await db.transaction(async (tx) => {
+    const current = await lockSessionUser(tx, user.id, session.id, true);
+    if (!current || current.identity !== user.identity)
+      throw new AppError("UNAUTHENTICATED", MFA_EXPIRED);
+    const ok =
+      "code" in body
+        ? isTotpEnabled(current) && (await verifyUserTotp(tx, config, current, body.code))
+        : "emailCode" in body
+          ? !!current.emailTwoFactorEnabledAt &&
+            (await consumeEmailCode(
+              tx,
+              config,
+              { id: session.id, userId: user.id, purpose: "login" },
+              body.emailCode,
+            ))
+          : twoFactorMethods(current).length > 0 &&
+            (await consumeRecoveryCode(tx, user.id, body.recoveryCode));
+    if (!ok) return null;
+    await deleteSession(tx, session.id);
+    const next = await createSession(c, tx, user.id, false);
+    await tx.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+    await recordAudit(tx, {
       actorId: user.id,
       action: "auth.login",
       target: user.identity,
       outcome: "success",
       correlationId: c.get("correlationId"),
-      details: { ip },
+      details: { ip: requestIp(c), method },
     });
-  }
-  return c.json({ mfaRequired } satisfies LoginResponse);
-});
+    return next;
+  });
 
-/** Second step for 2FA accounts: a code from the authenticator app, or a one-time recovery code. */
-app.post("/login/verify", async (c) => {
-  const { db, config } = c.var;
-  assertPasswordLogin(config);
-  const found = await readSession(c);
-  if (!found || !found.session.mfaPending) {
-    throw new AppError("UNAUTHENTICATED", "Your sign-in timed out. Enter your password again.");
-  }
-  const { session, user } = found;
-  const limit: [string, RateLimitOptions] = [`mfa:${user.id}`, MFA_PER_USER];
-  await refuseIfLimited(c, limit);
-
-  const body = loginVerifyRequestSchema.parse(await c.req.json());
-  const ok =
-    "code" in body
-      ? await verifyUserTotp(db, config, user, body.code)
-      : await consumeRecoveryCode(db, user.id, body.recoveryCode);
-
-  if (!ok || user.status !== "active") {
+  if (!created) {
     await countAttempt(c, limit);
     await recordAudit(db, {
       actorId: user.id,
@@ -227,21 +315,17 @@ app.post("/login/verify", async (c) => {
       outcome: "failure",
       correlationId: c.get("correlationId"),
     });
-    throw new AppError("UNAUTHENTICATED", "code" in body ? "That code didn't work. Try the newest one." : "That recovery code isn't valid.");
+    throw new AppError(
+      "UNAUTHENTICATED",
+      method === "recovery-code"
+        ? "That recovery code isn't valid."
+        : method === "email"
+          ? "That email code is invalid or expired. Try again or request a new code."
+          : "That code didn't work. Try the newest one.",
+    );
   }
 
-  // Swap the pending session for a full one with a new token.
-  await deleteSession(db, session.id);
-  await startSession(c, user.id, { mfaPending: false });
-  await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
-  await recordAudit(db, {
-    actorId: user.id,
-    action: "auth.login",
-    target: user.identity,
-    outcome: "success",
-    correlationId: c.get("correlationId"),
-    details: { ip: requestIp(c), method: "code" in body ? "totp" : "recovery-code" },
-  });
+  writeSessionCookie(c, created);
   return c.json({ ok: true });
 });
 
@@ -274,29 +358,45 @@ app.post("/password/forgot", async (c) => {
   const { email } = forgotPasswordRequestSchema.parse(await c.req.json());
 
   if (!(await isMailConfigured(db))) {
-    throw new AppError("PRECONDITION_FAILED", "Password reset by email isn't available. Ask an administrator to reset your password.");
+    throw new AppError(
+      "PRECONDITION_FAILED",
+      "Password reset by email isn't available. Ask an administrator to reset your password.",
+    );
   }
 
-  const emailLimit: [string, RateLimitOptions] = [`forgot-email:${email}`, FORGOT_PER_EMAIL];
-  const user = await db.query.users.findFirst({ where: eq(users.identity, email) });
-  if (user && user.status === "active" && !(await isRateLimited(db, ...emailLimit))) {
-    await countAttempt(c, emailLimit);
+  // R5.4: everything that depends on whether the account exists (the lookup, token, email and audit) runs after the
+  // response, so an existing and an unknown email get the same answer in the same time.
+  const correlationId = c.get("correlationId");
+  c.var.runAfterResponse("password reset request", async () => {
+    const emailLimit: [string, RateLimitOptions] = [`forgot-email:${email}`, FORGOT_PER_EMAIL];
+    const user = await db.query.users.findFirst({ where: eq(users.identity, email) });
+    if (!user || user.status !== "active" || (await isRateLimited(db, ...emailLimit))) return;
+    await checkRateLimit(db, ...emailLimit);
     const token = await createPasswordResetToken(db, user.id, "reset");
     try {
-      await sendMail(db, config, passwordResetEmail(user.identity, user.displayName, resetLink(config, token, "reset"), RESET_TOKEN_MINUTES));
+      await sendMail(
+        db,
+        config,
+        passwordResetEmail(
+          user.identity,
+          user.displayName,
+          resetLink(config, token, "reset"),
+          RESET_TOKEN_MINUTES,
+        ),
+      );
     } catch (err) {
       // Don't tell the requester; they might not be the account owner. Admins see it in the log and audit trail.
-      console.error(`[${c.get("correlationId")}] password reset email failed`, err);
+      console.error(`[${correlationId}] password reset email failed`, err);
     }
     await recordAudit(db, {
       actorId: user.id,
       action: "auth.password.reset-request",
       target: user.identity,
       outcome: "success",
-      correlationId: c.get("correlationId"),
+      correlationId,
       details: { ip },
     });
-  }
+  });
   return c.json({ ok: true });
 });
 
@@ -328,9 +428,11 @@ app.post("/password/reset", async (c) => {
     correlationId: c.get("correlationId"),
     details: { ip },
   });
-  // A heads-up in case the reset wasn't them. Best effort: the reset itself already succeeded.
+  // A heads-up in case the reset wasn't them. Best effort, after the response (R5.4): the reset already succeeded.
   if (user.passwordHash) {
-    await sendMail(db, config, passwordChangedEmail(user.identity, user.displayName)).catch(() => {});
+    c.var.runAfterResponse("password changed email", () =>
+      sendMail(db, config, passwordChangedEmail(user.identity, user.displayName)),
+    );
   }
   return c.json({ ok: true });
 });

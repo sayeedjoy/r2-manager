@@ -22,9 +22,7 @@ export function splitKey(key: string): string[] {
   const segments = key.split("/");
   for (const segment of segments) {
     if (segment.length === 0) {
-      throw new InvalidKeyError(
-        "Key must not contain empty segments (e.g. //)",
-      );
+      throw new InvalidKeyError("Key must not contain empty segments (e.g. //)");
     }
     if (TRAVERSAL_SEGMENTS.has(segment)) {
       throw new InvalidKeyError("Key must not contain '.' or '..' segments");
@@ -32,6 +30,7 @@ export function splitKey(key: string): string[] {
     if (segment.includes("\\")) {
       throw new InvalidKeyError("Key must not contain backslashes");
     }
+    // oxlint-disable-next-line eslint/no-control-regex -- Object keys must reject C0 control characters.
     if (/[\x00-\x1f]/.test(segment)) {
       throw new InvalidKeyError("Key must not contain control characters");
     }
@@ -72,9 +71,7 @@ export function parentPrefix(key: string): string {
 export function baseName(key: string): string {
   const withoutTrailingSlash = key.endsWith("/") ? key.slice(0, -1) : key;
   const idx = withoutTrailingSlash.lastIndexOf("/");
-  return idx === -1
-    ? withoutTrailingSlash
-    : withoutTrailingSlash.slice(idx + 1);
+  return idx === -1 ? withoutTrailingSlash : withoutTrailingSlash.slice(idx + 1);
 }
 
 /** True if `key` is inside the folder boundary represented by `prefix`. */
@@ -85,7 +82,6 @@ export function isWithinPrefix(key: string, prefix: string): boolean {
 }
 
 export function joinKey(prefix: string, name: string): string {
-  const cleanPrefix =
-    prefix === "" ? "" : prefix.endsWith("/") ? prefix : `${prefix}/`;
+  const cleanPrefix = prefix === "" ? "" : prefix.endsWith("/") ? prefix : `${prefix}/`;
   return normalizeKey(`${cleanPrefix}${name}`);
 }

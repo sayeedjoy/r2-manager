@@ -17,9 +17,9 @@ describe("readTextBodyWithLimit", () => {
       headers: { "content-length": "100" },
       body: "small",
     });
-    await expect(
-      readTextBodyWithLimit(request, 10),
-    ).rejects.toMatchObject<AppError>({ code: "PAYLOAD_TOO_LARGE" });
+    await expect(readTextBodyWithLimit(request, 10)).rejects.toMatchObject<AppError>({
+      code: "PAYLOAD_TOO_LARGE",
+    });
   });
 
   it("rejects a streamed body that crosses the limit", async () => {
@@ -27,8 +27,8 @@ describe("readTextBodyWithLimit", () => {
       method: "POST",
       body: "too large",
     });
-    await expect(
-      readTextBodyWithLimit(request, 4),
-    ).rejects.toMatchObject<AppError>({ code: "PAYLOAD_TOO_LARGE" });
+    await expect(readTextBodyWithLimit(request, 4)).rejects.toMatchObject<AppError>({
+      code: "PAYLOAD_TOO_LARGE",
+    });
   });
 });

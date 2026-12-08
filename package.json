@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "packageManager": "pnpm@12.5.1",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=20"
   },
@@ -14,13 +14,19 @@
     "build": "pnpm --filter shared build && pnpm --filter frontend build && pnpm --filter server build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter server --filter frontend test",
-    "lint": "pnpm -r lint",
+    "lint": "oxlint",
+    "lint:frontend": "pnpm --filter frontend lint",
+    "format": "oxfmt --write",
+    "format:check": "oxfmt --check",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
     "db:generate": "pnpm --filter server db:generate",
     "db:migrate": "pnpm --filter server db:migrate",
     "services:up": "docker compose up -d --wait postgres seaweedfs && docker compose run --rm seaweedfs-init",
     "services:down": "docker compose down"
   },
   "devDependencies": {
-    "typescript": "^5.7.3"
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
+    "typescript": "^5.9.3"
   }
 }

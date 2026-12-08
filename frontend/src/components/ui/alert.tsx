@@ -1,44 +1,29 @@
 import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
 
-const alertVariants = cva(
-  "group/alert relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
-  {
-    variants: {
-      variant: {
-        default: "bg-card text-card-foreground",
-        destructive:
-          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  }
-)
+import {
+  Alert as MotionAlert,
+  AlertAction as MotionAlertAction,
+  AlertContent,
+  AlertDescription as MotionAlertDescription,
+  AlertIcon,
+  AlertTitle as MotionAlertTitle,
+} from "@/components/motion/alert"
+import { cn } from "@/lib/utils"
 
-function Alert({
-  className,
-  variant,
-  ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
-  return (
-    <div
-      data-slot="alert"
-      role="alert"
-      className={cn(alertVariants({ variant }), className)}
-      {...props}
-    />
-  )
+type AlertVariant = "default" | "destructive"
+
+/* beUI's destructive tint uses the raw destructive hue as text; the AA status
+   text token keeps titles readable in both themes. */
+const VARIANT_CLASS: Record<AlertVariant, string> = {
+  default: "border border-border",
+  destructive: "border border-destructive/20 text-danger-text",
 }
 
 function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div
-      data-slot="alert-title"
+    <MotionAlertTitle
       className={cn(
-        "font-medium group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
+        "[&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
         className
       )}
       {...props}
@@ -51,10 +36,9 @@ function AlertDescription({
   ...props
 }: React.ComponentProps<"div">) {
   return (
-    <div
-      data-slot="alert-description"
+    <MotionAlertDescription
       className={cn(
-        "text-sm text-balance text-muted-foreground md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
+        "text-sm [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
         className
       )}
       {...props}
@@ -62,13 +46,62 @@ function AlertDescription({
   )
 }
 
-function AlertAction({ className, ...props }: React.ComponentProps<"div">) {
+function AlertAction(props: React.ComponentProps<"div">) {
+  return <MotionAlertAction {...props} />
+}
+
+/* Call sites compose the shadcn way (icon, title, description as siblings).
+   beUI lays its row out as icon | content | action, so sort the children into
+   those slots. */
+function slotChildren(children: React.ReactNode) {
+  let icon: React.ReactNode = null
+  const content: React.ReactNode[] = []
+  const actions: React.ReactNode[] = []
+  React.Children.forEach(children, (child) => {
+    if (child == null || typeof child === "boolean") return
+    if (React.isValidElement(child)) {
+      if (child.type === AlertAction) {
+        actions.push(child)
+        return
+      }
+      if (
+        child.type !== AlertTitle &&
+        child.type !== AlertDescription &&
+        icon === null &&
+        content.length === 0
+      ) {
+        icon = child
+        return
+      }
+    }
+    content.push(child)
+  })
+  return { icon, content, actions }
+}
+
+function Alert({
+  className,
+  variant = "default",
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof MotionAlert>, "variant" | "children"> & {
+  variant?: AlertVariant | null
+  children?: React.ReactNode
+}) {
+  const tone = variant ?? "default"
+  const { icon, content, actions } = slotChildren(children)
   return (
-    <div
-      data-slot="alert-action"
-      className={cn("absolute top-2 right-2", className)}
+    <MotionAlert
+      variant={tone}
+      className={cn(VARIANT_CLASS[tone], className)}
       {...props}
-    />
+    >
+      {icon ? <AlertIcon>{icon}</AlertIcon> : null}
+      <AlertContent>
+        {content}
+        {actions}
+      </AlertContent>
+    </MotionAlert>
   )
 }
 

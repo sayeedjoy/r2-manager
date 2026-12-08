@@ -1,27 +1,65 @@
-"use client"
+import * as React from "react"
+import { mergeProps } from "@base-ui/react/merge-props"
 
-import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
-import { cn } from "cn"
+import {
+  Tooltip as BeTooltip,
+  TooltipContent as BeTooltipContent,
+  TooltipProvider,
+  TooltipTrigger as BeTooltipTrigger,
+  type TooltipAlign,
+  type TooltipSide,
+} from "@/components/motion/tooltip"
 
-function TooltipProvider({
-  delay = 0,
+/* beUI tooltip behind the shadcn (base-ui) call signature. */
+
+function Tooltip(props: React.ComponentProps<typeof BeTooltip>) {
+  return <BeTooltip {...props} />
+}
+
+/* base-ui composes with `render={<El />}`; beUI with `asChild`. */
+function TooltipTrigger({
+  render,
+  children,
   ...props
-}: TooltipPrimitive.Provider.Props) {
+}: React.ComponentProps<"button"> & {
+  render?:
+    | React.ReactElement
+    | ((props: Record<string, unknown>, state: object) => React.ReactElement)
+}) {
+  if (!render) {
+    return (
+      <BeTooltipTrigger data-slot="tooltip-trigger" {...props}>
+        {children}
+      </BeTooltipTrigger>
+    )
+  }
+  if (typeof render === "function") {
+    return (
+      <BeTooltipTrigger asChild>
+        {render({ ...props, "data-slot": "tooltip-trigger", children }, {})}
+      </BeTooltipTrigger>
+    )
+  }
+  const element = render as React.ReactElement<Record<string, unknown>>
+  const merged = mergeProps(
+    element.props as React.ComponentProps<"button">,
+    props
+  ) as Record<string, unknown>
   return (
-    <TooltipPrimitive.Provider
-      data-slot="tooltip-provider"
-      delay={delay}
-      {...props}
-    />
+    <BeTooltipTrigger asChild>
+      {React.cloneElement(element, {
+        ...merged,
+        "data-slot": "tooltip-trigger",
+        ref: props.ref ?? (element.props.ref as React.Ref<unknown>),
+        children: children ?? element.props.children,
+      } as Record<string, unknown>)}
+    </BeTooltipTrigger>
   )
 }
 
-function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
-  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
-}
-
-function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
+const LOGICAL_SIDE: Record<string, TooltipSide> = {
+  "inline-start": "left",
+  "inline-end": "right",
 }
 
 function TooltipContent({
@@ -29,36 +67,26 @@ function TooltipContent({
   side = "top",
   sideOffset = 4,
   align = "center",
-  alignOffset = 0,
+  hidden,
   children,
-  ...props
-}: TooltipPrimitive.Popup.Props &
-  Pick<
-    TooltipPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
-  >) {
+}: {
+  className?: string
+  side?: TooltipSide | "inline-start" | "inline-end"
+  sideOffset?: number
+  align?: TooltipAlign
+  /** Keeps the tooltip from showing (e.g. sidebar labels while expanded). */
+  hidden?: boolean
+  children?: React.ReactNode
+}) {
   return (
-    <TooltipPrimitive.Portal>
-      <TooltipPrimitive.Positioner
-        align={align}
-        alignOffset={alignOffset}
-        side={side}
-        sideOffset={sideOffset}
-        className="isolate z-50"
-      >
-        <TooltipPrimitive.Popup
-          data-slot="tooltip-content"
-          className={cn(
-            "z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-            className
-          )}
-          {...props}
-        >
-          {children}
-          <TooltipPrimitive.Arrow className="z-50 size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px] bg-foreground fill-foreground data-[side=bottom]:top-1 data-[side=inline-end]:top-1/2! data-[side=inline-end]:-left-1 data-[side=inline-end]:-translate-y-1/2 data-[side=inline-start]:top-1/2! data-[side=inline-start]:-right-1 data-[side=inline-start]:-translate-y-1/2 data-[side=left]:top-1/2! data-[side=left]:-right-1 data-[side=left]:-translate-y-1/2 data-[side=right]:top-1/2! data-[side=right]:-left-1 data-[side=right]:-translate-y-1/2 data-[side=top]:-bottom-2.5" />
-        </TooltipPrimitive.Popup>
-      </TooltipPrimitive.Positioner>
-    </TooltipPrimitive.Portal>
+    <BeTooltipContent
+      side={LOGICAL_SIDE[side] ?? (side as TooltipSide)}
+      sideOffset={sideOffset}
+      align={align}
+      className={className}
+    >
+      {hidden ? null : children}
+    </BeTooltipContent>
   )
 }
 

@@ -13,7 +13,10 @@ export interface AuditEventInput {
 }
 
 /** ADMIN-01: records every mutation. Never pass passwords, tokens, or file contents in `details`. */
-export async function recordAudit(db: Database, event: AuditEventInput): Promise<void> {
+export async function recordAudit(
+  db: Pick<Database, "insert">,
+  event: AuditEventInput,
+): Promise<void> {
   await db.insert(auditEvents).values({
     actorId: event.actorId,
     action: event.action,
@@ -39,7 +42,11 @@ export async function listAuditEvents(db: Database, query: AuditQuery) {
   if (query.q) {
     const pattern = `%${escapeLikePattern(query.q)}%`;
     conditions.push(
-      or(ilike(auditEvents.action, pattern), ilike(auditEvents.target, pattern), ilike(auditEvents.correlationId, pattern))!,
+      or(
+        ilike(auditEvents.action, pattern),
+        ilike(auditEvents.target, pattern),
+        ilike(auditEvents.correlationId, pattern),
+      )!,
     );
   }
   const where = conditions.length > 0 ? and(...conditions) : undefined;

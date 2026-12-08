@@ -1,16 +1,22 @@
-import { useState, type ReactNode, type RefObject } from "react";
-import { UploadCloud } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { filesFromDataTransfer, filesFromFileList, type DroppedFile } from "./file-system-entries";
+import { useState, type ReactNode, type Ref, type RefObject } from "react"
+import { UploadCloud } from "lucide-react"
+import { cn } from "@/lib/utils"
+import {
+  filesFromDataTransfer,
+  filesFromFileList,
+  type DroppedFile,
+} from "./file-system-entries"
 
 interface DropZoneProps {
-  onFiles: (files: DroppedFile[]) => void;
-  children: ReactNode;
-  className?: string;
+  onFiles: (files: DroppedFile[]) => void
+  children: ReactNode
+  className?: string
+  /** The root element, which is also the listing's scroll container in the file browser. */
+  ref?: Ref<HTMLDivElement>
   /** Exposed so a "Select files" button elsewhere can trigger the picker (NFR-05 non-drag-and-drop alternative). */
-  pickerRef?: RefObject<HTMLInputElement | null>;
+  pickerRef?: RefObject<HTMLInputElement | null>
   /** Exposed so a "Select folder" button can trigger the folder picker (XFER-02 fallback on browsers without folder drag-and-drop). */
-  folderPickerRef?: RefObject<HTMLInputElement | null>;
+  folderPickerRef?: RefObject<HTMLInputElement | null>
 }
 
 /**
@@ -18,25 +24,34 @@ interface DropZoneProps {
  * the dropped hierarchy), with conventional file/folder picker fallbacks for
  * browsers or input methods that don't support drag-and-drop.
  */
-export function DropZone({ onFiles, children, className, pickerRef, folderPickerRef }: DropZoneProps) {
-  const [isOver, setIsOver] = useState(false);
+export function DropZone({
+  onFiles,
+  children,
+  className,
+  ref,
+  pickerRef,
+  folderPickerRef,
+}: DropZoneProps) {
+  const [isOver, setIsOver] = useState(false)
 
   return (
     <div
+      ref={ref}
       className={cn("relative", className)}
       onDragOver={(e) => {
-        e.preventDefault();
-        setIsOver(true);
+        e.preventDefault()
+        setIsOver(true)
       }}
       // dragleave also fires when the pointer crosses into a child element, which would make the overlay flicker.
       onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setIsOver(false);
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setIsOver(false)
       }}
       onDrop={async (e) => {
-        e.preventDefault();
-        setIsOver(false);
-        const files = await filesFromDataTransfer(e.dataTransfer);
-        if (files.length > 0) onFiles(files);
+        e.preventDefault()
+        setIsOver(false)
+        const files = await filesFromDataTransfer(e.dataTransfer)
+        if (files.length > 0) onFiles(files)
       }}
     >
       {children}
@@ -46,24 +61,26 @@ export function DropZone({ onFiles, children, className, pickerRef, folderPicker
         multiple
         className="hidden"
         onChange={(e) => {
-          const files = Array.from(e.target.files ?? []).map((file) => ({ file, relativePath: file.name }));
-          if (files.length > 0) onFiles(files);
-          e.target.value = "";
+          const files = Array.from(e.target.files ?? []).map((file) => ({
+            file,
+            relativePath: file.name,
+          }))
+          if (files.length > 0) onFiles(files)
+          e.target.value = ""
         }}
       />
       <input
         ref={folderPickerRef}
         type="file"
-        // @ts-expect-error non-standard attributes, not in React's HTML input typings
         webkitdirectory=""
-        directory=""
+        {...{ directory: "" }}
         multiple
         className="hidden"
         onChange={(e) => {
-          const fileList = e.target.files;
-          const files = fileList ? filesFromFileList(fileList) : [];
-          if (files.length > 0) onFiles(files);
-          e.target.value = "";
+          const fileList = e.target.files
+          const files = fileList ? filesFromFileList(fileList) : []
+          if (files.length > 0) onFiles(files)
+          e.target.value = ""
         }}
       />
       {isOver && (
@@ -73,5 +90,5 @@ export function DropZone({ onFiles, children, className, pickerRef, folderPicker
         </div>
       )}
     </div>
-  );
+  )
 }

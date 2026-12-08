@@ -29,6 +29,20 @@
       "when": 1790702744251,
       "tag": "0003_drop_mail_ingestion",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796625180669,
+      "tag": "0004_upload_size_bigint",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796664990609,
+      "tag": "0005_email_two_factor",
+      "breakpoints": true
     }
   ]
 }

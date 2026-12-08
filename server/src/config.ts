@@ -17,9 +17,7 @@ function normalizeFlag(value: string | undefined): string | undefined {
 
 const envSchema = z
   .object({
-    NODE_ENV: z
-      .enum(["development", "production", "test"])
-      .default("development"),
+    NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     PORT: z.coerce.number().int().positive().default(8787),
     APP_BASE_URL: z.string().url(),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(1).max(5).default(1),
@@ -33,14 +31,12 @@ const envSchema = z
     R2_ENDPOINT: z.string().url().optional(),
 
     AUTH_MODE: z.enum(AUTH_MODES, {
-      errorMap: () => ({
-        message: `must be one of ${AUTH_MODES.join(", ")} ("basic" was replaced by "password": email + password sign-in)`,
-      }),
+      error: `must be one of ${AUTH_MODES.join(", ")} ("basic" was replaced by "password": email + password sign-in)`,
     }),
     ACCESS_TEAM_DOMAIN: z.string().optional(),
     ACCESS_AUD: z.string().optional(),
-    // Signs share cookies and derives the key that encrypts TOTP secrets and the SMTP password at rest.
-    // Changing it disables everyone's 2FA secrets and the saved SMTP password, so treat it as permanent.
+    // Signs share cookies and derives the key that encrypts TOTP secrets and email credentials.
+    // Changing it makes the saved secrets unreadable, so treat it as permanent.
     SESSION_SECRET: z.string().min(32),
     // Optional: when set, first-run admin registration (/setup) also asks for this value.
     SETUP_TOKEN: z.string().min(16).optional(),
@@ -165,23 +161,15 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   cached = {
     env,
     buckets,
-    r2Endpoint:
-      env.R2_ENDPOINT ??
-      `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    r2Endpoint: env.R2_ENDPOINT ?? `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
     demo: env.DEMO_MODE,
   };
   return cached;
 }
 
-export function assertBucketConfigured(
-  config: AppConfig,
-  bucket: string,
-): void {
+export function assertBucketConfigured(config: AppConfig, bucket: string): void {
   if (!config.buckets.includes(bucket)) {
-    throw new AppError(
-      "NOT_FOUND",
-      `Bucket "${bucket}" is not configured for this deployment`,
-    );
+    throw new AppError("NOT_FOUND", `Bucket "${bucket}" is not configured for this deployment`);
   }
 }
 

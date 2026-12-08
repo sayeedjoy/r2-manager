@@ -55,13 +55,29 @@ export async function createFolder(storage: Storage, bucket: string, key: string
 /** FILE-04: copy with source verification, matching the destination's ETag (NFR-09). */
 export async function copyObject(
   storage: Storage,
-  params: { sourceBucket: string; sourceKey: string; destBucket: string; destKey: string; onConflict: "fail" | "overwrite" | "rename" },
+  params: {
+    sourceBucket: string;
+    sourceKey: string;
+    destBucket: string;
+    destKey: string;
+    onConflict: "fail" | "overwrite" | "rename";
+  },
 ) {
   const source = await storage.head(params.sourceBucket, params.sourceKey);
   if (!source) throw new AppError("NOT_FOUND", "Source object not found");
 
-  const destKey = await resolveUploadName(storage, params.destBucket, normalizeKey(params.destKey), params.onConflict);
-  const { etag } = await storage.copy(params.sourceBucket, params.sourceKey, params.destBucket, destKey);
+  const destKey = await resolveUploadName(
+    storage,
+    params.destBucket,
+    normalizeKey(params.destKey),
+    params.onConflict,
+  );
+  const { etag } = await storage.copy(
+    params.sourceBucket,
+    params.sourceKey,
+    params.destBucket,
+    destKey,
+  );
 
   const verify = await storage.head(params.destBucket, destKey);
   if (!verify || verify.size !== source.size) {
@@ -74,7 +90,13 @@ export async function copyObject(
 /** FILE-04/FILE-05: copy-then-delete, verifying the copy before removing the source (NFR-09). */
 export async function moveObject(
   storage: Storage,
-  params: { sourceBucket: string; sourceKey: string; destBucket: string; destKey: string; onConflict: "fail" | "overwrite" | "rename" },
+  params: {
+    sourceBucket: string;
+    sourceKey: string;
+    destBucket: string;
+    destKey: string;
+    onConflict: "fail" | "overwrite" | "rename";
+  },
 ) {
   const result = await copyObject(storage, params);
   await storage.delete(params.sourceBucket, params.sourceKey);
@@ -83,7 +105,12 @@ export async function moveObject(
 
 export async function renameObject(
   storage: Storage,
-  params: { bucket: string; key: string; newName: string; onConflict: "fail" | "overwrite" | "rename" },
+  params: {
+    bucket: string;
+    key: string;
+    newName: string;
+    onConflict: "fail" | "overwrite" | "rename";
+  },
 ) {
   const destKey = joinKey(parentPrefix(params.key), params.newName);
   return moveObject(storage, {

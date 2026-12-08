@@ -1,3 +1,4 @@
+export * from "./auth-mode";
 export * from "./auth";
 export * from "./keys";
 export * from "./errors";
@@ -11,3 +12,5 @@ export * from "./schemas/metadata";
 export * from "./schemas/settings";
 export * from "./schemas/audit";
 export * from "./schemas/smtp";
+export * from "./bucket-appearance";
+export * from "./schemas/bucket";
